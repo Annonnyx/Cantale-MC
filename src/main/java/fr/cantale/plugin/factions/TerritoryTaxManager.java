@@ -97,7 +97,7 @@ public class TerritoryTaxManager {
                 if (leaderUuid != null) {
                     org.bukkit.entity.Player leader = plugin.getServer().getPlayer(leaderUuid);
                     if (leader != null && leader.isOnline()) {
-                        leader.sendMessage("§c[Taxe] §7Votre faction n'a pas payé la taxe ! §eRunes & claims supprimés.");
+                        leader.sendMessage("§c[Taxe] §7Votre royaume n'a pas payé la taxe ! §eRunes & claims supprimés.");
                     }
                 }
             }

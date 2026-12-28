@@ -31,14 +31,15 @@ public class StatisticsUI extends BaseUI {
             meta.setDisplayName("§6§l" + player.getName());
             PlayerRank rank = plugin.getRankManager().getRank(player);
             Faction faction = plugin.getFactionManager().getPlayerFaction(player.getUniqueId());
-            int lives = plugin.getLifeManager().getLives(player.getUniqueId());
             double balance = plugin.getEconomyManager().getBalance(player);
-            meta.setLore(java.util.Arrays.asList(
-                "§7Grade: " + formatRank(rank),
-                "§7Faction: §e" + (faction != null ? faction.getName() : "Aucune"),
-                "§7Vies: §c" + lives,
-                "§7Cantox: §6" + (int) balance
-            ));
+            java.util.List<String> lore = new java.util.ArrayList<>();
+            lore.add("§7Grade: " + formatRank(rank));
+            lore.add("§7Royaume: §e" + (faction != null ? faction.getName() : "Aucune"));
+            if (plugin.getConfigManager().isLivesGameplayEnabled()) {
+                lore.add("§7Vies: §c" + plugin.getLifeManager().getLives(player.getUniqueId()));
+            }
+            lore.add("§7Cantox: §6" + (int) balance);
+            meta.setLore(lore);
             head.setItemMeta(meta);
         }
         setItem(4, head);

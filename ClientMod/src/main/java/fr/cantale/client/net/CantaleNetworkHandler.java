@@ -18,7 +18,7 @@ import fr.cantale.client.data.ServerDataStore;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 /**
  * Réseau du mod : handshake {@code HELLO <version>} à la connexion, réception des messages
@@ -47,8 +47,8 @@ public final class CantaleNetworkHandler {
 
 	/** Enregistre les codecs, le receveur et les événements de connexion. */
 	public static void register() {
-		PayloadTypeRegistry.playS2C().register(CantaleMapPayload.ID, CantaleMapPayload.CODEC);
-		PayloadTypeRegistry.playC2S().register(CantaleMapPayload.ID, CantaleMapPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(CantaleMapPayload.ID, CantaleMapPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(CantaleMapPayload.ID, CantaleMapPayload.CODEC);
 
 		ClientPlayNetworking.registerGlobalReceiver(CantaleMapPayload.ID, (payload, context) -> {
 			try {
@@ -75,7 +75,7 @@ public final class CantaleNetworkHandler {
 	}
 
 	/** Appelé à chaque tick client : applique les messages reçus et gère le retry du handshake. */
-	public static void tick(MinecraftClient client) {
+	public static void tick(Minecraft client) {
 		String json;
 		while ((json = incoming.poll()) != null) {
 			apply(json);
@@ -88,9 +88,9 @@ public final class CantaleNetworkHandler {
 	}
 
 	/** Envoie le handshake au serveur (sans effet sur un serveur sans le plugin Cantale). */
-	public static void sendHello(MinecraftClient client) {
+	public static void sendHello(Minecraft client) {
 		try {
-			if (client == null || client.getNetworkHandler() == null) return;
+			if (client == null || client.getConnection() == null) return;
 			byte[] data = ("HELLO " + PROTOCOL_VERSION).getBytes(StandardCharsets.UTF_8);
 			sendIntent(client, "hello", data);
 		} catch (Exception e) {
@@ -102,9 +102,9 @@ public final class CantaleNetworkHandler {
 	 * Intention d'affichage : le serveur revalide le chunk et répond par {@code claim_info}.
 	 * Aucun effet de jeu n'est demandé.
 	 */
-	public static void sendInspect(MinecraftClient client, String world, int chunkX, int chunkZ, int seq) {
+	public static void sendInspect(Minecraft client, String world, int chunkX, int chunkZ, int seq) {
 		try {
-			if (client == null || client.getNetworkHandler() == null) return;
+			if (client == null || client.getConnection() == null) return;
 			if (seq <= 0 || world == null || world.isEmpty()) return;
 			JsonObject msg = new JsonObject();
 			msg.addProperty("v", PROTOCOL_VERSION);
@@ -123,12 +123,12 @@ public final class CantaleNetworkHandler {
 	 * Le client n'émet que {@code hello} et {@code inspect}. Toute autre intention
 	 * (claim, économie, monde) est bloquée ici : le serveur reste la source de vérité.
 	 */
-	private static void sendIntent(MinecraftClient client, String type, byte[] data) {
+	private static void sendIntent(Minecraft client, String type, byte[] data) {
 		if (!"hello".equals(type) && !"inspect".equals(type)) {
 			CantaleMod.LOGGER.warn("[Cantale] Intention bloquée côté client : {}", type);
 			return;
 		}
-		if (client == null || client.getNetworkHandler() == null) return;
+		if (client == null || client.getConnection() == null) return;
 		if (data == null || data.length == 0 || data.length > 1024) return;
 		ClientPlayNetworking.send(new CantaleMapPayload(data));
 	}

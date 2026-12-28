@@ -1,4 +1,4 @@
-import Link from "next/link";
+import SlideTextButton from "@/components/kokonutui/slide-text-button";
 
 export function Histoire() {
   return (
@@ -15,34 +15,37 @@ export function Histoire() {
 
         <div className="reveal flex flex-col gap-6 text-base leading-relaxed text-steel">
           <p>
-            CANTALE est né d&apos;une conviction simple : le PvP factions est devenu trop
-            confortable. Les morts sans conséquence, les économies gonflées, les territoires
-            acquis sans combat. Ici, chaque mécanique a été forgée sur mesure — un plugin
-            entièrement développé pour le serveur — pour rendre au jeu son poids.
+            CANTALE est né d&apos;un plugin entièrement développé pour le serveur. La
+            Saison 1 ouvre une page blanche : nouveaux mondes, nouvelle identité,
+            joueurs à zéro.
           </p>
           <p>
-            Trois vies, une monnaie qui se mérite, des items qui n&apos;existent nulle part
-            ailleurs, des factions qui se déchirent pour des zones contestées. Pas de reset
-            facile, pas de seconde chance achetée : ce qui est perdu l&apos;est vraiment, et ce
-            qui est gagné se raconte.
+            Ici, on construit un royaume, on farme, on commerce, on se bat en warzone
+            et on siège le soir. On réapparaît librement après une mort. Les territoires
+            protègent les bases hors guerre. Java vanilla, Bedrock et le mod Fabric optionnel partagent
+            le même serveur.
           </p>
           <p>
-            Le registre n&apos;oublie rien : chaque victoire, chaque mort, chaque bannissement y
-            est consigné. Le reste appartient à ceux qui entrent dans la forge.
+            Le registre consigne les royaumes, les classements et les saisons. Le
+            reste appartient à ceux qui entrent dans la forge.
           </p>
           <div className="flex flex-wrap gap-4 pt-2">
-            <Link
+            <SlideTextButton
               href="/wiki"
-              className="pressable border border-iron-line px-5 py-3 font-tech text-[11px] uppercase tracking-[0.22em] text-steel-light hover:border-ember hover:text-bone"
-            >
-              Lire le wiki
-            </Link>
-            <Link
+              text="Lire le wiki"
+              hoverText="Ouvrir le wiki"
+              variant="ghost"
+              animateIn={false}
+              className="h-auto min-w-0 rounded-none border-iron-line px-5 py-3 font-tech text-[11px] uppercase tracking-[0.22em] text-steel-light hover:border-ember hover:text-bone md:min-w-0"
+            />
+            <SlideTextButton
               href="/reglement"
-              className="pressable border border-iron-line px-5 py-3 font-tech text-[11px] uppercase tracking-[0.22em] text-steel-light hover:border-ember hover:text-bone"
-            >
-              Le règlement
-            </Link>
+              text="Le règlement"
+              hoverText="Lire les règles"
+              variant="ghost"
+              animateIn={false}
+              className="h-auto min-w-0 rounded-none border-iron-line px-5 py-3 font-tech text-[11px] uppercase tracking-[0.22em] text-steel-light hover:border-ember hover:text-bone md:min-w-0"
+            />
           </div>
         </div>
       </div>

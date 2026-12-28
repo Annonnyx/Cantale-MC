@@ -428,12 +428,27 @@ public class CustomItemListener implements Listener {
         if (item == null || !customItemManager.isCustomItem(item)) return;
         
         CustomItemType type = customItemManager.getCustomItemType(item);
+        if (type == CustomItemType.STATIO_LYTRAS) {
+            if (event.getAction() == org.bukkit.event.block.Action.RIGHT_CLICK_AIR
+                    || event.getAction() == org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK) {
+                event.setCancelled(true);
+                if (plugin.getStatioLytrasService() != null
+                        && plugin.getStatioLytrasService().activate(player)) {
+                    item.setAmount(item.getAmount() - 1);
+                }
+            }
+            return;
+        }
         if (type != CustomItemType.VIE) return;
         
         // Right-click (air or block) to consume the VIE item and gain 1 life
         if (event.getAction() == org.bukkit.event.block.Action.RIGHT_CLICK_AIR 
                 || event.getAction() == org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK) {
             event.setCancelled(true);
+            if (!plugin.getConfigManager().isLivesGameplayEnabled()) {
+                player.sendMessage("§8[§6Cantale§8] §cL'item Vie est retiré en Saison 1. Le respawn est libre.");
+                return;
+            }
             
             if (plugin.getLifeManager().getLives(player.getUniqueId()) >= 3 && !player.hasPermission("cantale.admin")) {
                 player.sendMessage("§8[§6Cantale§8] §cVous avez déjà atteint le nombre maximum de 3 vies !");
@@ -478,6 +493,10 @@ public class CustomItemListener implements Listener {
         player.removeMetadata("cantale_in_claim", plugin);
         org.bukkit.GameMode mode = player.getGameMode();
         if (mode == org.bukkit.GameMode.CREATIVE || mode == org.bukkit.GameMode.SPECTATOR) {
+            return;
+        }
+        if (plugin.getStatioLytrasService() != null
+                && plugin.getStatioLytrasService().isActive(player.getUniqueId())) {
             return;
         }
         if (player.isFlying()) {
@@ -577,11 +596,7 @@ public class CustomItemListener implements Listener {
         // Incrémenter les kills du killer dans la base de données
         plugin.getPlayerDAO().incrementKills(killer.getUniqueId());
         
-        // Vérifier si le killer devient Serial Killer
-        serialKillerManager.checkKillStreak(killer.getUniqueId(), killer.getName());
-        
-        // Gérer la mort d'un Serial Killer
-        serialKillerManager.onPlayerDeath(victim.getUniqueId(), victim.getName(), killer.getUniqueId());
+        // Serial Killer retiré du gameplay S1 (CDC §15.5). Le manager reste déprécié.
         
         ItemStack weapon = killer.getInventory().getItemInMainHand();
         

@@ -1,7 +1,11 @@
+import { floodgateXuid, isFloodgateUuid, stripBedrockPrefix } from "@/lib/bedrock";
+import { minecraftHeadFromSkinPng } from "./png-head";
+
 /**
  * Résolution serveur des textures Minecraft (approche NameMC) :
  * 1) crafthead + mc-heads en parallèle (PNG déjà rendus)
  * 2) Mojang session → textures.minecraft.net (skins seulement, repli)
+ * 3) Floodgate / Geyser : UUID Bedrock (MSB = 0) → api.geysermc.org
  *
  * Évite CORS navigateur et les CDN flaky (ex. crafatar 521) en servant
  * les PNG depuis notre origine via /api/minecraft/*.
@@ -16,7 +20,8 @@ const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 h
 const NEGATIVE_TTL_MS = 2 * 60 * 1000; // 2 min — évite de re-tenter un 404 en boucle
 const REVALIDATE_SEC = 21_600;
 
-const NAME_RE = /^[a-zA-Z0-9_]{1,16}$/;
+/** Java 1–16, ou pseudo Floodgate (préfixe `.` éventuel, espaces Xbox). */
+const NAME_RE = /^\.?[a-zA-Z0-9_ ]{1,16}$/;
 
 type CacheEntry = { body: ArrayBuffer; contentType: string; expires: number };
 type NegativeEntry = { expires: number };
@@ -106,6 +111,77 @@ async function resolveUuidFromName(name: string): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+type GeyserSkin = {
+  texture_id?: string;
+  value?: string;
+};
+
+async function geyserSkinForXuid(xuid: string): Promise<GeyserSkin | null> {
+  try {
+    const res = await fetch(`https://api.geysermc.org/v2/skin/${encodeURIComponent(xuid)}`, {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      headers: { "User-Agent": UA, Accept: "application/json" },
+      next: { revalidate: REVALIDATE_SEC },
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as GeyserSkin;
+    if (!data.texture_id && !data.value) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+async function geyserXuidFromName(name: string): Promise<string | null> {
+  const gamertag = stripBedrockPrefix(name);
+  if (!gamertag) return null;
+  try {
+    const res = await fetch(
+      `https://api.geysermc.org/v2/xbox/xuid/${encodeURIComponent(gamertag)}`,
+      {
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        headers: { "User-Agent": UA, Accept: "application/json" },
+        next: { revalidate: REVALIDATE_SEC },
+      },
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as { xuid?: string | number };
+    if (data.xuid === undefined || data.xuid === null) return null;
+    return String(data.xuid);
+  } catch {
+    return null;
+  }
+}
+
+function skinUrlFromGeyser(skin: GeyserSkin): string | null {
+  if (skin.texture_id) {
+    return `https://textures.minecraft.net/texture/${skin.texture_id}`;
+  }
+  if (!skin.value) return null;
+  try {
+    const decoded = JSON.parse(Buffer.from(skin.value, "base64").toString("utf8")) as TexturePayload;
+    const url = decoded.textures?.SKIN?.url;
+    return url ? url.replace(/^http:\/\//i, "https://") : null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchFloodgateSkin(uuidOrName: string): Promise<{ body: ArrayBuffer; contentType: string } | null> {
+  let xuid: string | null = null;
+  if (looksLikeUuid(uuidOrName) && isFloodgateUuid(uuidOrName)) {
+    xuid = floodgateXuid(uuidOrName);
+  } else if (NAME_RE.test(uuidOrName)) {
+    xuid = await geyserXuidFromName(uuidOrName);
+  }
+  if (!xuid) return null;
+  const skin = await geyserSkinForXuid(xuid);
+  if (!skin) return null;
+  const url = skinUrlFromGeyser(skin);
+  if (!url) return null;
+  return fetchBytes(url);
 }
 
 async function skinUrlFromMojang(uuidNodash: string): Promise<string | null> {
@@ -204,6 +280,9 @@ export async function fetchMinecraftSkinPng(
     const mojangUrl = await skinUrlFromMojang(uuid);
     if (mojangUrl) got = await fetchBytes(mojangUrl);
   }
+  if (!got) {
+    got = await fetchFloodgateSkin(id);
+  }
 
   if (got) {
     putCache(skinCache, cacheKey, got);
@@ -248,7 +327,14 @@ export async function fetchMinecraftAvatarPng(
     candidates.push(`https://crafthead.net/avatar/${encoded}`);
   }
 
-  const got = await firstPng(candidates);
+  let got = await firstPng(candidates);
+  if (!got) {
+    const skin = await fetchFloodgateSkin(id);
+    if (skin) {
+      const head = minecraftHeadFromSkinPng(skin.body, safeSize);
+      if (head) got = { body: head, contentType: "image/png" };
+    }
+  }
   if (got) {
     putCache(avatarCache, cacheKey, got);
     return got;

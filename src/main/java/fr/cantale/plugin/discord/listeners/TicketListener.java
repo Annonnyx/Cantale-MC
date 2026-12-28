@@ -69,7 +69,7 @@ public class TicketListener extends ListenerAdapter {
             .setColor(Color.MAGENTA)
             .setTitle("🎫 Support Cantale")
             .setDescription("Besoin d'aide ? Clique sur le bouton ci-dessous pour ouvrir un ticket privé avec le staff.")
-            .setFooter("Cantale Network", null)
+            .setFooter("Cantale — Saison 1", null)
             .setTimestamp(Instant.now());
 
         StringSelectMenu menu = StringSelectMenu.create("ticket_open")
@@ -77,7 +77,8 @@ public class TicketListener extends ListenerAdapter {
             .addOption("Problème", "probleme")
             .addOption("Partenariat", "partenariat")
             .addOption("Plainte", "plainte")
-            .addOption("Demande de P.A.S.D.I.C.", "pasdic")
+            .addOption("Question royaume / claim", "pasdic")
+            .addOption("Ticket d'or boutique Couronnes", "boutique-or")
             .build();
 
         channel.sendMessageEmbeds(embed.build()).setActionRow(menu).queue();

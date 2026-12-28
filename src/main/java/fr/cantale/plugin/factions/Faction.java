@@ -30,6 +30,11 @@ public class Faction {
     private long discordRoleId;
     /** Nombre de points de pouvoir déjà achetés via la banque (courbe de prix). */
     private int powerPurchased;
+    /** Prestige royaume S1. Les claims / homes / warps en dépendent. */
+    private int prestige;
+    private int extraHomes;
+    private int extraWarps;
+    private int extraRshops;
     /** Créneau de vulnérabilité, minutes depuis minuit. Défaut 18:00–22:00. */
     private int vulnStartMinute = VulnerabilityWindow.DEFAULT_START_MINUTE;
     private int vulnEndMinute = VulnerabilityWindow.DEFAULT_END_MINUTE;
@@ -135,15 +140,54 @@ public class Faction {
         this.powerPurchased = Math.max(0, this.powerPurchased + amount);
     }
 
-    // Claims max = pouvoir / 10, minimum 5 pour permettre quelques claims dès la création
-    public int getMaxClaims() {
-        return Math.max(5, power / 10);
+    public int getPrestige() {
+        return prestige;
     }
 
-    // Warps : 1 à 60, puis +1 tous les +30
+    public void setPrestige(int prestige) {
+        this.prestige = Math.max(0, prestige);
+    }
+
+    /** Claims max = prestige royaume S1 (R0 = 40). */
+    public int getMaxClaims() {
+        return fr.cantale.plugin.prestige.PrestigeRules.maxClaims(prestige);
+    }
+
+    public int getMaxHomes() {
+        return fr.cantale.plugin.prestige.PrestigeRules.maxHomes(prestige) + extraHomes;
+    }
+
+    /** Warps publics = prestige royaume S1 (R0 = 1). */
     public int getMaxWarps() {
-        if (power < 60) return 1;
-        return 1 + (power - 60) / 30;
+        return fr.cantale.plugin.prestige.PrestigeRules.maxWarps(prestige) + extraWarps;
+    }
+
+    public int getMaxRshops() {
+        return fr.cantale.plugin.rshop.KingdomShopRules.maxShops(prestige) + extraRshops;
+    }
+
+    public int getExtraHomes() {
+        return extraHomes;
+    }
+
+    public void setExtraHomes(int extraHomes) {
+        this.extraHomes = Math.max(0, extraHomes);
+    }
+
+    public int getExtraWarps() {
+        return extraWarps;
+    }
+
+    public void setExtraWarps(int extraWarps) {
+        this.extraWarps = Math.max(0, extraWarps);
+    }
+
+    public int getExtraRshops() {
+        return extraRshops;
+    }
+
+    public void setExtraRshops(int extraRshops) {
+        this.extraRshops = Math.max(0, extraRshops);
     }
 
     /** Pouvoir total requis pour le prochain slot de claim (au-delà du plafond actuel). */
@@ -170,7 +214,7 @@ public class Faction {
         if (type.equals("country")) return "Pays";
         if (getMemberCount() >= 100) return "Empire";
         if (getMemberCount() >= 50) return "Pays";
-        return "Faction";
+        return "Royaume";
     }
 
     public String getType() {

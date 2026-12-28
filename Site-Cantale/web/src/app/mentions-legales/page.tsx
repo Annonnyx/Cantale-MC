@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import { LegalLink, LegalPageShell, type LegalSection } from "@/components/legal/legal-page";
+import { CONTACT_EMAIL, publicPageMetadata } from "@/lib/site-seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
   title: "Mentions légales & CGU",
   description:
     "Mentions légales et conditions générales d'utilisation du site et du serveur Minecraft CANTALE, édités par Barneron Noé.",
-};
+  path: "/mentions-legales",
+});
 
 const UPDATED = "12 août 2026";
 const DISCORD = "https://discord.gg/65a9upGPHx";
-const CONTACT_EMAIL = "contact@cantale.fun";
 
 const SECTIONS: LegalSection[] = [
   {
@@ -18,8 +19,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          Le site <strong className="text-bone">cantale.world</strong> (et ses miroirs éventuels
-          tels que cantale.fun) est édité par :
+          Le site <strong className="text-bone">www.cantale.world</strong> est édité par :
         </p>
         <ul className="list-disc space-y-1 pl-5">
           <li>
@@ -65,7 +65,7 @@ const SECTIONS: LegalSection[] = [
           </li>
         </ul>
         <p>
-          Les données de jeu (profils Minecraft, factions, etc.) sont stockées sur l&apos;infrastructure
+          Les données de jeu (profils Minecraft, royaumes, etc.) sont stockées sur l&apos;infrastructure
           serveur du projet (base MySQL liée au serveur de jeu). Le serveur Minecraft n&apos;est pas
           hébergé par Vercel.
         </p>
@@ -78,9 +78,9 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          CANTALE propose un serveur Minecraft PvP factions hardcore (trois vies) et un site
+          CANTALE propose un serveur Minecraft survie et royaumes et un site
           associé : wiki, classements, carte, recrutement, partenariats, connexion Discord, et
-          éventuelle boutique cosmétique.
+          boutique Couronnes (cosmétiques et confort).
         </p>
         <p>
           Minecraft est une marque de Mojang Studios / Microsoft. CANTALE n&apos;est pas affilié,
@@ -111,7 +111,7 @@ const SECTIONS: LegalSection[] = [
           </li>
           <li>
             Vous vous engagez à fournir des informations exactes dans les formulaires (recrutement,
-            partenariats, candidatures de faction) et à ne pas usurper l&apos;identité d&apos;autrui.
+            partenariats, candidatures de royaume) et à ne pas usurper l&apos;identité d&apos;autrui.
           </li>
           <li>
             L&apos;accès au site ou au serveur peut être restreint (ban, mute, retrait de lien Discord)
@@ -132,8 +132,8 @@ const SECTIONS: LegalSection[] = [
       <>
         <p>
           La boutique en ligne du site peut être désactivée. Lorsqu&apos;elle est active, les achats
-          (grades / cosmétiques) sont soumis aux conditions affichées au moment du paiement et
-          éventuellement à celles du prestataire de paiement (ex. cantale.store).
+          (Couronnes, cosmétiques et confort) sont soumis aux conditions affichées au moment du paiement et
+          éventuellement à celles du prestataire de paiement.
         </p>
         <p>
           Sauf mention contraire au moment de l&apos;achat : les avantages numériques sont livrés
@@ -154,7 +154,7 @@ const SECTIONS: LegalSection[] = [
           de disponibilité continue.
         </p>
         <p>
-          Les interactions entre joueurs (PvP, raids, trahisons de factions) font partie du
+          Les interactions entre joueurs (PvP, guerres, sièges, diplomatie de royaumes) font partie du
           gameplay. Elles ne constituent pas un manquement de l&apos;éditeur tant qu&apos;elles
           respectent le règlement.
         </p>

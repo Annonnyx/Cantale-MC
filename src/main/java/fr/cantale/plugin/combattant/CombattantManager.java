@@ -138,9 +138,9 @@ public class CombattantManager implements Listener {
         String cmd = event.getMessage().toLowerCase(Locale.ROOT);
         if (cmd.startsWith("/pc") || cmd.startsWith("/ec")
                 || cmd.startsWith("/tp") || cmd.startsWith("/tpa") || cmd.startsWith("/tpaccept") || cmd.startsWith("/tpdeny")
-                || cmd.startsWith("/spawn") || cmd.startsWith("/warp") || cmd.startsWith("/fw")
+                || cmd.startsWith("/spawn") || cmd.startsWith("/warp") || cmd.startsWith("/rw")
                 || cmd.startsWith("/home") || cmd.startsWith("/back")
-                || cmd.startsWith("/f home") || cmd.startsWith("/f tp")) {
+                || cmd.startsWith("/r home") || cmd.startsWith("/r tp")) {
             event.setCancelled(true);
             player.sendMessage("§8[§6Cantale§8] §cAction impossible en mode combattant ! (/pc, /ec et téléportations bloqués)");
             logAction(player, "COMMANDE BLOQUÉE : " + event.getMessage());

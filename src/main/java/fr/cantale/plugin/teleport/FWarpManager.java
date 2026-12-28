@@ -95,7 +95,7 @@ public class FWarpManager {
     public boolean teleportFWarp(Player player, String name) {
         FWarp fwarp = findFWarp(name);
         if (fwarp == null) {
-            player.sendMessage("§8[§6Cantale§8] §cWarp de faction §e" + name + " §cinexistant.");
+            player.sendMessage("§8[§6Cantale§8] §cWarp de royaume §e" + name + " §cinexistant.");
             return false;
         }
 
@@ -115,11 +115,11 @@ public class FWarpManager {
 
     public void listFWarps(Player player) {
         if (fwarps.isEmpty()) {
-            player.sendMessage("§8[§6Cantale§8] §cAucun warp de faction disponible.");
+            player.sendMessage("§8[§6Cantale§8] §cAucun warp de royaume disponible.");
             return;
         }
 
-        Component header = Component.text("§8[§6Cantale§8] §7=== Warps de faction ===")
+        Component header = Component.text("§8[§6Cantale§8] §7=== Warps de royaume ===")
                 .append(Component.newline());
 
         List<FWarp> sorted = fwarps.values().stream()
@@ -128,14 +128,14 @@ public class FWarpManager {
 
         for (FWarp fwarp : sorted) {
             Faction faction = plugin.getFactionManager().getFaction(fwarp.getFactionId());
-            String factionName = faction != null ? faction.getName() : "faction dissoute";
+            String factionName = faction != null ? faction.getName() : "royaume dissoute";
             Location loc = fwarp.getLocation();
 
             Component line = Component.text("  • ")
                     .color(NamedTextColor.GRAY)
                     .append(Component.text(fwarp.getName())
                             .color(NamedTextColor.YELLOW)
-                            .clickEvent(ClickEvent.runCommand("/fw " + fwarp.getName()))
+                            .clickEvent(ClickEvent.runCommand("/rw " + fwarp.getName()))
                             .hoverEvent(Component.text("§aCliquez pour téléporter")))
                     .append(Component.text(" §7par §f" + factionName
                                     + (loc != null && loc.getWorld() != null ? " §8(" + loc.getWorld().getName() + ")" : ""))

@@ -60,11 +60,11 @@ public class RankCommand implements CommandExecutor, TabCompleter {
                     // Ré-applique immédiatement les perms Bukkit du nouveau grade (staff non-op).
                     plugin.getRankPermissionBridge().refresh(target);
                     if (rank == PlayerRank.CHEVRE) {
-                        target.sendMessage("§8[§6Cantale§8] §6Avantages Chèvre : /pc et /pc2, 3 vies/mois, pas de cooldown TP, +2500 Cantox au /daily. Pas de vol ni de pillage de claim.");
+                        target.sendMessage("§8[§6Cantale§8] §6Grade Chèvre enregistré. Le confort S1 passe par le prestige et les Couronnes, sans vies ni daily majoré.");
                     } else if (rank == PlayerRank.VIP) {
-                        target.sendMessage("§8[§6Cantale§8] §cAvantages VIP : 1 Statio-Lytra/mois, +1500 Cantox au /daily, /pc 54 slots, 2 vies/mois");
+                        target.sendMessage("§8[§6Cantale§8] §eGrade VIP enregistré. 8 homes perso. Plus de vies, plus de bonus daily.");
                     } else if (rank == PlayerRank.AVENTURIER) {
-                        target.sendMessage("§8[§6Cantale§8] §bAvantages Aventurier : +500 Cantox au /daily, 1 vie/mois, 8 homes, 5 ventes /ah");
+                        target.sendMessage("§8[§6Cantale§8] §bGrade Aventurier enregistré. Plus de vies ni de bonus daily.");
                     } else if (rank == PlayerRank.MODERATOR) {
                         target.sendMessage("§8[§6Cantale§8] §9Grade Modo actif.");
                     } else if (rank == PlayerRank.ADMIN) {
@@ -93,8 +93,13 @@ public class RankCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage("§8[§6Cantale§8] §7  Cantox/jour : §e" + rank.getDailyCantox());
                     sender.sendMessage("§8[§6Cantale§8] §7  /pc slots : §e" + rank.getPcSlots());
                     sender.sendMessage("§8[§6Cantale§8] §7  /pc2 slots : §e" + (rank.getPc2Slots() > 0 ? rank.getPc2Slots() : "—"));
-                    sender.sendMessage("§8[§6Cantale§8] §7  Vies/mois : §e" + rank.getMonthlyLives());
-                    sender.sendMessage("§8[§6Cantale§8] §7  Homes : §e" + rank.getMaxHomes());
+                    if (plugin.getConfigManager().isLivesGameplayEnabled()) {
+                        sender.sendMessage("§8[§6Cantale§8] §7  Vies/mois : §e" + rank.getMonthlyLives());
+                    }
+                    int homes = plugin.getHomeManager() == null
+                            ? rank.getMaxHomes()
+                            : plugin.getHomeManager().homeCap(target.getUniqueId());
+                    sender.sendMessage("§8[§6Cantale§8] §7  Homes : §e" + (homes == Integer.MAX_VALUE ? "∞" : homes));
                     sender.sendMessage("§8[§6Cantale§8] §7  Ventes /ah : §e" + rank.getMaxAhListings());
                     sender.sendMessage("§8[§6Cantale§8] §7  Pas de cooldown TP : §e" + (rank.hasNoTpCooldown() ? "Oui" : "Non"));
                     sender.sendMessage("§8[§6Cantale§8] §7  Vol créatif (claims) : §cRetiré (EULA)");

@@ -174,7 +174,7 @@ public class QuestEngine {
             plugin.getEconomyManager().deposit(player, quest.bonusCantox());
             player.sendMessage("§8[§6Quêtes§8] §aBonus : §e" + quest.bonusCantox() + " Cantox");
         }
-        if (quest.bonusLives() > 0) {
+        if (quest.bonusLives() > 0 && plugin.getConfigManager().isLivesGameplayEnabled()) {
             plugin.getLifeManager().addLife(player.getUniqueId(), quest.bonusLives());
             player.sendMessage("§8[§6Quêtes§8] §aBonus : §e+" + quest.bonusLives() + " vie");
         }
@@ -185,6 +185,10 @@ public class QuestEngine {
         }
         if (plugin.getCollectionManager() != null) {
             plugin.getCollectionManager().add(player.getUniqueId(), "quests", "TOTAL", 1);
+        }
+        if (plugin.getPrestigeManager() != null) {
+            plugin.getPrestigeManager().addPlayerPoints(player.getUniqueId(),
+                    fr.cantale.plugin.prestige.PrestigeRules.QUEST_PLAYER_POINTS);
         }
         maybeClaimSetBonus(player, quest.period());
     }
@@ -202,6 +206,7 @@ public class QuestEngine {
         CrateType extra = switch (period) {
             case DAILY -> CrateType.EPIC;
             case WEEKLY -> CrateType.MYTHIC;
+            case MONTHLY -> CrateType.MYTHIC;
             case SEASONAL -> CrateType.LEGENDARY;
         };
         QuestRewards.giveCrate(plugin, player, extra);
@@ -214,11 +219,14 @@ public class QuestEngine {
         dirty.add("w:" + quest.id());
         Faction faction = plugin.getFactionManager().getFaction(factionId);
         if (faction == null) return;
-        int power = config.powerFor(quest.period());
-        faction.addPower(power);
+        if (plugin.getPrestigeManager() != null) {
+            plugin.getPrestigeManager().addKingdomPoints(faction,
+                    fr.cantale.plugin.prestige.PrestigeRules.FACTION_QUEST_KINGDOM_POINTS);
+        }
         plugin.getFactionManager().saveFaction(faction);
-        Bukkit.broadcastMessage("§8[§6Quêtes Fac§8] §e" + faction.getName()
-                + " §agagne §f" + quest.title() + " §7(+" + power + " pouvoir).");
+        Bukkit.broadcastMessage("§8[§6Quêtes Royaume§8] §e" + faction.getName()
+                + " §agagne §f" + quest.title() + " §7(+"
+                + fr.cantale.plugin.prestige.PrestigeRules.FACTION_QUEST_KINGDOM_POINTS + " prestige).");
 
         Map<UUID, Integer> contrib = new HashMap<>();
         for (Map.Entry<UUID, Integer> e : contributions.getOrDefault(quest.id(), Map.of()).entrySet()) {
@@ -237,7 +245,7 @@ public class QuestEngine {
             }
             Player p = Bukkit.getPlayer(uuid);
             if (p != null) {
-                p.sendMessage("§8[§6Quêtes Fac§8] §a+" + config.participantCantox()
+                p.sendMessage("§8[§6Quêtes Royaume§8] §a+" + config.participantCantox()
                         + " Cantox pour ta participation.");
             }
         }
@@ -253,7 +261,7 @@ public class QuestEngine {
                 // offline: skip key, cantox already added
             }
             if (p != null) {
-                p.sendMessage("§8[§6Quêtes Fac§8] §6Top " + (i + 1) + " contributeur : §e+"
+                p.sendMessage("§8[§6Quêtes Royaume§8] §6Top " + (i + 1) + " contributeur : §e+"
                         + topC.get(i) + " Cantox");
             }
         }
@@ -266,7 +274,7 @@ public class QuestEngine {
                 if (spawner != null) {
                     var leftover = best.getInventory().addItem(spawner);
                     leftover.values().forEach(it -> best.getWorld().dropItemNaturally(best.getLocation(), it));
-                    best.sendMessage("§8[§6Quêtes Fac§8] §dTu reçois un spawner (bonus hebdo) !");
+                    best.sendMessage("§8[§6Quêtes Royaume§8] §dTu reçois un spawner (bonus hebdo) !");
                 }
             }
         }
@@ -346,11 +354,7 @@ public class QuestEngine {
             int bonusC = 0;
             int bonusL = 0;
             if (scope == QuestScope.SOLO && rng.nextDouble() * 100 < config.bonusChance()) {
-                if (rng.nextDouble() * 100 < config.bonusLifeChance()) {
-                    bonusL = 1;
-                } else {
-                    bonusC = rng.nextInt(config.bonusCantoxMin(), config.bonusCantoxMax() + 1);
-                }
+                bonusC = rng.nextInt(config.bonusCantoxMin(), config.bonusCantoxMax() + 1);
             }
             String instId = poolId + ":" + t.id();
             out.add(new GeneratedQuest(instId, t.id(), t.title(), t.objective(), t.targetKey(),

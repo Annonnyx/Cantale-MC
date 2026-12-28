@@ -6,14 +6,14 @@ public enum PlayerRank {
     // Totaux /jour : aucun 1 000, Aventurier 1 500, VIP 2 500, Chèvre 3 500.
     // L'ancien bonus Chèvre de 100 000 permettait de vider le shop en une journée.
     //                       display       dailyC  stL  pc  pc2 mL  homes ah
-    NONE("Aucun",           0,      0, 27,  0,  0,  5,  3),
-    AVENTURIER("Aventurier",500,    0, 27,  0,  1,  8,  5),
-    VIP("VIP",              1500,   1, 54,  0,  2, 10, 12),
-    CHEVRE("Chèvre",        2500,   1, 54, 54,  3,999, 20),
+    NONE("Aucun",           0,      0, 27,  0,  0,  3,  3),
+    AVENTURIER("Aventurier",500,    0, 27,  0,  1,  5,  5),
+    VIP("VIP",              1500,   1, 54,  0,  2,  8, 12),
+    CHEVRE("Chèvre",        2500,   1, 54, 54,  3, 13, 20),
     // Staff : pas de bonus /daily ni vies mensuelles (même base 1000 Cantox que les joueurs).
     // Modo : AUCUN avantage de grade payant — PC/homes/AH/feed identiques à NONE,
     // outils de modération uniquement. Seuls Admin/Owner gardent les avantages staff.
-    MODERATOR("Modo",       0,      0, 27,  0,  0,  5,  3),
+    MODERATOR("Modo",       0,      0, 27,  0,  0,  3,  3),
     ADMIN("Admin",          0,      0, 54, 54,  0,999, 20),
     OWNER("Owner",          0,      0, 54, 54,  0,999, 20);
 
@@ -39,6 +39,10 @@ public enum PlayerRank {
 
     public String getDisplayName() { return displayName; }
     public int getDailyCantox() { return dailyCantox; }
+    /**
+     * @deprecated Saison 1 : Statio-Lytras hors gameplay. Conservé.
+     */
+    @Deprecated
     public int getMonthlyStatioLytras() { return monthlyStatioLytras; }
     public int getPcSlots() { return pcSlots; }
     public int getPc2Slots() { return pc2Slots; }

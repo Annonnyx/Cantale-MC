@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 
-type NavLink = { href: string; label: string };
+type NavLink = { href: string; label: string; external?: boolean };
 
 export function MobileMenu({
   links,
@@ -17,8 +17,25 @@ export function MobileMenu({
 }) {
   const [open, setOpen] = useState(false);
 
+  const renderLink = (link: NavLink, className: string) =>
+    link.external ? (
+      <a
+        href={link.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={() => setOpen(false)}
+        className={className}
+      >
+        {link.label}
+      </a>
+    ) : (
+      <Link href={link.href} onClick={() => setOpen(false)} className={className}>
+        {link.label}
+      </Link>
+    );
+
   return (
-    <div>
+    <div className="xl:hidden">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -37,18 +54,15 @@ export function MobileMenu({
       {open && (
         <nav
           aria-label="Navigation"
-          className="menu-panel absolute inset-x-0 top-16 border-b border-iron-line bg-ash-deep/95 backdrop-blur-md"
+          className="menu-panel absolute inset-x-0 top-[4.3rem] max-h-[calc(100svh-4.3rem)] overflow-y-auto overscroll-contain border-b border-iron-line bg-ash-deep"
         >
           <ul className="flex flex-col px-6 py-4">
             {links.map((link) => (
               <li key={link.href}>
-                <Link
-                  href={link.href}
-                  onClick={() => setOpen(false)}
-                  className="menu-link block border-b border-iron-line/40 py-4 font-tech text-xs uppercase tracking-[0.25em] text-bone"
-                >
-                  {link.label}
-                </Link>
+                {renderLink(
+                  link,
+                  "menu-link block border-b border-iron-line/40 py-4 font-tech text-xs uppercase tracking-[0.25em] text-bone",
+                )}
               </li>
             ))}
             {extraLinks && extraLinks.length > 0 && (
@@ -61,26 +75,20 @@ export function MobileMenu({
                 </li>
                 {extraLinks.map((link) => (
                   <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      onClick={() => setOpen(false)}
-                      className="menu-link block border-b border-iron-line/40 py-4 font-tech text-xs uppercase tracking-[0.25em] text-steel-light"
-                    >
-                      {link.label}
-                    </Link>
+                    {renderLink(
+                      link,
+                      "menu-link block border-b border-iron-line/40 py-4 font-tech text-xs uppercase tracking-[0.25em] text-steel-light",
+                    )}
                   </li>
                 ))}
               </>
             )}
             {authLink && (
               <li>
-                <Link
-                  href={authLink.href}
-                  onClick={() => setOpen(false)}
-                  className="menu-link block border-b border-iron-line/40 py-4 font-tech text-xs uppercase tracking-[0.25em] text-bone"
-                >
-                  {authLink.label}
-                </Link>
+                {renderLink(
+                  authLink,
+                  "menu-link block border-b border-iron-line/40 py-4 font-tech text-xs uppercase tracking-[0.25em] text-bone",
+                )}
               </li>
             )}
             <li>

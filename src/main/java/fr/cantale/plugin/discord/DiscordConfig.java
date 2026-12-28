@@ -58,6 +58,8 @@ public class DiscordConfig {
     private final long updatePingRoleId;
     private final long moderatorPingRoleId;
     private final long wantedPingRoleId;
+    private final long vipRoleId;
+    private final long goatRoleId;
 
     // Supabase
     private final String supabaseUrl;
@@ -148,6 +150,8 @@ public class DiscordConfig {
             this.updatePingRoleId = 0L;
             this.moderatorPingRoleId = 0L;
             this.wantedPingRoleId = 0L;
+            this.vipRoleId = 0L;
+            this.goatRoleId = 0L;
             this.hostingAnnouncementsChannelId = 0L;
             this.eventsChannelId = 0L;
             this.antiBotChannelId = 0L;
@@ -242,10 +246,13 @@ public class DiscordConfig {
             this.updatePingRoleId = parseLong(roles.getString("update-ping", "0"));
             this.moderatorPingRoleId = parseLong(roles.getString("moderator-ping", "0"));
             this.wantedPingRoleId = parseLong(roles.getString("wanted-ping", "0"));
+            this.vipRoleId = parseLong(roles.getString("vip", "0"));
+            this.goatRoleId = parseLong(roles.getString("goat", "0"));
         } else {
             this.unverifiedRoleId = this.verifiedRoleId = this.announcementsPingRoleId = this.partnerRoleId = 0L;
             this.serverStatusPingRoleId = this.eventPingRoleId = this.tournamentPingRoleId = 0L;
             this.updatePingRoleId = this.moderatorPingRoleId = this.wantedPingRoleId = 0L;
+            this.vipRoleId = this.goatRoleId = 0L;
             this.staffRoleIds = new ArrayList<>();
         }
 
@@ -379,6 +386,8 @@ public class DiscordConfig {
     public long getUpdatePingRoleId() { return updatePingRoleId; }
     public long getModeratorPingRoleId() { return moderatorPingRoleId; }
     public long getWantedPingRoleId() { return wantedPingRoleId; }
+    public long getVipRoleId() { return vipRoleId; }
+    public long getGoatRoleId() { return goatRoleId; }
     public long getHostingAnnouncementsChannelId() { return hostingAnnouncementsChannelId; }
     public long getEventsChannelId() { return eventsChannelId; }
     public long getAntiBotChannelId() { return antiBotChannelId; }

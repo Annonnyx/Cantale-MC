@@ -42,9 +42,15 @@ public final class PassCommand implements CommandExecutor, TabCompleter {
             plugin.messages().send(player, "pass.status", tier, xp, next);
             plugin.messages().send(player, "pass.equipped-line",
                     blank(look.titleId()), blank(look.aura()), blank(look.cape()));
+            player.sendMessage("§7Piste Couronnes : §e/pass premium §7(cosmétiques uniquement).");
             return true;
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
+        if ("premium".equals(sub)) {
+            String err = pass.buyPremium(player);
+            player.sendMessage(err == null ? "§aPiste Couronnes débloquée. Aucun avantage de jeu." : "§c" + err);
+            return true;
+        }
         if ("equip".equals(sub) || "equiper".equals(sub)) {
             if (args.length < 2) {
                 plugin.messages().send(player, "pass.usage");
@@ -86,11 +92,14 @@ public final class PassCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return filter(List.of("equip", "unequip"), args[0]);
+            return filter(List.of("equip", "unequip", "premium"), args[0]);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("equip")) {
             List<String> ids = new ArrayList<>();
             for (CosmeticDefinition definition : CosmeticDefinition.SEASON_ONE) {
+                ids.add(definition.id());
+            }
+            for (CosmeticDefinition definition : CosmeticDefinition.SEASON_ONE_PREMIUM) {
                 ids.add(definition.id());
             }
             return filter(ids, args[1]);

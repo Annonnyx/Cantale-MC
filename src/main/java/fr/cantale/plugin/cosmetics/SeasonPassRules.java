@@ -54,6 +54,11 @@ public final class SeasonPassRules {
         return false;
     }
 
+    /** Défaut S1 : 250 Couronnes (palier Épique). 0 = gratuit / ouvert. */
+    public static int premiumCostCouronnes(int configured) {
+        return configured < 0 ? 250 : configured;
+    }
+
     public enum Equip {
         OK,
         UNKNOWN,

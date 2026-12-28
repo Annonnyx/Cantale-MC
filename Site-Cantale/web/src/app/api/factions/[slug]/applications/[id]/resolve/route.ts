@@ -61,7 +61,7 @@ export async function POST(
       const membership = await getFactionByMemberUuid(application.applicantUuid);
       if (membership) {
         return Response.json(
-          { error: "Ce joueur a rejoint une faction entre-temps — refuse sa candidature." },
+          { error: "Ce joueur a rejoint un royaume entre-temps — refuse sa candidature." },
           { status: 409 },
         );
       }

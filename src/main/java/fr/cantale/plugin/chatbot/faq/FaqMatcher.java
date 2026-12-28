@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
  *
  * Principe anti faux-positifs :
  * - les mots "vides" (comment, on, se, une, le…) ne comptent presque pas ;
- * - seuls les mots de contenu (faction, connecter, spawn…) portent le score ;
+     * - seuls les mots de contenu (royaume, connecter, spawn…) portent le score ;
  * - un trigger sans mot de contenu ne peut pas matcher.
  */
 public final class FaqMatcher {
@@ -20,7 +20,7 @@ public final class FaqMatcher {
 
     /**
      * Mots trop génériques pour porter un match à eux seuls.
-     * Sans ça, "comment on se connecte" matche "comment on fait une faction"
+     * Sans ça, "comment on se connecte" matche "comment on fait un royaume"
      * uniquement grâce à "comment" + "on".
      */
     private static final Set<String> STOP_WORDS = Set.of(

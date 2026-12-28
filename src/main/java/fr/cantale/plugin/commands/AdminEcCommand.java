@@ -54,32 +54,20 @@ public class AdminEcCommand implements CommandExecutor, TabCompleter {
         }
 
         String name = offline.getName() != null ? offline.getName() : args[0];
+        PrivateChestService pcs = plugin.getPrivateChestService();
+        if (pcs != null) {
+            pcs.openForeignEnderChest(staff, offline.getUniqueId(), name);
+            staff.sendMessage("§8[§6Cantale§8] §aEnder chest de §e" + name + " §aouvert.");
+            return true;
+        }
+
         Player online = offline.getPlayer();
         if (online != null && online.isOnline()) {
             staff.openInventory(online.getEnderChest());
             staff.sendMessage("§8[§6Cantale§8] §aEnder chest de §e" + name + " §aouvert (édition live).");
             return true;
         }
-
-        // Hors ligne : pas d'API OfflinePlayer#getEnderChest (Paper) — legacy DB uniquement
-        PrivateChestService pcs = plugin.getPrivateChestService();
-        ItemStack[] legacy = pcs != null ? pcs.peekStorage(offline.getUniqueId(), ChestType.EC) : new ItemStack[0];
-        if (!hasItems(legacy)) {
-            staff.sendMessage("§8[§6Cantale§8] §cEnder chest vanilla inaccessible hors ligne.");
-            staff.sendMessage("§7Le joueur doit être connecté pour inspecter/éditer son EC Minecraft.");
-            return true;
-        }
-
-        PrivateChestHolder holder = new PrivateChestHolder(ChestType.EC, offline.getUniqueId(), true);
-        Inventory inv = Bukkit.createInventory(holder, 27, "§c[Staff] §5Ender Chest §8— §e" + name + " §7(legacy)");
-        holder.setInventory(inv);
-        ItemStack[] contents = new ItemStack[27];
-        for (int i = 0; i < Math.min(legacy.length, 27); i++) {
-            contents[i] = legacy[i] == null ? null : legacy[i].clone();
-        }
-        inv.setContents(contents);
-        staff.openInventory(inv);
-        staff.sendMessage("§8[§6Cantale§8] §eEC legacy (DB) de §6" + name + " §eouvert — le vanilla hors ligne n'est pas disponible.");
+        staff.sendMessage("§8[§6Cantale§8] §cEnder chest inaccessible.");
         return true;
     }
 

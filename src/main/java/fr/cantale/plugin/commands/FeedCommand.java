@@ -32,16 +32,32 @@ public class FeedCommand implements CommandExecutor {
         PlayerRank rank = plugin.getRankManager().getRank(player);
         boolean isAdmin = player.hasPermission("cantale.admin");
         boolean hasFeedPerm = player.hasPermission("cantale.feed");
+        int prestige = plugin.getPrestigeManager() == null ? 0
+                : plugin.getPrestigeManager().getPlayerPoints(player.getUniqueId());
+        boolean prestigeFeed = fr.cantale.plugin.prestige.PrestigeRules.feedUnlocked(prestige);
+        boolean qol = plugin.getCouronnesManager() != null
+                && plugin.getCouronnesManager().hasQolSubscription(player.getUniqueId());
+        fr.cantale.plugin.rank.PlayerRank perk = plugin.getSubscriptionManager() == null
+                ? fr.cantale.plugin.rank.PlayerRank.NONE
+                : plugin.getSubscriptionManager().perkRank(player.getUniqueId());
+        boolean subFeed = fr.cantale.plugin.rank.SubscriptionRules.isPaid(perk);
 
-        if (!rank.isAtLeastVIP() && !isAdmin && !hasFeedPerm) {
-            player.sendMessage("§8[§6Cantale§8] §cCette commande est réservée aux grades §eVIP §7et §eChèvre§c.");
-            player.sendMessage("§8[§6Cantale§8] §7Achetez le grade sur la boutique : §ecantale.store");
+        if (!prestigeFeed && !qol && !subFeed && !rank.isAtLeastVIP() && !isAdmin && !hasFeedPerm) {
+            player.sendMessage("§8[§6Cantale§8] §c/feed se débloque au prestige §eP3 §c(cooldown 10 min, hors combat).");
+            return true;
+        }
+        if (plugin.getCombatTagManager() != null && plugin.getCombatTagManager().isInCombat(player) && !isAdmin) {
+            player.sendMessage("§8[§6Cantale§8] §cImpossible en combat.");
             return true;
         }
 
-        // Admin : pas de cooldown. Sinon VIP = 3 min, Chèvre et au-dessus = 1 min.
+        // Admin : pas de cooldown. Prestige / QoL : 10 min. Anciens grades : cooldown historique.
         if (!isAdmin) {
-            long cooldownMs = resolveCooldownMs(rank);
+            long subCd = fr.cantale.plugin.rank.SubscriptionRules.feedCooldownMs(perk);
+            long cooldownMs = subCd > 0 ? subCd
+                    : ((prestigeFeed || qol) && !rank.isAtLeastVIP()
+                    ? 10 * 60 * 1000L
+                    : resolveCooldownMs(rank));
             if (cooldownManager.hasCooldown(player, COOLDOWN_KEY, cooldownMs)) {
                 long remaining = cooldownManager.getRemainingCooldown(player, COOLDOWN_KEY, cooldownMs);
                 player.sendMessage("§8[§6Cantale§8] §cCooldown ! Attendez encore §e" + formatRemaining(remaining) + "§c.");

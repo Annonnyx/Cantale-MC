@@ -7,7 +7,10 @@ import java.sql.SQLException;
 
 /**
  * Débit / crédit arithmétique du pouvoir de faction. Une seule requête, refus si le solde passerait sous zéro.
+ *
+ * @deprecated Saison 1 : le pouvoir quitte le gameplay. Code conservé.
  */
+@Deprecated
 public final class FactionPowerRepository {
 
     public static final String DEBIT_SQL = """
@@ -58,6 +61,6 @@ public final class FactionPowerRepository {
                 }
             }
         }
-        throw new SQLException("faction " + factionId + " introuvable");
+        throw new SQLException("royaume " + factionId + " introuvable");
     }
 }

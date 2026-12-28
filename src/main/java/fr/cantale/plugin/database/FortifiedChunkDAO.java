@@ -48,7 +48,7 @@ public class FortifiedChunkDAO {
                 return factionId;
             }
         } catch (SQLException e) {
-            plugin.getLogger().severe("Erreur getFortifyingFaction : " + e.getMessage());
+            plugin.getLogger().severe("Erreur getFortifyingRoyaume : " + e.getMessage());
         }
         chunkCache.put(k, -1);
         return -1;
@@ -101,7 +101,7 @@ public class FortifiedChunkDAO {
             ResultSet rs = stmt.executeQuery();
             if (rs.next()) return rs.getInt(1);
         } catch (SQLException e) {
-            plugin.getLogger().severe("Erreur countByFaction : " + e.getMessage());
+            plugin.getLogger().severe("Erreur countByRoyaume : " + e.getMessage());
         }
         return 0;
     }
@@ -117,7 +117,7 @@ public class FortifiedChunkDAO {
                 result.put(rs.getInt("faction_id"), rs.getInt("c"));
             }
         } catch (SQLException e) {
-            plugin.getLogger().severe("Erreur countAllByFaction : " + e.getMessage());
+            plugin.getLogger().severe("Erreur countAllByRoyaume : " + e.getMessage());
         }
         return result;
     }
@@ -131,7 +131,7 @@ public class FortifiedChunkDAO {
             stmt.executeUpdate();
             chunkCache.entrySet().removeIf(e -> e.getValue() == factionId);
         } catch (SQLException e) {
-            plugin.getLogger().severe("Erreur removeAllForFaction : " + e.getMessage());
+            plugin.getLogger().severe("Erreur removeAllForRoyaume : " + e.getMessage());
         }
     }
 

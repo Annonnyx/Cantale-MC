@@ -4,6 +4,7 @@ import fr.cantale.plugin.CantalePlugin;
 import fr.cantale.plugin.factions.Claim;
 import fr.cantale.plugin.factions.Faction;
 import fr.cantale.plugin.rank.PlayerRank;
+import fr.cantale.plugin.world.WorldRules;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -27,22 +28,37 @@ public class HomeManager {
     }
 
     private int getMaxHomes(Player player) {
-        return maxHomesFor(plugin.getRankManager().getRank(player));
+        return maxHomesFor(player.getUniqueId());
     }
 
     private int getMaxHomes(UUID uuid) {
-        return maxHomesFor(plugin.getRankManager().getRank(uuid));
+        return maxHomesFor(uuid);
     }
 
-    /** NONE et les modos suivent la norme configurable (teleport.max-homes) ; Admin/Owner illimité ; sinon valeur du grade. */
-    private int maxHomesFor(PlayerRank rank) {
+    /** S1 : homes perso = grade. Admin/Owner restent illimités pour le staff. */
+    private int maxHomesFor(UUID uuid) {
+        PlayerRank rank = plugin.getRankManager().getRank(uuid);
         if (rank == PlayerRank.ADMIN || rank == PlayerRank.OWNER) {
             return Integer.MAX_VALUE;
         }
-        if (rank == PlayerRank.NONE || rank == PlayerRank.MODERATOR) {
-            return plugin.getConfigManager().getMaxHomes();
-        }
-        return rank.getMaxHomes();
+        fr.cantale.plugin.rank.PlayerRank perk = plugin.getSubscriptionManager() == null
+                ? PlayerRank.NONE
+                : plugin.getSubscriptionManager().perkRank(uuid);
+        PlayerRank grade = fr.cantale.plugin.rank.SubscriptionRules.homeGrade(rank, perk);
+        int base = fr.cantale.plugin.rank.SubscriptionRules.personalHomes(grade);
+        return base + extraHomeSlots(uuid);
+    }
+
+    public int homeCap(UUID uuid) {
+        return maxHomesFor(uuid);
+    }
+
+    public int extraHomeSlots(UUID uuid) {
+        return HomeSlotStore.get(plugin, uuid);
+    }
+
+    public boolean addExtraHomeSlot(UUID uuid) {
+        return HomeSlotStore.add(plugin, uuid);
     }
 
     public boolean setHome(Player player, String name) {
@@ -55,8 +71,12 @@ public class HomeManager {
             return false;
         }
 
+        if (!personalHomeWorldAllowed(player, player.getWorld() == null ? null : player.getWorld().getName())) {
+            plugin.messages().send(player, "world.home");
+            return false;
+        }
         if (!canSetHomeHere(player)) {
-            player.sendMessage("§8[§6Cantale§8] §cTu ne peux pas poser de home dans le claim d'une autre faction.");
+            player.sendMessage("§8[§6Cantale§8] §cTu ne peux pas poser de home dans le claim d'une autre royaume.");
             return false;
         }
 
@@ -79,15 +99,17 @@ public class HomeManager {
     }
 
     /**
-     * Pose de home autorisée uniquement en wilderness ou dans un claim de SA faction.
+     * Pose de home autorisée uniquement monde Build, wilderness ou claim de SA faction.
      * Exemptions : op / cantale.admin / /f bypass — PAS les modérateurs.
      */
     private boolean canSetHomeHere(Player player) {
-        if (player.isOp() || player.hasPermission("cantale.admin")
-                || plugin.getAdminBypassManager().isBypassing(player)) {
+        if (staffHomeBypass(player)) {
             return true;
         }
         Location loc = player.getLocation();
+        if (loc.getWorld() == null || !WorldRules.personalHomesAllowed(loc.getWorld().getName())) {
+            return false;
+        }
         Claim claim = plugin.getFactionManager().getClaimAt(
                 loc.getWorld().getName(), loc.getBlockX() >> 4, loc.getBlockZ() >> 4);
         if (claim == null) {
@@ -95,6 +117,15 @@ public class HomeManager {
         }
         Faction faction = plugin.getFactionManager().getPlayerFaction(player.getUniqueId());
         return faction != null && faction.getId() == claim.getFactionId();
+    }
+
+    private boolean personalHomeWorldAllowed(Player player, String worldName) {
+        return staffHomeBypass(player) || WorldRules.personalHomesAllowed(worldName);
+    }
+
+    private boolean staffHomeBypass(Player player) {
+        return player.isOp() || player.hasPermission("cantale.admin")
+                || plugin.getAdminBypassManager().isBypassing(player);
     }
 
     public boolean deleteHome(Player player, String name) {
@@ -132,6 +163,10 @@ public class HomeManager {
         Location loc = homes.get(name).getLocation();
         if (loc == null || loc.getWorld() == null) {
             player.sendMessage("§8[§6Cantale§8] §cLe monde de ce home est introuvable (déchargé ?).");
+            return false;
+        }
+        if (!personalHomeWorldAllowed(player, loc.getWorld().getName())) {
+            plugin.messages().send(player, "world.home");
             return false;
         }
 

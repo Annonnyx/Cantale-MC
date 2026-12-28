@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CONTACT_EMAIL, DISCORD_URL } from "@/lib/site-seo";
 import { CopyIp } from "./copy-ip";
 
 const FOOTER_LINKS = [
@@ -15,12 +16,13 @@ const FOOTER_LINKS = [
   {
     title: "Serveur",
     links: [
-      { href: "/factions", label: "Factions" },
+      { href: "/a-propos", label: "À propos" },
+      { href: "/royaumes", label: "Royaumes" },
       { href: "/classements", label: "Classements" },
       { href: "/stats", label: "Statistiques" },
       { href: "/carte", label: "Carte" },
       { href: "/chat", label: "Chat" },
-      { href: "/la-liste", label: "La Liste" },
+      { href: "/saison", label: "Saison 1" },
     ],
   },
   {
@@ -29,7 +31,7 @@ const FOOTER_LINKS = [
       { href: "/recrutement", label: "Recrutement" },
       { href: "/partenariats", label: "Partenariats" },
       { href: "/connexion", label: "Connexion" },
-      { href: "https://discord.gg/65a9upGPHx", label: "Discord", external: true },
+      { href: DISCORD_URL, label: "Discord", external: true },
     ],
   },
   {
@@ -44,12 +46,12 @@ const FOOTER_LINKS = [
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-iron-line/60 bg-ash-deep">
+    <footer className="site-chrome border-t border-iron-line/60 bg-ash-deep">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_repeat(4,1fr)]">
         <div className="flex flex-col gap-4">
           <span className="font-hero text-2xl tracking-[0.18em] text-bone">CANTALE</span>
           <p className="max-w-xs text-sm leading-relaxed text-steel-light">
-            Serveur Minecraft PvP factions hardcore. Trois vies, une seule légende.
+            Serveur Minecraft survie et royaumes. Build, PvP et farm — Java et Bedrock.
           </p>
           <CopyIp />
         </div>
@@ -97,8 +99,8 @@ export function SiteFooter() {
             <Link href="/cookies" className="hover:text-bone">
               Cookies
             </Link>
-            <a href="mailto:contact@cantale.fun" className="hover:text-bone">
-              contact@cantale.fun
+            <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-bone">
+              {CONTACT_EMAIL}
             </a>
             <span>Non affilié à Mojang ni Microsoft</span>
           </span>

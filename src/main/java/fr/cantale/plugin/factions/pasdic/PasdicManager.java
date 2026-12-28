@@ -10,6 +10,12 @@ import org.bukkit.entity.Player;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Ancien nom interne du claim renforcé.
+ *
+ * @deprecated Saison 1 : nom joueur « claim renforcé ». Code conservé.
+ */
+@Deprecated
 public class PasdicManager {
     private final CantalePlugin plugin;
     private final Set<Integer> pasdicClaims;
@@ -31,7 +37,7 @@ public class PasdicManager {
 
     public void approvePasdic(int claimId, UUID approver) {
         pasdicClaims.add(claimId);
-        Bukkit.broadcastMessage("§8[§bPASDIC§8] §aUn nouveau claim protégé a été approuvé!");
+        Bukkit.broadcastMessage("§8[§bclaim renforcé§8] §aUn nouveau claim protégé a été approuvé!");
     }
 
     public boolean isPasdic(int claimId) {
@@ -41,7 +47,7 @@ public class PasdicManager {
     public void setAdventureMode(Player player) {
         if (isInPasdic(player)) {
             player.setGameMode(GameMode.ADVENTURE);
-            player.sendMessage("§8[§bPASDIC§8] §7Mode Adventure forcé - Zone protégée");
+            player.sendMessage("§8[§bclaim renforcé§8] §7Mode Adventure forcé - Zone protégée");
         }
     }
 

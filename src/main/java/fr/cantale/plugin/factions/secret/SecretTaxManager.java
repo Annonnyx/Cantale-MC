@@ -16,7 +16,10 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Gestionnaire du mode secret : taxe journalière, secret gratuit, notifications
  * MC + Discord aux officiers.
+ *
+ * @deprecated Saison 1 : le secret quitte le gameplay. Code conservé.
  */
+@Deprecated
 public class SecretTaxManager {
 
     private final CantalePlugin plugin;
@@ -83,7 +86,7 @@ public class SecretTaxManager {
     public void toggleSecret(Player player) {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage("§8[§6Cantale§8] §cTu dois être dans une faction.");
+            player.sendMessage("§8[§6Cantale§8] §cTu dois être dans un royaume.");
             return;
         }
         FactionRank rank = faction.getMemberRank(player.getUniqueId());
@@ -116,7 +119,7 @@ public class SecretTaxManager {
         }
 
         if (faction.getBalance() < dailyCost) {
-            player.sendMessage("§8[§6Cantale§8] §cLa banque de faction n'a pas assez pour activer le secret ("
+            player.sendMessage("§8[§6Cantale§8] §cLa banque de royaume n'a pas assez pour activer le secret ("
                     + String.format("%.0f", dailyCost) + " Cantox).");
             return;
         }
@@ -157,8 +160,8 @@ public class SecretTaxManager {
                     faction.setSecretUntil(0);
                     factionManager.saveFaction(faction);
                     notifyMapBridgeSecretChanged();
-                    notifyOfficers(faction, "§8[§6Cantale§8] §cLe mode secret a été désactivé : la banque de faction n'a pas assez de Cantox.");
-                    notifyDiscord(faction, "Mode secret désactivé : la banque de faction n'a pas assez de Cantox.");
+                    notifyOfficers(faction, "§8[§6Cantale§8] §cLe mode secret a été désactivé : la banque de royaume n'a pas assez de Cantox.");
+                    notifyDiscord(faction, "Mode secret désactivé : la banque de royaume n'a pas assez de Cantox.");
                     lastWarningSent.remove(faction.getId());
                 }
             } else {
@@ -167,9 +170,9 @@ public class SecretTaxManager {
                     Long lastWarn = lastWarningSent.get(faction.getId());
                     if (lastWarn == null || now - lastWarn >= Math.max(300, warningSeconds)) {
                         lastWarningSent.put(faction.getId(), now);
-                        notifyOfficers(faction, "§8[§6Cantale§8] §eAttention : la banque de faction n'a pas assez pour payer le prochain secret ("
+                        notifyOfficers(faction, "§8[§6Cantale§8] §eAttention : la banque de royaume n'a pas assez pour payer le prochain secret ("
                                 + String.format("%.0f", dailyCost) + " Cantox).");
-                        notifyDiscord(faction, "Attention : la banque de faction n'a pas assez pour payer le prochain secret ("
+                        notifyDiscord(faction, "Attention : la banque de royaume n'a pas assez pour payer le prochain secret ("
                                 + String.format("%.0f", dailyCost) + " Cantox).");
                     }
                 }

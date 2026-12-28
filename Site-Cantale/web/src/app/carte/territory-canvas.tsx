@@ -687,8 +687,8 @@ export function TerritoryCanvas({
     if (!hover) return "Aucun élément survolé.";
     if (hover.target.kind === "claim") {
       const { claim } = hover.target;
-      const base = `Chunk ${claim.x} ${claim.z}, faction ${claim.faction.name}`;
-      return claim.pasdic ? `${base}, zone PASDIC protégée.` : `${base}.`;
+      const base = `Chunk ${claim.x} ${claim.z}, royaume ${claim.faction.name}`;
+      return claim.pasdic ? `${base}, claim renforcé.` : `${base}.`;
     }
     const { marker } = hover.target;
     return `${marker.kind === "event" ? "Warp d'événement" : "Warp public"} ${marker.name}.`;
@@ -748,7 +748,7 @@ export function TerritoryCanvas({
               </span>
               {hover.target.claim.pasdic && (
                 <span className="font-tech text-[10px] uppercase tracking-[0.18em] text-gold">
-                  Zone PASDIC — territoire protégé
+                  Claim renforcé — territoire protégé
                 </span>
               )}
             </div>

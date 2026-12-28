@@ -138,7 +138,7 @@ public class CombatTagListener implements Listener {
 
         player.sendMessage(ChatColor.translateAlternateColorCodes('&',
                 plugin.getConfigManager().getMessagePrefix()
-                        + "&cImpossible d'entrer en zone protégée (PASDIC / claim) pendant un combat ! ("
+                        + "&cImpossible d'entrer en zone protégée (claim renforcé / claim) pendant un combat ! ("
                         + combatTagManager.getRemainingSeconds(uuid) + "s restantes)"));
     }
 }

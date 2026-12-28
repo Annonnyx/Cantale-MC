@@ -2,15 +2,17 @@ import type { Metadata } from "next";
 import { mapProviderPublicUrl, mapProviderTileBase } from "@/lib/map-provider";
 import { getMapWarps } from "@/server/repo/map";
 import { canAccessSiteAdmin, getSessionUser } from "@/server/session";
+import { publicPageMetadata } from "@/lib/site-seo";
 import { MapExplorer } from "./map-explorer";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
   title: "Carte",
   description:
-    "La carte des territoires de CANTALE : claims de factions, zones PASDIC protégées et warps publics sur le relief Squaremap.",
-};
+    "La carte des territoires de CANTALE : claims de royaumes, claims renforcés et warps publics sur le relief Squaremap.",
+  path: "/carte",
+});
 
 export default async function CartePage() {
   const warps = await getMapWarps();
@@ -30,9 +32,8 @@ export default async function CartePage() {
           Carte
         </h1>
         <p className="max-w-2xl text-base leading-relaxed text-steel">
-          Relief live Squaremap et territoires du registre : claims, zones
-          PASDIC protégées et warps publics — sans positions de joueurs. Les
-          claims des factions en /f secret n&apos;y figurent pas. Vue centrée
+          Relief live Squaremap et territoires du registre : claims, claims
+          renforcés et warps publics — sans positions de joueurs. Vue centrée
           sur le spawn (−67 · −144).
         </p>
       </header>

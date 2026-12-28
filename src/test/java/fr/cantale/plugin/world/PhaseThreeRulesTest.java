@@ -25,7 +25,7 @@ class PhaseThreeRulesTest {
         assertFalse(WorldRules.claimsAllowed("world_nether"));
         assertFalse(WorldRules.claimsAllowed(null));
         assertTrue(WorldRules.claimsAllowed(WorldTopology.FACTIONS));
-        assertTrue(WorldRules.claimsAllowed(WorldTopology.LEGACY));
+        assertFalse(WorldRules.claimsAllowed(WorldTopology.LEGACY));
         assertFalse(WorldRules.claimRulesApply(WorldTopology.WARZONE));
         assertTrue(WorldRules.claimRulesApply(WorldTopology.FACTIONS));
     }
@@ -33,11 +33,12 @@ class PhaseThreeRulesTest {
     @Test
     void spawnAndRtpDoNotDropAPlayerIntoTheWarzone() {
         assertEquals(WorldTopology.HUB, WorldTransit.spawnWorld(true, true));
-        assertEquals(WorldTopology.LEGACY, WorldTransit.spawnWorld(false, true));
+        assertEquals(WorldTopology.HUB, WorldTransit.spawnWorld(false, true));
         assertFalse(WorldTopology.WARZONE.equals(WorldTransit.spawnWorld(false, false)));
         assertEquals(WorldTopology.RESOURCES, WorldTransit.rtpWorld(WorldTopology.HUB));
         assertEquals(WorldTopology.FACTIONS, WorldTransit.rtpWorld(WorldTopology.FACTIONS));
-        assertEquals(WorldTopology.WARZONE, WorldTransit.rtpWorld(WorldTopology.WARZONE));
+        assertEquals(WorldTopology.RESOURCES, WorldTransit.rtpWorld(WorldTopology.WARZONE));
+        assertEquals(WorldTopology.RESOURCES, WorldTransit.rtpWorld(WorldTopology.RESOURCES));
         assertFalse(WorldTransit.allows(WorldTopology.FACTIONS, WorldTopology.WARZONE, false));
         assertFalse(WorldTransit.allows(WorldTopology.HUB, WorldTopology.WARZONE, false));
         assertTrue(WorldTransit.allows(WorldTopology.FACTIONS, WorldTopology.WARZONE, true));
@@ -57,8 +58,60 @@ class PhaseThreeRulesTest {
         assertFalse(ResourceCyclePlanner.isHarvestChunk(0, 0));
         assertTrue(ResourceCyclePlanner.isHarvestChunk(ResourceCyclePlanner.HARVEST_RADIUS_CHUNKS, 0));
         assertFalse(ResourceCyclePlanner.isHarvestChunk(ResourceCyclePlanner.HARVEST_RADIUS_CHUNKS + 1, 0));
+        assertEquals(528, ResourceCyclePlanner.harvestDiameterBlocks());
+        assertEquals(248, ResourceCyclePlanner.harvestRtpMaxDistance());
+        assertEquals(0L, ResourceCyclePlanner.remainingUntilReset(10_000L, 0L, period));
+        assertEquals(period, ResourceCyclePlanner.remainingUntilReset(100L, 100L, period));
+        assertEquals(0L, ResourceCyclePlanner.remainingUntilReset(100L + period, 100L, period));
+        assertEquals("imminent", ResourceCyclePlanner.formatRemaining(0L));
+        assertEquals("6 h 0 min", ResourceCyclePlanner.formatRemaining(period));
+        assertEquals("1 min", ResourceCyclePlanner.formatRemaining(30L));
         assertEquals(HarvestLayout.nodeId(4, 20, 8, 3L, false), HarvestLayout.nodeId(4, 20, 8, 3L, false));
         assertNull(HarvestLayout.nodeId(4, 1, 8, 3L, false));
+    }
+
+    @Test
+    void worldPvpHomesChestsPortalsAndRtpFollowCdc() {
+        assertFalse(WorldRules.worldPvpFlag(WorldTopology.HUB));
+        assertFalse(WorldRules.worldPvpFlag(WorldTopology.RESOURCES));
+        assertTrue(WorldRules.worldPvpFlag(WorldTopology.FACTIONS));
+        assertTrue(WorldRules.worldPvpFlag(WorldTopology.WARZONE));
+        assertTrue(WorldRules.pvpForced(WorldTopology.WARZONE));
+        assertFalse(WorldRules.wildernessPvpAllowed(WorldTopology.HUB, false));
+        assertFalse(WorldRules.wildernessPvpAllowed(WorldTopology.RESOURCES, true));
+        assertFalse(WorldRules.wildernessPvpAllowed(WorldTopology.FACTIONS, false));
+        assertTrue(WorldRules.wildernessPvpAllowed(WorldTopology.FACTIONS, true));
+        assertTrue(WorldRules.wildernessPvpAllowed(WorldTopology.WARZONE, false));
+        assertFalse(WorldRules.wildernessPvpAllowed("world_factions_nether", false));
+        assertTrue(WorldRules.wildernessPvpAllowed("minigame_arena", false));
+        assertTrue(WorldRules.fallDamageCancelled(WorldTopology.HUB));
+        assertFalse(WorldRules.fallDamageCancelled(WorldTopology.FACTIONS));
+        assertFalse(WorldRules.portalsAllowed(WorldTopology.HUB));
+        assertTrue(WorldRules.portalsAllowed(WorldTopology.FACTIONS));
+        assertTrue(WorldRules.portalsAllowed(WorldTopology.RESOURCES));
+        assertTrue(WorldRules.personalHomesAllowed(WorldTopology.FACTIONS));
+        assertFalse(WorldRules.personalHomesAllowed(WorldTopology.HUB));
+        assertFalse(WorldRules.personalHomesAllowed(WorldTopology.RESOURCES));
+        assertFalse(WorldRules.personalHomesAllowed(WorldTopology.WARZONE));
+        assertFalse(WorldRules.personalHomesAllowed("world_factions_nether"));
+        assertTrue(WorldRules.wildernessFarmChestsAllowed(WorldTopology.RESOURCES));
+        assertFalse(WorldRules.wildernessFarmChestsAllowed(WorldTopology.FACTIONS));
+        assertTrue(WorldRules.isFarmChestName("CHEST"));
+        assertTrue(WorldRules.isFarmChestName("BARREL"));
+        assertTrue(WorldRules.isFarmChestName("RED_SHULKER_BOX"));
+        assertFalse(WorldRules.isFarmChestName("HOPPER"));
+        assertTrue(WorldRules.harvestBorderApplies(WorldTopology.RESOURCES));
+        assertTrue(WorldRules.harvestBorderApplies(WorldTopology.WARZONE));
+        assertFalse(WorldRules.harvestBorderApplies(WorldTopology.FACTIONS));
+        assertEquals(528, WorldRules.harvestBorderDiameter());
+        assertTrue(WorldRules.rtpInsideHarvestZone(WorldTopology.RESOURCES));
+        assertFalse(WorldRules.rtpInsideHarvestZone(WorldTopology.FACTIONS));
+        assertTrue(WorldRules.rtpAvoidsClaims(WorldTopology.FACTIONS));
+        assertFalse(WorldRules.rtpAvoidsClaims(WorldTopology.RESOURCES));
+        assertTrue(WorldRules.insideHarvestBlocks(0, 0));
+        assertTrue(WorldRules.insideHarvestBlocks(271, -256));
+        assertFalse(WorldRules.insideHarvestBlocks(272, 0));
+        assertFalse(WorldRules.insideHarvestBlocks(0, -257));
     }
 
     @Test
@@ -96,13 +149,14 @@ class PhaseThreeRulesTest {
     }
 
     @Test
-    void warAloneNeverOpensClaimPvpEvenInsideTheVulnerabilityWindow() {
-        assertFalse(ClaimPvpRules.assaultWindow(false, false, true, true));
+    void warOpensClaimPvpOnlyInsideTheParisWindow() {
+        assertTrue(ClaimPvpRules.assaultWindow(false, false, true, true));
+        assertFalse(ClaimPvpRules.assaultWindow(false, false, false, true));
         assertFalse(ClaimPvpRules.assaultWindow(true, false, false, false));
         assertFalse(ClaimPvpRules.assaultWindow(false, true, false, false));
         assertTrue(ClaimPvpRules.assaultWindow(true, false, true, false));
         assertTrue(ClaimPvpRules.assaultWindow(false, true, true, true));
-        assertTrue(ClaimPvpRules.shouldCancelDefenderHit(true, ClaimPvpRules.assaultWindow(false, false, true, true)));
+        assertFalse(ClaimPvpRules.shouldCancelDefenderHit(true, ClaimPvpRules.assaultWindow(false, false, true, true)));
         assertFalse(ClaimPvpRules.shouldCancelDefenderHit(true, ClaimPvpRules.assaultWindow(true, false, true, false)));
     }
 

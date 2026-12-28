@@ -91,6 +91,9 @@ public class RankManager {
      * Returns the number of items granted, or 0 if not applicable/already claimed.
      */
     public int grantMonthlyLives(Player player) {
+        if (!plugin.getConfigManager().isLivesGameplayEnabled()) {
+            return 0;
+        }
         PlayerRank rank = getRank(player);
         if (!rank.hasMonthlyLives()) return 0;
 
@@ -184,7 +187,8 @@ public class RankManager {
         PlayerRank rank = getRank(uuid);
 
         String today = LocalDate.now().toString();
-        int total = Math.max(0, baseAmount) + rank.getDailyCantox();
+        // S1 : daily fixe, plus de bonus de grade payant.
+        int total = Math.max(0, baseAmount);
         if (total <= 0) return 0;
 
         ensureCantoxClaimColumn();

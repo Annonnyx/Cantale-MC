@@ -1,5 +1,8 @@
 # Cantale — Guide Complet du Resource Pack
 
+> **Inventaire à jour :** [`INTERFACES_GUI.md`](INTERFACES_GUI.md). Pack S1 **optionnel**.  
+> Ce fichier décrit une ancienne cible (pack obligatoire, pack_format 75).
+
 > Pack **obligatoire** pour jouer. Détaille chaque item, UI, Blockbench, et sécurité.
 
 ## ✅ PACK PRÊT — STRUCTURE COMPLÈTE

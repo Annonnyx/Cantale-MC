@@ -83,6 +83,10 @@ public class GrimBridge {
             return true; // annule le flag côté Grim (pas d'alerte ni de sanction Grim)
         }
 
+        if (player != null && player.getAllowFlight() && isFlightCheck(checkName)) {
+            return true;
+        }
+
         if (!manager.getConfig().isGrimIntegrationEnabled()) {
             return cancelled;
         }
@@ -96,6 +100,14 @@ public class GrimBridge {
         });
 
         return cancelled;
+    }
+
+    private static boolean isFlightCheck(String checkName) {
+        if (checkName == null) {
+            return false;
+        }
+        String name = checkName.toLowerCase();
+        return name.contains("fly") || name.contains("flight") || name.contains("simulation");
     }
 
     /**

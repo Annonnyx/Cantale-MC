@@ -4,8 +4,8 @@ import org.bukkit.Material;
 
 public enum FactionEventType {
     HARVEST("Récolte", "Dépose tes récoltes avec /recolte"),
-    MINING("Minage", "Mine des minerais pour ta faction"),
-    PVP("PVP", "Élimine des joueurs ennemis pour ta faction");
+    MINING("Minage", "Mine des minerais pour ton royaume"),
+    PVP("PVP", "Élimine des joueurs ennemis pour ton royaume");
 
     private final String displayName;
     private final String description;
@@ -39,7 +39,7 @@ public enum FactionEventType {
         String label = EventMaterialLabels.french(target);
         return switch (this) {
             case HARVEST -> "Dépose du " + label + " avec /recolte";
-            case MINING -> "Mine du " + label + " pour ta faction";
+            case MINING -> "Mine du " + label + " pour ton royaume";
             case PVP -> description;
         };
     }

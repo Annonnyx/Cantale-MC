@@ -42,6 +42,6 @@ public final class FactionBalanceRepository {
                 }
             }
         }
-        throw new SQLException("faction " + factionId + " introuvable");
+        throw new SQLException("royaume " + factionId + " introuvable");
     }
 }

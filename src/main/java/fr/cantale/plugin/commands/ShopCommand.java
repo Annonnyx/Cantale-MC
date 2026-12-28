@@ -45,7 +45,10 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
         switch (args[0].toLowerCase()) {
             case "buy" -> handleBuy(player, args);
             case "sell" -> handleSell(player, args);
-            default -> player.sendMessage(formatMessage("&cUsage : /shop [buy|sell] <item> <quantité> | /shop reload"));
+            case "siege", "siège" -> handleSiege(player, args);
+            case "custom", "items" -> plugin.getUIManager().getNavigationManager()
+                    .openUI(player, new fr.cantale.plugin.ui.inventory.CustomShopUI(plugin, player));
+            default -> player.sendMessage(formatMessage("&cUsage : /shop [buy|sell] <item> <quantité> | /shop custom | /shop siege | /shop reload"));
         }
 
         return true;
@@ -160,6 +163,28 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    private void handleSiege(Player player, String[] args) {
+        if (args.length == 1) {
+            player.sendMessage("§8[§6Siège§8] §7Kit (Cantox, jamais Couronnes) :");
+            for (var type : fr.cantale.plugin.siege.SiegeKitType.values()) {
+                player.sendMessage("§7- §e/shop siege " + type.id() + " §7: §6" + type.price() + " §7" + type.display());
+            }
+            return;
+        }
+        var type = fr.cantale.plugin.siege.SiegeKitType.fromId(args[1]);
+        if (type == null) {
+            player.sendMessage("§cKit inconnu. /shop siege");
+            return;
+        }
+        if (plugin.getEconomyManager() == null || !plugin.getEconomyManager().withdraw(player.getUniqueId(), type.price())) {
+            player.sendMessage("§cCantox insuffisants (" + type.price() + ").");
+            return;
+        }
+        player.getInventory().addItem(fr.cantale.plugin.siege.SiegeKitItems.create(plugin, type))
+                .values().forEach(left -> player.getWorld().dropItemNaturally(player.getLocation(), left));
+        player.sendMessage("§aAchat : " + type.display() + ".");
+    }
+
     private String formatAmount(double amount) {
         return amount == Math.floor(amount) ? String.valueOf((long) amount) : String.format("%.2f", amount);
     }
@@ -172,7 +197,7 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            List<String> options = new ArrayList<>(Arrays.asList("buy", "sell"));
+            List<String> options = new ArrayList<>(Arrays.asList("buy", "sell", "siege", "custom", "items"));
             if (sender instanceof ConsoleCommandSender || sender.hasPermission("cantale.admin")) {
                 options.add("reload");
             }

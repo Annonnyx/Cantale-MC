@@ -6,6 +6,7 @@
 # Le bot détecte les questions dans le chat Minecraft et sur Discord.
 # Ne pas utiliser d'accents ni de ponctuation dans les triggers : le texte est
 # normalisé (minuscule, sans accents, sans ponctuation) avant matching.
+# Identité Saison 1 : Royaume, claim renforcé, respawn libre, Bedrock, play.cantale.world.
 
 settings:
   # Score minimum (0-100) pour déclencher une réponse
@@ -28,66 +29,67 @@ settings:
   unmatched-log: "unmatched-questions.log"
 
 entries:
-  - id: faction_create
+  - id: royaume_create
     triggers:
+      - "comment creer un royaume"
+      - "creer un royaume"
+      - "comment faire un royaume"
+      - "royaume comment creer"
+      - "je veux un royaume"
+      - "faire un royaume"
+      - "nouveau royaume"
+      - "comment on fait un royaume"
       - "comment creer une faction"
       - "creer une faction"
       - "comment faire une faction"
-      - "faction comment creer"
       - "je veux une faction"
-      - "faire une faction"
-      - "nouvelle faction"
-      - "comment on fait une faction"
-      - "faut faire une faction"
       - "comment creer un clan"
       - "comment creer une team"
-      - "je veux creer un clan"
-      - "je veux creer une team"
-      - "j ai pas de faction"
-      - "je n ai pas de faction"
-      - "pas de faction"
-      - "je suis pas dans une faction"
+      - "je n ai pas de royaume"
+      - "pas de royaume"
     response: |
-      Pour créer une faction : /f create <nom>
+      Pour créer un royaume : /r create <nom> (alias /f).
+      Il faut 2 joueurs sans royaume dans un rayon de 32 blocs, créateur inclus. Coût : 0 Cantox.
       Nom : 3–16 caractères (lettres, chiffres, _ et -).
-      Effet : claim auto du chunk + spawn de faction à ta position (hors zone protégée / chunk déjà claim).
-      Renommer (chef) : /f rename <nouveau_nom> (met aussi à jour le tag).
-      Pour rejoindre une faction existante : demande une invitation (/f invite), puis /f accept.
+      Le chunk actuel est claimé s'il est libre, dans le monde Build.
+      Renommer (chef) : /r rename <nouveau_nom>.
+      Pour rejoindre : invitation (/r invite), puis /r accept.
 
-  - id: faction_join
+  - id: royaume_join
     triggers:
+      - "comment rejoindre un royaume"
+      - "rejoindre un royaume"
+      - "invitation royaume"
+      - "accepter un royaume"
+      - "r accept"
+      - "f accept"
       - "comment rejoindre une faction"
       - "rejoindre une faction"
-      - "invitation faction"
-      - "accepter une faction"
-      - "f accept"
-      - "comment rentrer dans une faction"
       - "rejoindre une team"
       - "rejoindre un clan"
-      - "accepter invitation faction"
-      - "invitation team"
     response: |
-      Pour rejoindre une faction, tu dois être invité par un membre autorisé.
-      Le chef ou un officier fait /f invite <pseudo>, puis tu tapes /f accept.
+      Pour rejoindre un royaume, tu dois être invité par un membre autorisé.
+      Le chef ou un officier fait /r invite <pseudo>, puis tu tapes /r accept.
 
-  - id: faction_claim
+  - id: royaume_claim
     triggers:
       - "comment claim"
       - "claim un chunk"
       - "claimer"
       - "comment claimer une zone"
-      - "territoire faction"
+      - "territoire royaume"
       - "comment claimer"
       - "claim chunk"
-      - "zone faction"
+      - "zone royaume"
       - "territoire"
+      - "territoire faction"
     response: |
-      Pour claim le chunk où tu te trouves : /f claim
-      Pour unclaim : /f unclaim
-      Carte interactive : /f map (inventaire — clic gauche gris = claim, clic droit sur ta fac = unclaim). /f map chat = ancienne grille ASCII.
-      Quota claims : max(5, pouvoir / 10). Claims contigus obligatoires (touche N/S/E/O un claim existant, sauf le 1er du monde). Distance min 2 chunks avec les autres facs.
-      Pouvoir : 60 + 5/membre à la création (65 seul), +5 join / -5 leave-kick, PvP ±5, events top, /f power (GUI ; 1 unité achetée → +10 pouvoir).
-      Grief : il faut être en guerre avec la faction et lancer un raid avec /f raid (Officier+). Hors raid, les étrangers ne peuvent rien poser ni casser. PASDIC : aucun dégât.
+      Pour claim le chunk où tu te trouves : /r claim
+      Pour unclaim : /r unclaim
+      Carte : /r map (clic gauche = claim, clic droit sur ton royaume = unclaim).
+      Les claims se posent dans le monde Build uniquement.
+      Le quota de claims suit le prestige du royaume.
+      Hors guerre, un étranger ne pose pas, ne casse pas, n'ouvre pas les coffres.
 
   - id: grief_claim
     triggers:
@@ -96,83 +98,79 @@ entries:
       - "tnt claim"
       - "poser tnt"
       - "tnt ennemi"
-      - "lodestone"
       - "cristal end claim"
       - "exploser un claim"
       - "casser un claim"
+      - "siege"
+      - "comment sieger"
     response: |
-      Pour grief/exploser un claim ennemi, il faut être en guerre ET lancer un raid avec /f raid (Officier+).
-      Pendant le raid : casser, exploser, poser des blocs (TNT, cristaux, ancres, seaux, wither). Hors raid : les étrangers ne peuvent rien poser ni casser.
-      Les têtes de wither s'achètent au /shop (Guerre) 50 000 Cantox, cap 6/j.
-      Pas d'ouverture de coffres ennemis, quel que soit le grade. Pendant le raid, les assaillants peuvent blesser les défenseurs dans leur claim.
-      Zone PASDIC : aucun dégât, aucune pose.
-      Le claim du f-spawn n'a plus d'immunité explosion : il se comporte comme un claim normal.
+      Hors guerre, les claims sont protégés : un étranger ne pose pas et ne casse pas.
+      En guerre, l'assaut se fait pendant la fenêtre de siège 18h–22h (heure de Paris).
+      La casse à la main est interdite pendant le siège : kit de siège, TNT et outils de siège.
+      Objectif : le Cœur de royaume. Après une brèche, 15 minutes pour reconstruire.
+      Un claim renforcé et un chunk patrimoine restent protégés.
 
-  - id: faction_spawn
+  - id: royaume_spawn
     triggers:
-      - "spawn faction"
-      - "aller au spawn faction"
+      - "spawn royaume"
+      - "aller au spawn royaume"
+      - "r spawn"
+      - "r go"
       - "f spawn"
       - "f go"
-      - "comment aller au spawn de ma faction"
-      - "spawn de ma faction"
-      - "aller au f spawn"
-      - "f go spawn"
+      - "comment aller au spawn de mon royaume"
+      - "spawn de mon royaume"
+      - "spawn faction"
     response: |
-      Pour te téléporter au spawn de ta faction : /f spawn (ou /f go)
-      Le chef peut le définir avec /f setspawn (dans un claim de la faction).
-      Le claim du f-spawn n'est plus immunisé aux explosions : il se comporte comme un claim normal.
+      Pour te téléporter au spawn de ton royaume : /r spawn (ou /r go)
+      Le chef peut le définir avec /r sethome ou /r setspawn dans un claim du royaume.
       Comme toute TP : 3 s immobile puis cooldown 30 s (sauf admin / mode trace).
 
-  - id: faction_warp
+  - id: royaume_warp
     triggers:
-      - "warp faction"
-      - "f warp"
+      - "warp royaume"
+      - "r warp"
+      - "rw"
+      - "rw create"
       - "fw"
       - "fw create"
-      - "comment faire un warp faction"
-      - "teleportation faction"
-      - "warp de faction"
-      - "comment creer un warp faction"
-      - "f setwarp"
-      - "faction warp public"
-      - "comment creer un fw"
+      - "comment faire un warp royaume"
+      - "warp de royaume"
+      - "comment creer un warp royaume"
+      - "warp faction"
+      - "f warp"
     response: |
-      Les warps de faction publics (FW) : /fw create <nom> (dans un claim, Officier+), /fw delete <nom>, /fw pour la liste, /fw <nom> pour s'y TP (tout le serveur, warmup comme /warp).
-      Ce n'est PAS le spawn de fac (/f setspawn / /f spawn), réservé aux membres.
-      Alias conservés : /f setwarp, /f delwarp, /f warp.
-      Quota : 1 si pouvoir < 60, sinon 1 + (pouvoir − 60) / 30. Noms uniques sur tout le serveur.
-      UI faction → boussole « Warps publics (FW) » : créer, lister, TP, clic droit pour supprimer.
+      Les warps de royaume publics : /rw create <nom> (dans un claim, Officier+), /rw delete <nom>, /rw pour la liste, /rw <nom> pour s'y TP (tout le serveur).
+      Alias : /fw, /fwarp, /r setwarp, /r delwarp, /r warp.
+      Ce n'est pas le spawn de royaume (/r spawn), réservé aux membres.
+      Les noms sont uniques sur tout le serveur.
 
-  - id: faction_home
+  - id: royaume_home
     triggers:
+      - "home royaume"
+      - "r home"
+      - "r sethome"
+      - "comment faire un home royaume"
+      - "home de royaume"
       - "home faction"
       - "f home"
-      - "comment faire un home faction"
-      - "home de faction"
-      - "home de ma faction"
-      - "f sethome"
-      - "comment creer un home faction"
     response: |
-      Il n'y a plus de homes de faction.
+      Homes de royaume : /r sethome <nom> puis /r home <nom> (membres).
       Homes perso : /home (set/delete selon ton grade).
-      Pour la fac : /f spawn (ou /f go) et les warps publics /fw.
+      Spawn de royaume : /r spawn. Warps publics : /rw.
 
-  - id: faction_bank
+  - id: royaume_bank
     triggers:
+      - "banque royaume"
+      - "r bank"
+      - "argent royaume"
+      - "bank royaume"
       - "banque faction"
       - "f bank"
-      - "argent faction"
-      - "coffre faction"
-      - "bank faction"
-      - "coffre argent faction"
-      - "argent commun faction"
     response: |
-      Banque : /f bank (GUI) | /f bank add|take <montant> | /f power | /f bank power [n]
-      /f bank → bouton Historique : dépôts, retraits, achats pouvoir (qui / montant / date).
-      /f power (ou /f bank power) : GUI quotas, paliers, achat 1/2/3/5/max unités. Avec n : achat chat.
-      Déposer : Recrue+. Retirer / acheter pouvoir : Officier ou chef.
-      Achat : 1 unité → +10 pouvoir (n → +10×n). Prix : floor(5000 × 1,18^(unités_achetées × 10)), max 50 unités/achat.
+      Banque : /r bank (GUI) | /r bank add|take <montant>
+      Déposer : Recrue+. Retirer : Officier ou chef.
+      L'historique liste dépôts et retraits (qui / montant / date).
 
   - id: money
     triggers:
@@ -182,20 +180,29 @@ entries:
       - "comment gagner de l argent"
       - "comment gagner des cantox"
       - "economie"
-      - "comment on gagne de l argent"
       - "comment on gagne des cantox"
       - "comment faire des cantox"
-      - "comment on gagne des sous"
-      - "comment gagner des sous"
-      - "comment on gagne de la thune"
-      - "comment gagner de la thune"
-      - "ou est l argent"
-      - "comment se faire de l argent"
       - "thune"
       - "sous"
     response: |
-      La monnaie du serveur s'appelle les Cantox.
-      Tu en gagnes en votant (/vote), en récupérant ta récompense quotidienne (/daily), en souhaitant la bienvenue (/bvn), en vendant au /ah ou en échangeant avec /trade.
+      La monnaie du serveur s'appelle les Cantox. Ils ne se vendent jamais contre de l'argent réel.
+      Tu en gagnes en votant (/vote), avec /daily, en vendant au /shop ou au /ah, en farmant, ou via /trade.
+      Les Couronnes sont une autre chose : points boutique cosmétiques, jamais des Cantox.
+
+  - id: couronnes
+    triggers:
+      - "couronne"
+      - "couronnes"
+      - "boutique couronnes"
+      - "comment avoir des couronnes"
+      - "acheter des couronnes"
+      - "boutique premium"
+    response: |
+      Les Couronnes sont le solde boutique : cosmétiques et confort uniquement, jamais un avantage PvP.
+      Paliers : Commun 10, Rare 45, Épique 250, Mythique 1000. Légendaire : ticket d'or auprès du staff.
+      Abonnements : Aventurier 2,99 €, VIP 5,99 €, GOAT 13,99 € / mois. Paiement bientôt.
+      Roulette : 1 lancer / semaine sur cantale.world/boutique si compte lié. Jamais de Cantox.
+      Les Cantox ne s'achètent pas. Commande : /boutique (distincte de /shop).
 
   - id: balance
     triggers:
@@ -204,16 +211,10 @@ entries:
       - "combien j ai d argent"
       - "combien de cantox"
       - "mon argent"
-      - "combien j ai de cantox"
-      - "combien j ai de tunes"
-      - "combien j ai de thune"
       - "mon solde"
-      - "solde cantox"
       - "pay"
       - "payer"
       - "comment payer un joueur"
-      - "transferer de l argent"
-      - "envoyer des cantox"
     response: |
       Pour voir ton solde : /balance (ou /bal, /money)
       Pour payer un joueur : /pay <pseudo> <montant>
@@ -224,9 +225,6 @@ entries:
       - "trade"
       - "comment trader"
       - "comment echanger"
-      - "envoyer des items"
-      - "donner des items"
-      - "transferer des items"
       - "echanger avec un joueur"
     response: |
       Pour échanger avec un joueur : /trade <pseudo>
@@ -239,16 +237,23 @@ entries:
       - "auction"
       - "vendre un item"
       - "acheter un item"
-      - "enchere"
       - "comment vendre"
       - "comment acheter"
-      - "comment utiliser l hotel des ventes"
-      - "comment acheter au ah"
-      - "comment vendre au ah"
     response: |
       L'hôtel des ventes s'ouvre avec /ah.
       Pour vendre l'item en main : /ah sell <quantité|all> <prix>
       Pour acheter : /ah buy <id> [quantité]
+      Taxe HDV : 5 %. Le nombre d'annonces suit le prestige.
+
+  - id: sell
+    triggers:
+      - "sell"
+      - "vendre au shop"
+      - "comment vendre des items"
+      - "vendre ressources"
+    response: |
+      Pour vendre rapidement : /sell (item en main) ou /shop.
+      Les plafonds de vente suivent le prestige.
 
   - id: daily
     triggers:
@@ -257,12 +262,9 @@ entries:
       - "journalier"
       - "bonus quotidien"
       - "recompense du jour"
-      - "recompense journaliere"
-      - "bonus du jour"
-      - "daily"
     response: |
       Récupère ta récompense quotidienne avec /daily (ou /journalier).
-      Le montant dépend de ton grade (AVENTURIER, VIP, CHEVRE, etc.).
+      Montant de base : 1 000 Cantox, sans bonus payant.
 
   - id: teleport_home
     triggers:
@@ -270,17 +272,11 @@ entries:
       - "comment se tp a son home"
       - "comment faire un home"
       - "home personnel"
-      - "maison"
-      - "comment on va a son home"
       - "aller a son home"
-      - "home ou est"
-      - "comment retourner chez moi"
-      - "tp a son home"
     response: |
       Pour te téléporter à un home : /home <nom>
       Pour en créer un : /home set <nom>
       Pour en supprimer un : /home delete <nom>
-      Le nombre max de homes dépend de ton grade.
       Toute TP : 3 s immobile puis cooldown 30 s (sauf admin / mode trace).
 
   - id: teleport_warp
@@ -289,10 +285,7 @@ entries:
       - "warps"
       - "comment aller a un warp"
       - "liste des warps"
-      - "aller a un warp"
-      - "comment utiliser les warps"
       - "warp public"
-      - "liste warp"
     response: |
       Les warps publics sont accessibles avec /warp <nom>.
       Les admins peuvent en créer avec /warp set <nom>.
@@ -304,107 +297,74 @@ entries:
       - "comment aller au spawn"
       - "retour au spawn"
       - "aller au spawn"
-      - "ou est le spawn"
-      - "comment on va au spawn"
-      - "spawn ou est"
-      - "aller spawn"
-      - "comment revenir au spawn"
-      - "retour spawn"
     response: |
-      Pour retourner au spawn : /spawn
+      Pour retourner au spawn du Hub : /spawn
       Toute TP : 3 s immobile puis cooldown 30 s (sauf admin / mode trace).
 
   - id: teleport_rtp
     triggers:
       - "rtp"
       - "teleportation aleatoire"
-      - "comment se tp au hasard"
       - "random tp"
-      - "aller ailleurs"
       - "tp au hasard"
-      - "random teleport"
-      - "comment trouver un endroit"
     response: |
-      Pour te téléporter aléatoirement dans le monde : /rtp
+      /rtp te dépose dans le monde Build ou le monde Ressources, jamais dans le Hub ni en Warzone.
       Cooldown RTP : 5 min, plus 30 s entre toute TP. Warmup 3 s immobile.
-      Admin et mode trace /moderation : instantané.
 
   - id: teleport_tpa
     triggers:
       - "tpa"
       - "teleporter"
-      - "teleportation"
-      - "comment se tp"
-      - "comment me tp"
-      - "comment te tp"
-      - "comment on se tp"
-      - "comment on tp"
       - "tp a un joueur"
-      - "tp vers un joueur"
-      - "comment demander une tp"
-      - "comment aller chez un joueur"
-      - "tp un ami"
       - "tpahere"
-      - "tp here"
-      - "tphere"
-      - "comment tp quelqu un ici"
+      - "tpyes"
     response: |
       Pour te téléporter vers un joueur : /tpa <pseudo>
       Pour téléporter un joueur à toi : /tpahere <pseudo>
-      Pour accepter une demande : /tpyes
-      Pour refuser : /tpno
+      Pour accepter : /tpyes. Pour refuser : /tpno
       Celui qui se tp : 3 s immobile puis cooldown 30 s (sauf admin / mode trace).
+
+  - id: mondes
+    triggers:
+      - "mondes"
+      - "monde build"
+      - "monde ressources"
+      - "warzone"
+      - "hub"
+      - "comment changer de monde"
+      - "quatre mondes"
+    response: |
+      Quatre mondes : Hub (spawn, pas de PvP), Build (claims), Ressources (farm, pas de claims), Warzone (PvP forcé).
+      GUI : /mondes. /rtp seulement Build ou Ressources.
+      La Warzone a un warp dédié. Pas de claims en Ressources ni en Warzone.
 
   - id: pickantaxe
     triggers:
       - "pickantaxe"
-      - "pickantaxes"
       - "pioche custom"
-      - "pioche zone"
       - "pioche 3x3"
-      - "pioche 5x5"
-      - "pioche 7x7"
-      - "pickantaxe netherite"
       - "comment avoir une pickantaxe"
-      - "pickantaxe fer"
-      - "pickantaxe diamant"
     response: |
       La Pickantaxe est une pioche custom avec une zone de minage (1x1, 3x3, 5x5 ou 7x7).
-      Elle existe en Fer, Diamant et Netherite (Efficacité V en Fer, VII en Diamant, X en Netherite).
-      Elle fonctionne avec un compteur d'utilisations : 1000 coups en Fer, 2000 en Diamant, 4000 en Netherite. 1 coup = 1 utilisation, peu importe la taille de la zone minée. La barre de durabilité reste toujours pleine : c'est le compteur affiché dans la description qui fait foi. À 0, l'outil se brise après son dernier coup.
-      Enchantements fixes : enclume et meule bloquées, et elle n'est pas craftable.
-      On l'obtient dans les caisses, giveaways et classements.
+      Fer, Diamant et Netherite. Compteur d'utilisations ; à 0 l'outil se brise.
+      Enchantements fixes. On l'obtient dans les caisses, giveaways et classements.
 
   - id: cantaxe
     triggers:
       - "cantaxe"
-      - "cantaxes"
       - "hache custom"
-      - "hache one shot"
-      - "hache arbre"
       - "comment avoir une cantaxe"
-      - "cantaxe netherite"
-      - "cantaxe fer"
-      - "cantaxe diamant"
     response: |
-      La Cantaxe est une hache custom qui one-shot tous les arbres et mine comme une efficacité max.
-      Elle existe en Fer, Diamant et Netherite (Efficacité V en Fer, VII en Diamant, X en Netherite).
-      Elle fonctionne avec un compteur d'utilisations : 1000 coups en Fer, 2000 en Diamant, 4000 en Netherite. 1 arbre abattu = 1 utilisation, quel que soit le nombre de bûches. La barre de durabilité reste toujours pleine : c'est le compteur affiché dans la description qui fait foi. À 0, la hache se brise après son dernier coup.
-      Enchantements fixes : enclume et meule bloquées, et elle n'est pas craftable.
+      La Cantaxe one-shot les arbres. Fer, Diamant, Netherite. Compteur d'utilisations.
       On l'obtient dans les caisses, giveaways et classements.
 
   - id: multi_cantool
     triggers:
       - "multi cantool"
-      - "cantool"
-      - "outil multifonction"
+      - "multicantool"
       - "outil custom"
-      - "comment avoir un multi cantool"
-      - "multi cantool netherite"
     response: |
-      Le Multi-Cantool est un outil multifonction 1x1 qui s'adapte au bloc : il fait office de pioche, hache, pelle et cisailles.
-      Disponible en Fer, Diamant et Netherite (Efficacité V en Fer, VII en Diamant, X en Netherite).
-      Il fonctionne avec un compteur d'utilisations : 1000 coups en Fer, 2000 en Diamant, 4000 en Netherite (1 bloc cassé = 1 utilisation). La barre de durabilité reste toujours pleine : c'est le compteur affiché dans la description qui fait foi. À 0, l'outil se brise après son dernier coup.
+      Le Multi-Cantool combine pioche, hache et pelle. Variantes Fer, Diamant, Netherite.
       On l'obtient dans les caisses, giveaways et classements.
 
   - id: cantalame
@@ -412,63 +372,32 @@ entries:
       - "cantalame"
       - "epee custom"
       - "epee evolutive"
-      - "comment avoir une cantalame"
-      - "epee unique"
     response: |
-      La Cantalame est une épée évolutive : elle gagne en puissance à chaque kill unique, jusqu'à un maximum de 100 kills uniques.
-      Elle n'est pas craftable et s'obtient dans les caisses, giveaways et classements.
-
-  - id: item_vie
-    triggers:
-      - "item vie"
-      - "totem vie"
-      - "vie item"
-      - "comment utiliser item vie"
-      - "vie custom"
-      - "totem de vie"
-    response: |
-      L'item Vie est un objet consommable (clic-droit) qui te redonne 1 vie immédiatement.
-      Il disparaît après usage et n'est pas craftable. Il s'obtient principalement comme récompense de grade mensuelle, ou dans les caisses/giveaways.
+      La Cantalame est une épée évolutive : elle gagne en puissance avec les kills uniques.
+      Interdite dans les mini-jeux. On l'obtient dans les caisses, giveaways et classements.
 
   - id: custom_items
     triggers:
       - "item custom"
       - "items custom"
-      - "objet special"
       - "comment avoir des items custom"
-      - "item special"
       - "items speciaux"
-      - "comment obtenir des items custom"
-      - "arme custom"
-      - "outil custom"
-      - "item rare"
-      - "items uniques"
     response: |
-      Les items custom Cantale sont : Pickantaxe, Cantaxe, Multi-Cantool, Cantalame et Vie.
-      On les obtient principalement dans les caisses de vote (/vote), les giveaways Discord et les classements.
-      Ils ne peuvent pas être désenchantés à la table de désenchantement ni modifiés à l'enclume.
-      Demande-moi par exemple "c'est quoi la Pickantaxe" ou "comment marche la Cantalame" pour avoir le détail d'un item.
+      Items custom Cantale : Pickantaxe, Cantaxe, Multi-Cantool, Cantalame, armure du Garde.
+      On les obtient dans les caisses, giveaways et classements.
+      Ils ne se désenchantent pas et ne se modifient pas à l'enclume.
 
   - id: crates
     triggers:
       - "caisse"
       - "caisses"
       - "crate"
-      - "cadeau du roi"
       - "comment ouvrir une caisse"
-      - "comment avoir des caisses"
-      - "mythic"
-      - "legendary"
-      - "epic"
-      - "rare"
       - "ouvrir une caisse"
-      - "comment ouvrir les caisses"
-      - "obtenir des caisses"
     response: |
-      Les caisses existantes sont : vote, rare, épique, mythique, légendaire.
-      Tu gagnes des caisses en votant (/vote), puis tu les récupères avec /vote claim.
-      Seuls les admins peuvent en donner avec /crate give.
-      Butin possible : Mending, Silk Touch et autres enchantements. Bonus extra : spawners Rare 5 %, Épique 3 %, Mythique 1,5 % ; Rune de Fortification Épique 4 %, Mythique 6,5 %, Légendaire 6,5 % (pas de rune en Vote/Rare).
+      Caisses : vote, rare, épique, mythique, légendaire.
+      Tu gagnes des caisses en votant (/vote), puis /vote claim.
+      Les clés ne donnent jamais d'avantage PvP. Pas de vies, pas de runes.
 
   - id: vote
     triggers:
@@ -476,41 +405,28 @@ entries:
       - "voter"
       - "sites de vote"
       - "comment voter"
-      - "recompense de vote"
-      - "cadeau du roi"
-      - "comment on vote"
-      - "ou voter"
-      - "site de vote"
-      - "recompense vote"
-      - "comment recuperer les votes"
       - "vote claim"
     response: |
       Vote pour Cantale sur les sites listés avec /vote.
-      Utilise /vote claim pour récupérer tes récompenses (caisses).
-      /vote stats et /vote top affichent tes statistiques et le classement.
+      /vote claim récupère tes récompenses. /vote stats et /vote top affichent le suivi.
 
-  - id: lives
+  - id: mort_respawn
     triggers:
       - "vie"
       - "vies"
-      - "perdre une vie"
-      - "comment gagner des vies"
-      - "systeme de vie"
       - "hardcore"
-      - "bann"
-      - "banni"
-      - "comment recuperer une vie"
-      - "recuperer une vie"
-      - "comment avoir une vie"
+      - "mort"
+      - "respawn"
+      - "je suis mort"
+      - "comment respawn"
+      - "deathban"
+      - "la liste"
+      - "trois vies"
       - "0 vie"
-      - "plus de vie"
-      - "ban vie"
-      - "mort definitive"
     response: |
-      Cantale est en mode hardcore : tu as 3 vies au départ.
-      Si tu perds ta dernière vie, ton stuff (inventaire + armure + offhand) est dropé au sol et ton inventaire est vidé avant le bannissement (IP). EC et PC ne sont pas touchés.
-      Tu peux gagner une vie avec l'item Vie (clic-droit), ou un ami peut t'en donner avec /givevie.
-      Si quelqu'un t'a invité : /parrain <joueur> (une seule fois) — ton parrain gagne +1 vie.
+      Le respawn est libre. Tu réapparais après chaque mort, sans limite de vies.
+      Le loot dépend du lieu : le tueur ramasse en Warzone et pendant un siège ; le PvE drop ; les events gardent l'inventaire.
+      Combat tag 20 s. Une déconnexion en combat compte comme une mort.
 
   - id: parrain
     triggers:
@@ -518,11 +434,9 @@ entries:
       - "parrainage"
       - "comment parrainer"
       - "remercier parrain"
-      - "qui m a invite"
-      - "invitation joueur"
     response: |
       Pour remercier le joueur qui t'a invité : /parrain <joueur>
-      Une seule fois par compte. Ton parrain gagne +1 vie (même hors ligne s'il est connu en BDD).
+      Une seule fois par compte. Vous gagnez tous les deux des Cantox et de la progression.
 
   - id: ranks
     triggers:
@@ -533,80 +447,80 @@ entries:
       - "chevre"
       - "aventurier"
       - "comment avoir un grade"
-      - "avantages"
-      - "comment devenir vip"
-      - "comment devenir chevre"
-      - "comment avoir un rang"
-      - "rang"
-      - "donateur"
-      - "comment acheter un grade"
     response: |
-      Les grades sont : AVENTURIER, VIP, CHEVRE, MODERATOR, ADMIN, OWNER.
-      Aucun grade ne donne le vol en claim ni le droit de fouiller les coffres d'une autre faction.
-      Les membres d'une fac ouvrent toujours leurs propres coffres.
-      Les grades offrent un petit bonus de Cantox au /daily (en plus de 1000), des vies/mois, des homes et des slots /pc.
-      Utilise /rank info <pseudo> pour voir les avantages.
+      Abonnements : Aventurier, VIP, GOAT, plus le staff.
+      Aucun grade ne donne le droit de fouiller les coffres d'un autre royaume.
+      GOAT, P6 et l'abonnement QoL volent seulement dans les claims de leur royaume.
+      /boutique roulette et cantale.world/boutique. Daily : 1 000 Cantox pour tout le monde.
 
   - id: events
     triggers:
       - "event"
       - "evenement"
       - "events"
-      - "comment participer a un event"
-      - "comment aller a un event"
-      - "quels events"
-      - "event en cours"
-      - "y a t il un event"
+      - "mini jeu"
+      - "minijeux"
+      - "koth"
     response: |
-      Les events de faction (récolte / minage / PvP) tournent 2 à 3 fois par jour entre 10 h et minuit (Europe/Paris), 1 h chacun.
-      Annonce serveur + bossbar. /events liste seulement les warps staff, pas ce calendrier auto.
-      Quêtes : /quetes — collections : /collections.
+      Mini-jeux du soir 20h30–22h30, tournois le week-end, events aléatoires.
+      Le KOTH n'existe que pendant un event annoncé.
+      /events liste les warps staff. Quêtes : /quetes. Collections : /collections.
+
+  - id: prestige
+    triggers:
+      - "prestige"
+      - "prestige joueur"
+      - "prestige royaume"
+      - "comment monter de prestige"
+    response: |
+      Deux prestiges : joueur (P0–P6) et royaume (R0–R5).
+      Le prestige royaume remplace l'ancien pouvoir : claims, homes, HDV, confort.
+      Commande : /prestige
+
+  - id: metiers
+    triggers:
+      - "metier"
+      - "metiers"
+      - "architecte"
+      - "negociant"
+      - "chevalier"
+      - "skill"
+    response: |
+      Trois métiers de royaume : Architecte, Négociant, Chevalier.
+      Choix : /r metier architecte|negociant|chevalier
+      Le premier choix est gratuit.
 
   - id: link
     triggers:
       - "lier"
       - "link"
       - "lier discord"
-      - "lier compte"
       - "code de liaison"
       - "comment lier discord"
-      - "compte lie"
-      - "lier minecraft"
-      - "lier son compte"
-      - "comment lier minecraft et discord"
-      - "code link"
     response: |
-      Pour lier ton compte Minecraft à Discord : tape /link en jeu pour obtenir un code, puis /link <code> <pseudo> sur Discord.
-      Cela débloque les commandes liées comme /balance, /daily et /pay.
-      Pour délier : /unlink confirm en jeu (ou /unlink sur Discord avec confirmer = Vrai).
-      Un admin peut forcer la déliaison avec /forceunlink <joueur>.
+      Pour lier Minecraft et Discord : /link en jeu, puis /link <code> sur Discord.
+      Java et Bedrock utilisent le même flux.
+      Pour délier : /unlink confirm
 
   - id: unlink
     triggers:
       - "delier"
       - "unlink"
       - "forceunlink"
-      - "changer de discord"
       - "delier discord"
-      - "changer compte discord"
-      - "enlever le lien discord"
     response: |
-      Pour délier ton Discord : tape /unlink en jeu, puis /unlink confirm.
-      Un admin peut délier un autre joueur avec /forceunlink <joueur> (permission cantale.admin).
-      Ensuite tu peux relier un autre compte avec /link.
+      Pour délier ton Discord : /unlink puis /unlink confirm.
+      Un admin peut délier un autre joueur avec /forceunlink <joueur>.
 
   - id: web
     triggers:
       - "site"
       - "web"
-      - "lien site"
-      - "comment lier le site"
       - "connexion site"
       - "cantale world"
     response: |
-      Pour te connecter au site Cantale : va sur https://www.cantale.world/connexion et connecte-toi avec Discord.
-      Si ton Discord n'est pas encore lié à Minecraft : tape /link en jeu, puis /link sur Discord.
-
+      Site : https://www.cantale.world/connexion (Discord).
+      Si ton Discord n'est pas lié à Minecraft : /link en jeu, puis /link sur Discord.
 
   - id: discord
     triggers:
@@ -614,52 +528,33 @@ entries:
       - "serveur discord"
       - "lien discord"
       - "rejoindre discord"
-      - "mp discord"
-      - "message discord"
-      - "discord cantale"
-      - "lien du discord"
     response: |
-      Rejoins le Discord de Cantale avec /discord en jeu.
-      C'est utile pour lier ton compte, participer aux giveaways et contacter le staff.
+      Rejoins le Discord avec /discord en jeu.
+      Utile pour lier ton compte, les giveaways et le staff.
 
   - id: counting
     triggers:
       - "salon compteur"
       - "compteur discord"
       - "counting"
-      - "comment compter discord"
-      - "regle compteur"
-      - "regles compteur"
       - "comment marche le compteur"
     response: |
-      Salon compteur Discord (regles strictes) :
-      - Envoie uniquement le nombre suivant (ex. 42), sans lettres ni texte.
-      - Exactement precedent + 1 ; pas deux messages d affilee par la meme personne.
-      - Message invalide : supprime + court avertissement.
+      Salon compteur Discord :
+      - Envoie uniquement le nombre suivant, sans lettres.
+      - Exactement précédent + 1 ; pas deux messages d'affilée par la même personne.
+      - Message invalide : supprimé + court avertissement.
 
   - id: support
     triggers:
       - "staff"
       - "moderateur"
       - "aide"
-      - "contacter un admin"
       - "ouvrir un ticket"
       - "report"
-      - "aidez moi"
       - "besoin d aide"
-      - "aide svp"
-      - "signaler"
-      - "contacter le staff"
-      - "modo"
-      - "admin"
-      - "probleme"
-      - "j ai un probleme"
       - "bug"
-      - "pb"
-      - "aide discord"
-      - "besoin d un modo"
     response: |
-      Pour contacter le staff, utilise le Discord de Cantale (/discord) ouvre un ticket dans le salon support.
+      Contacte le staff via un ticket Discord (/discord, salon support).
       En jeu, les modérateurs sont identifiables par leur grade.
 
   - id: ip
@@ -668,46 +563,30 @@ entries:
       - "adresse"
       - "comment rejoindre"
       - "play cantale"
-      - "url du serveur"
-      - "version"
       - "ip serveur"
-      - "adresse du serveur"
       - "comment se connecter"
-      - "comment on se connecte"
-      - "comment se connecte"
-      - "comment on se connecter"
-      - "comment rejoindre le serveur"
       - "comment rejoindre cantale"
-      - "comment entrer sur le serveur"
-      - "comment rentrer sur le serveur"
-      - "comment se connecter au serveur"
-      - "adresse ip"
-      - "ip du serveur"
-      - "ip cantale"
-      - "mc cantale"
       - "play cantale fun"
       - "play cantale world"
       - "java"
       - "bedrock"
+      - "version"
     response: |
-      IP Java : play.cantale.fun
-      Version : Minecraft Java 1.21.11
-      (Bedrock non supporté pour le moment.)
+      IP : play.cantale.world
+      Java de référence : 26.3. ViaVersion / ViaBackwards pour les autres versions Java supportées.
+      Bedrock est supporté (Geyser). Pas de minimap Fabric sur Bedrock : utilise /r map.
+      Java inférieur à 1.21 : non supporté.
 
   - id: welcome
     triggers:
       - "bvn"
       - "bienvenue"
-      - "comment souhaiter la bienvenue"
-      - "nouveau joueur"
       - "souhaiter la bienvenue"
-      - "accueillir un nouveau"
-      - "comment dire bienvenue"
-      - "bienvenue joueur"
+      - "nouveau joueur"
     response: |
-      Pour souhaiter la bienvenue à un nouveau joueur : /bvn <pseudo>
+      Pour souhaiter la bienvenue : /bvn <pseudo>
       Tu gagnes 100 Cantox si c'est fait dans les 5 minutes après sa première connexion.
-      Si tu as été invité, remercie ton parrain avec /parrain <joueur> (une fois) — il gagne +1 vie.
+      Parrainage : /parrain <joueur> (une fois).
 
   - id: private_chest
     triggers:
@@ -715,36 +594,24 @@ entries:
       - "pc"
       - "ec"
       - "ender chest"
-      - "coffre virtuel"
       - "pc2"
-      - "pc3"
-      - "coffre virtuel"
-      - "coffre personnel"
-      - "coffre du joueur"
-      - "comment ouvrir mon coffre"
     response: |
-      /pc ouvre ton coffre privé virtuel.
-      /ec ouvre ton Ender Chest.
-      /pc2 et /pc3 sont des coffres supplémentaires réservés aux grades VIP et CHEVRE.
+      /pc ouvre ton coffre privé. /ec ouvre ton Ender Chest.
+      /ec : 27 slots dès P0, 54 slots dès prestige P3 ou abonnement QoL Couronnes.
+      /rshop : coffre-shop de royaume, un seul type d'item, achat x1 / x16 / x64.
 
   - id: leaderboard
     triggers:
       - "classement"
       - "leaderboard"
       - "top"
-      - "classement argent"
-      - "classement kills"
+      - "classement royaumes"
+      - "top royaumes"
       - "classement factions"
-      - "leaderboard argent"
-      - "leaderboard kills"
-      - "top argent"
-      - "top kills"
-      - "top factions"
-      - "qui est le meilleur"
     response: |
-      Les classements s'affichent avec /leaderboard <type> [limite].
-      Types disponibles : argent, kills, playtime.
-      Sur Discord : /classement ou /leaderboard.
+      Quatre classements de royaume : PvP, Build, Économie, Events.
+      En jeu : /top. Profil joueur en secondaire.
+      Discord : /fleaderboard pour les royaumes, /leaderboard pour les joueurs.
 
   - id: moderation
     triggers:
@@ -753,24 +620,19 @@ entries:
       - "mute"
       - "kick"
       - "ban"
-      - "modhelp"
     response: |
-      Les modérateurs utilisent /moderation pour kick, mute, tp, tphere, vanish, etc.
-      /modhelp liste les commandes réservées au staff.
+      Les modérateurs utilisent /moderation (kick, mute, tp, vanish…).
+      /modhelp liste les commandes staff.
 
   - id: wanted
     triggers:
       - "prime"
       - "wanted"
-      - "primes"
       - "mettre une prime"
-      - "recompense sur tete"
       - "bounty"
-      - "prime sur joueur"
-      - "comment mettre une prime"
     response: |
-      Le système de primes se gère avec /wanted.
-      Tu peux ajouter une prime sur la tête d'un joueur ou consulter la liste.
+      Primes : /wanted. Tu peux poser une prime ou consulter la liste.
+      Les chasseurs reçoivent des pings. Pas de Serial Killer automatique.
 
   - id: spawners
     triggers:
@@ -778,284 +640,171 @@ entries:
       - "spawners"
       - "comment avoir un spawner"
       - "farm spawner"
-      - "spawner cochon"
-      - "spawner a cochon"
-      - "ou trouver un spawner"
-      - "silk touch spawner"
-      - "touche de soie spawner"
-      - "comment farm les mobs"
     response: |
-      Les spawners Cantale viennent des caisses Rare (5 %), Épique (3 %) et Mythique/Légendaire (1,5 %) — pas des votes.
-      Pose uniquement dans tes claims (interdit en PASDIC). Clic droit pour empiler jusqu'à x8 (même animal).
-      Récupération : n'importe quelle pioche avec Touché de soie (bois ok) = 1 item du palier. Sans soie : rien.
-      Vendables à l'/ah, pas au /shop. Hologramme au-dessus du bloc (Cochon ×3).
-      Cadence linéaire : palier N = N mobs toutes les (8/N) s. T1 : 1/8 s ; T8 = 8 mobs / 1 s. Golem / ravageur / grand gardien / évocateurs / piglin brute : intervalle ×2.
-      Rare : fermes (vache, cochon, mouton, poulet, lapin, champimeuh, poulpe, abeille) + hostiles communs (zombie, squelette, araignée, creeper, husk, noyé, vagabond, araignée venimeuse, envasé, poisson d'argent, zombie-villageois).
-      Épique : enderman, blaze, sorcière, slime, gardien, ours, piglin, piglin zombifié, hoglin, phantom, wither squelette, pilleur, vindicateur, arpenteur, endermite, breeze, poulpe lumineux, chèvre, panda.
-      Mythique : cube de magma, golem de fer, grand gardien, piglin brute, zoglin, ravageur, évocateurs.
-      Pas de bosses, pas de ghast ni de shulker.
-      Staff : /spawner give <joueur> <mob> [tier].
+      Spawners Cantale : caisses Rare / Épique / Mythique, pas les votes.
+      Pose dans tes claims. Interdit en claim renforcé.
+      Empilement jusqu'à x8. Soie = récupération du palier.
+      Formule : palier N = N mobs toutes les (8/N) s. T8 = 1 mob/s.
 
   - id: quetes
     triggers:
       - "quetes"
       - "quete"
       - "quest"
-      - "quests"
-      - "comment faire les quetes"
-      - "comment marchent les quetes"
-      - "quete journaliere"
-      - "quete hebdo"
-      - "quete saison"
       - "quete faction"
       - "quetes fac"
-      - "course faction"
-      - "comment gagner des quetes"
+      - "quetes royaume"
     response: |
-      Quêtes solo : /quetes (alias /quests). Une quête à la fois par période (jour + semaine + saison en parallèle OK).
-      Reset minuit Paris (jour), lundi 00h (hebdo), début de saison (saison).
-      Les quêtes sont plus difficiles (objectifs quotidiens ×2,5). Types : récolte, minerais sans soie, cuisson, kills joueurs/mobs, distance depuis l'accept.
-      La distance est comptée en marchant/volant : les téléportations ne comptent pas (TP, home, warp, spawn, rtp, /f spawn, /f warp).
-      Récompenses : clef rare / épique / mythique. Terminer tout le pool donne une clef bonus (épique / mythique / ticket légendaire).
-      Quêtes de faction : /quetes fac. Courses partagées — la première fac qui finit gagne le pouvoir (+1 / +7 / +200).
-      Saison : /saison (durée 75 jours par défaut). Staff : /saison start.
+      Quêtes solo : /quetes. Jour, semaine, saison.
+      Quêtes de royaume : /quetes royaume (alias fac).
+      Les téléportations ne comptent pas pour les quêtes de distance.
+      Saison : /saison (3 mois).
 
   - id: collections
     triggers:
       - "collections"
       - "collection"
-      - "paliers collection"
       - "comment marchent les collections"
-      - "collection ble"
-      - "collection minage"
     response: |
-      /collections ouvre tes collections long terme (jamais reset).
-      Catégories : cultures, minage (sans soie), mobs (y compris les stacks : chaque coup compte comme 1 kill), réactions chat, clefs ouvertes, votes, quêtes complétées, pic /bal, temps de jeu.
-      Chaque sous-catégorie a des paliers exponentiels. Clique un palier atteint pour réclamer Cantox / clef / vie / spawner.
-      Le pic d'argent est le plus haut /bal jamais atteint. Les kills de mobs s'alignent aussi sur tes stats Minecraft.
+      /collections : paliers long terme, jamais reset.
+      Cultures, minage, mobs, votes, quêtes, temps de jeu, etc.
+      Récompenses : Cantox, clés, spawners. Pas de vies.
 
   - id: saison
     triggers:
       - "saison"
       - "nouvelle saison"
-      - "quand finit la saison"
       - "duree saison"
       - "reset saison"
     response: |
-      Une saison dure 75 jours (Europe/Paris) et se relance toute seule.
-      /saison affiche le numéro et la date de fin.
-      Les quêtes saisonnières sont tirées au début de saison. Les collections ne reset jamais.
-      Staff : /saison start pour forcer une nouvelle saison.
+      Une saison dure 3 mois. /saison affiche le numéro et la date de fin.
+      Soft reset : claims et économie de saison remis à plat ; cosmétiques et Couronnes conservés.
+      Staff : /saison start.
 
-  - id: faction_pasdic
+  - id: claim_renforce
     triggers:
-      - "comment mettre un pasdic"
-      - "pasdic comment"
-      - "convertir claim pasdic"
       - "claim renforce"
-      - "mode pasdic"
-      - "protection pasdic"
+      - "comment mettre un claim renforce"
+      - "pasdic"
       - "pasdic c est quoi"
+      - "mode pasdic"
+      - "protection claim"
+      - "r claimrenforce"
     response: |
-      PASDIC = claim renforce de ta faction. Seuls les membres peuvent y poser ou casser.
-      Conversion : /f pasdic dans un claim de ta faction (Officier+), confirmation, puis paiement de 50 000 Cantox via la banque. Shift + clic gauche sur /f map declenche aussi la commande.
-      Interdictions : coffres, trapped chest, barrel, ender chest, shulkers (conteneurs de stockage). Fours, hauts-fourneaux, fumoirs, hoppers, droppers, dispensers et spawners sont autorises.
-      Les runes de fortification ne peuvent pas etre appliquees dans un PASDIC.
+      Un claim renforcé : seuls les membres du royaume peuvent y poser ou casser.
+      Conversion : /r claimrenforce dans un claim (Officier+), confirmation, paiement via la banque.
+      Shift + clic gauche sur /r map lance aussi la commande.
+      Interdit : coffres, barrels, ender chest, shulkers. Fours, hoppers et spawners restent autorisés.
 
-  - id: faction_raid
-    triggers:
-      - "comment lancer un raid"
-      - "raid faction"
-      - "f raid"
-      - "comment raider"
-      - "attaquer un claim"
-      - "grief raid"
-    response: |
-      Pour raider un claim ennemi : declare d abord la guerre avec /f war <faction>, puis /f raid dans le claim ennemi (Officier+).
-      Pendant le raid : casser, exploser, poser des blocs (TNT, cristaux, ancres, seaux, wither).
-      Hors raid : aucune pose ou casse etrangere dans un claim ennemi.
-      Duree, protection progressive et raids simultanes subis selon le pouvoir de la defenseur ; cooldown et raids simultanes menes selon le pouvoir de l attaquant.
-
-  - id: faction_war
+  - id: royaume_war
     triggers:
       - "comment declarer la guerre"
+      - "r war"
       - "f war"
+      - "guerre royaume"
       - "guerre faction"
-      - "peace faction"
-      - "alliance faction"
-      - "f ally"
-      - "f peace"
-      - "declarer guerre"
+      - "r peace"
+      - "r ally"
+      - "casus belli"
     response: |
-      Declarer la guerre : /f war <faction> (alias /f enemy). Met fin a une alliance existante.
-      Faire la paix : /f peace <faction> (Officier+).
-      S allier : /f ally <faction> (annule la guerre si elle existait).
-      Toutes les commandes de diplomatie necessitent le grade Officier ou Chef.
-
-  - id: faction_secret
-    triggers:
-      - "mode secret"
-      - "f secret"
-      - "secret faction"
-      - "taxe secret"
-      - "cacher faction"
-      - "secret gratuit"
-      - "avertissement banque secret"
-    response: |
-      /f secret active ou desactive le masquage de ta faction sur la carte.
-      Cout : taxe journaliere de 1 000 Cantox par intervalle de 20 minutes, prelevee sur la banque de faction.
-      3 jours gratuits pour les nouvelles factions et apres chaque raid subi.
-      Les officiers recoivent un avertissement (en jeu + MP Discord si lie) si la banque ne couvre pas le prochain prelevement.
-
-  - id: rune_fortification
-    triggers:
-      - "rune de fortification"
-      - "comment obtenir une rune"
-      - "runes fortification"
-      - "protection rune"
-      - "rune anti explosion"
-    response: |
-      La Rune de fortification immunise un chunk contre toutes les explosions (TNT, cristaux, wither, lits, ancres, etc.).
-      Tres rare : obtenue uniquement en bonus des caisses Epique (4 %), Mythique (6,5 %) et Legendaire (6,5 %). Vote et Rare ne donnent pas de rune.
-      Interdiction : ne peut pas etre appliquee dans un claim PASDIC.
+      Déclarer la guerre : /r war <royaume>. Mutuel : l'autre royaume doit aussi déclarer.
+      Paix : /r peace <royaume>. Capitulation : /r surrender <royaume>.
+      Alliance : /r ally <royaume>. Rompre : /r unally <royaume>.
+      Un kill en Warzone peut ouvrir un casus belli (restitution ou guerre).
+      Officier ou chef pour la diplomatie.
 
   - id: custom_item_disenchant
     triggers:
       - "desenchanter item custom"
-      - "table de desenchantement custom"
       - "enclume item custom"
       - "modifier item custom"
-      - "item custom enclume"
     response: |
-      Les items custom (Pickantaxe, Cantaxe, Multi-Cantool, Cantalame, Vie, etc.) ne peuvent pas etre desenchantes a la table de desenchantement ni modifies a l enclume.
-      Cela protege leurs enchantements et leurs caracteristiques speciales.
+      Les items custom ne se désenchantent pas et ne se modifient pas à l'enclume.
 
-  - id: last_life_ban
+  - id: guide
     triggers:
-      - "derniere vie stuff"
-      - "stuff drop ban"
-      - "perdre derniere vie"
-      - "0 vie stuff"
-      - "ban stuff"
+      - "guide"
+      - "tutoriel"
+      - "tuto"
+      - "comment commencer"
+      - "je suis nouveau"
+      - "aide debutant"
     response: |
-      A la perte de ta derniere vie, ton stuff (inventaire + armure + offhand) est drope au sol et ton inventaire est vide avant le bannissement IP.
-      Ton Ender Chest et ton Coffre Prive ne sont pas touches.
-
-  - id: quests_harder
-    triggers:
-      - "quetes difficiles"
-      - "distance quete"
-      - "teleportation quete"
-      - "quete distance sans tp"
-      - "quetes plus difficiles"
-    response: |
-      Les quetes sont plus difficiles (objectifs quotidiens ×2,5). Types : recolte, minerais sans soie, cuisson, kills joueurs/mobs, distance depuis l accept.
-      La distance est comptee en marchant ou volant : les teleportations ne comptent pas (TP, home, warp, spawn, rtp, /f spawn, /f warp). Il faut marcher ou voler pour progresser.
-
-  - id: crate_mending_silk
-    triggers:
-      - "mending caisse"
-      - "silk touch caisse"
-      - "toucher de soie caisse"
-      - "reparation caisse"
-      - "enchantement caisse"
-    response: |
-      Les caisses peuvent donner des enchantements comme Mending (Reparation) et Silk Touch (Touche de soie).
-      Les chances dependent du type de caisse : les caisses Epique, Mythique et Legendaire ont les meilleures tables de butin.
+      Tape /guide (alias /tuto, /aide) pour relancer le tutoriel.
+      /cantale liste les commandes utiles. /faq pose une question au bot.
 
   - id: mc_crafting_table
     triggers:
       - "comment craft une table de craft"
-      - "crafting table"
       - "table de craft"
-      - "comment faire une table de craft"
-      - "comment on craft une table de craft"
     response: |
-      Pour crafter une table de craft : place 4 planches de bois (n importe quel type) dans les 4 cases de l inventaire de craft 2×2. Cela donne une Crafting Table.
+      4 planches de bois dans la grille 2×2 donnent une table de craft.
 
   - id: mc_bed
     triggers:
       - "comment faire un lit"
-      - "bed"
       - "lit minecraft"
-      - "comment craft un lit"
-      - "comment on fait un lit"
     response: |
-      Pour crafter un lit : 3 laines de la meme couleur en haut + 3 planches de bois en bas dans une table de craft 3×3. Le lit permet de dormir la nuit et de definir un point de reapparition.
+      3 laines + 3 planches. Le lit permet de dormir et de fixer un point de réapparition.
 
   - id: mc_furnace
     triggers:
       - "comment faire un four"
-      - "furnace"
       - "four minecraft"
-      - "comment craft un four"
     response: |
-      Pour crafter un four : entoure la case centrale de 8 blocs de pierre lisse (cobblestone cuite) dans une table de craft 3×3. Il permet de cuire des minerais et de la nourriture.
+      8 cobblestone autour du centre d'une table 3×3. Le four cuit minerais et nourriture.
 
   - id: mc_iron
     triggers:
       - "comment obtenir du fer"
-      - "iron"
       - "minerai de fer"
-      - "trouver du fer"
     response: |
-      Le fer s obtient en minant du minerai de fer (fer brut) dans la pierre, surtout entre les couches 0 et 64 de l Overworld. Fais-le cuire dans un four pour obtenir des lingots de fer.
+      Mine du minerai de fer, surtout entre 0 et 64, puis cuis-le pour des lingots.
 
   - id: mc_pickaxe
     triggers:
       - "comment faire une pioche"
-      - "pickaxe"
       - "pioche minecraft"
-      - "comment craft une pioche"
     response: |
-      Pour crafter une pioche : 3 matériaux (bois/pierre/fer/or/diamant) en haut + 2 batons au centre (cases 4 et 7) dans une table de craft 3×3. Le materiau determine la vitesse et la durabilite.
+      3 matériaux en haut + 2 bâtons au centre d'une table 3×3.
 
   - id: mc_nether_portal
     triggers:
       - "comment faire un portail du nether"
-      - "nether portal"
       - "portail nether"
-      - "aller dans le nether"
-      - "comment craft un portail"
     response: |
-      Pour faire un portail du Nether : construis un cadre de 4×5 blocs (minimum 4×5, coins optionnels) avec de l obsidienne, puis allume-le avec un briquet en fer et silex. Il relie l Overworld au Nether.
+      Cadre d'obsidienne 4×5 minimum, allumé au briquet. Accessible depuis Build et Ressources, pas depuis le Hub.
 
   - id: mc_diamonds
     triggers:
       - "comment trouver des diamants"
-      - "diamonds"
       - "diamants minecraft"
-      - "miner des diamants"
     response: |
-      Les diamants se trouvent entre les couches -64 et 16 de l Overworld, surtout autour de la couche -59. Mine du diamant brut avec une pioche en fer ou mieux, puis fais-le fondre dans un four pour obtenir un diamant.
+      Diamants entre -64 et 16, surtout vers -59. Pioche en fer minimum.
 
   - id: mc_ender_dragon
     triggers:
       - "comment tuer un dragon"
       - "ender dragon"
-      - "dragon end"
-      - "battre le dragon"
-      - "comment battre le dragon"
     response: |
-      Pour battre l Ender Dragon : detruis les cristaux sur les obsidiennes du sommet de l End, puis attaque le dragon avec un arc, une epee ou des lits/bed explosions. Attention aux shulkers sur le chemin des villes de l End.
+      Détruis les cristaux de l'End, puis attaque le dragon.
 
   - id: mc_server
     triggers:
       - "comment faire un serveur"
       - "creer un serveur minecraft"
-      - "serveur public"
-      - "heberger un serveur"
     response: |
-      Cantale n est pas un serveur public a recreer. Pour jouer, connecte-toi avec l IP Java : play.cantale.fun en Minecraft 1.21.11.
-      Pour creer ton propre serveur, cherche des tutoriels en ligne ; ce n est pas le support Cantale.
+      Cantale n'est pas un serveur à recréer. Pour jouer : play.cantale.world.
+      Le support Cantale ne crée pas de serveurs privés.
 
   - id: mc_mods
     triggers:
       - "comment installer un mod"
       - "mods"
-      - "mod minecraft"
       - "faut un mod"
-      - "besoin d un mod"
+      - "bedrock"
+      - "geyser"
     response: |
-      Cantale est un serveur Paper 1.21.11 avec des plugins. Tu n as pas besoin de mod cote client pour jouer.
-      Installe simplement Minecraft Java Edition 1.21.11 et connecte-toi avec play.cantale.fun. Les mods sont a tes risques et perils.
+      Aucun mod n'est obligatoire. Java vanilla suffit. Le mod Fabric Cantale est optionnel (minimap).
+      Bedrock est supporté via Geyser, sans minimap Fabric.
+      Les minimaps tierces (JourneyMap, Xaero, VoxelMap) sont interdites.

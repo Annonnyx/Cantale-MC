@@ -11,7 +11,7 @@ public class QuestCategorySelectUI extends BaseUI {
     private final QuestScope scope;
 
     public QuestCategorySelectUI(CantalePlugin plugin, Player player, QuestScope scope) {
-        super(plugin, player, "§8[§6Cantale§8] §7Quêtes " + (scope == QuestScope.SOLO ? "Solo" : "Faction"), 3);
+        super(plugin, player, "§8[§6Cantale§8] §7Quêtes " + (scope == QuestScope.SOLO ? "Solo" : "Royaume"), 4);
         this.scope = scope;
     }
 
@@ -19,29 +19,33 @@ public class QuestCategorySelectUI extends BaseUI {
     protected void init() {
         fillEmpty();
         if (scope == QuestScope.SOLO) {
-            setItem(11, Material.SUNFLOWER, "§eJournalières",
+            setItem(10, Material.SUNFLOWER, "§eJournalières",
                     "§7Récompense : §fclé rare",
                     "§7Set complet : §eclé épique",
                     "§eClic pour afficher");
-            setItem(13, Material.CLOCK, "§6Hebdomadaires",
+            setItem(12, Material.CLOCK, "§6Hebdomadaires",
                     "§7Récompense : §eclé épique",
                     "§7Set complet : §dclé mythique",
                     "§eClic pour afficher");
-            setItem(15, Material.NETHER_STAR, "§dSaisonnières",
+            setItem(14, Material.MAP, "§bMensuelles",
+                    "§7Récompense : §eclé épique",
+                    "§7Set complet : §dclé mythique",
+                    "§eClic pour afficher");
+            setItem(16, Material.NETHER_STAR, "§dSaisonnières",
                     "§7Récompense : §dclé mythique",
                     "§7Set complet : §6ticket légendaire",
                     "§eClic pour afficher");
         } else {
-            setItem(11, Material.SUNFLOWER, "§eJournalières Faction",
-                    "§7Pouvoir : §b+1/quête",
-                    "§7Récompenses collectives Cantox",
+            setItem(10, Material.SUNFLOWER, "§eJournalières Royaume",
+                    "§7Prestige / Cantox collectifs",
                     "§eClic pour afficher");
-            setItem(13, Material.CLOCK, "§6Hebdomadaires Faction",
-                    "§7Pouvoir : §b+7/quête",
+            setItem(12, Material.CLOCK, "§6Hebdomadaires Royaume",
                     "§7Récompenses collectives & Spawner chance",
                     "§eClic pour afficher");
-            setItem(15, Material.NETHER_STAR, "§dSaisonnières Faction",
-                    "§7Pouvoir : §b+200/quête",
+            setItem(14, Material.MAP, "§bMensuelles Royaume",
+                    "§7Objectifs du mois",
+                    "§eClic pour afficher");
+            setItem(16, Material.NETHER_STAR, "§dSaisonnières Royaume",
                     "§7Grands trophées de saison",
                     "§eClic pour afficher");
         }
@@ -65,9 +69,10 @@ public class QuestCategorySelectUI extends BaseUI {
         }
 
         QuestPeriod p = switch (slot) {
-            case 11 -> QuestPeriod.DAILY;
-            case 13 -> QuestPeriod.WEEKLY;
-            case 15 -> QuestPeriod.SEASONAL;
+            case 10 -> QuestPeriod.DAILY;
+            case 12 -> QuestPeriod.WEEKLY;
+            case 14 -> QuestPeriod.MONTHLY;
+            case 16 -> QuestPeriod.SEASONAL;
             default -> null;
         };
 

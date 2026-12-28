@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getItemBySlug, ITEMS, CATEGORY_LABELS, RARITY_LABELS, RARITY_STYLES } from "@/lib/items-data";
+import { getItemBySlug, PUBLIC_ITEMS, CATEGORY_LABELS, RARITY_LABELS, RARITY_STYLES, isDeprecatedItem } from "@/lib/items-data";
+import { publicPageMetadata } from "@/lib/site-seo";
 import { ItemVisual } from "../item-visual";
 
 type Params = { slug: string };
 
 export function generateStaticParams(): Params[] {
-  return ITEMS.map((item) => ({ slug: item.slug }));
+  return PUBLIC_ITEMS.map((item) => ({ slug: item.slug }));
 }
 
 export async function generateMetadata({
@@ -17,11 +18,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const item = getItemBySlug(slug);
-  if (!item) return { title: "Item introuvable" };
-  return {
+  if (!item || isDeprecatedItem(slug)) return { title: "Item introuvable" };
+  return publicPageMetadata({
     title: item.name,
     description: `${item.tagline} — ${RARITY_LABELS[item.rarity]}, ${CATEGORY_LABELS[item.category].toLowerCase()} forgé sur CANTALE.`,
-  };
+    path: `/items/${item.slug}`,
+  });
 }
 
 export default async function ItemDetailPage({
@@ -31,9 +33,10 @@ export default async function ItemDetailPage({
 }) {
   const { slug } = await params;
   const item = getItemBySlug(slug);
-  if (!item) notFound();
+  if (!item || isDeprecatedItem(slug)) notFound();
 
   const styles = RARITY_STYLES[item.rarity];
+  const retired = isDeprecatedItem(item.slug);
 
   return (
     <main className="mx-auto w-full max-w-7xl px-5 pb-24 pt-28 sm:px-8 sm:pt-32">
@@ -63,6 +66,12 @@ export default async function ItemDetailPage({
             <h1 className={`font-display text-4xl font-semibold leading-[1.05] sm:text-5xl ${styles.text}`}>
               {item.name}
             </h1>
+            {retired && (
+              <p className="border border-iron-line bg-iron px-4 py-3 text-sm leading-relaxed text-steel">
+                Cet item est retiré du gameplay Saison 1. La fiche reste au registre,
+                hors vitrine.
+              </p>
+            )}
             <p className="max-w-2xl text-base leading-relaxed text-steel">{item.description}</p>
           </div>
         </header>

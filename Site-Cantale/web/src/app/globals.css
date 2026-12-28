@@ -52,6 +52,18 @@
   --font-display: var(--font-clash), sans-serif;
   --font-sans: var(--font-cabinet), system-ui, sans-serif;
   --font-tech: var(--font-nippo), monospace;
+  --color-background: var(--color-ash);
+  --color-foreground: var(--color-bone);
+  --color-primary: var(--color-ember);
+  --color-primary-foreground: var(--color-bone);
+  --color-secondary: var(--color-iron);
+  --color-secondary-foreground: var(--color-bone);
+  --color-accent: var(--color-iron-light);
+  --color-accent-foreground: var(--color-bone);
+  --color-destructive: #b42318;
+  --color-ring: var(--color-gold);
+  --color-input: var(--color-iron-line);
+  --color-border: var(--color-iron-line);
 }
 
 /* ——— Motion tokens + hard shadow 2D (plaque nette, pas de glow / blur) ——— */
@@ -84,11 +96,11 @@ html {
   scroll-behavior: auto;
 }
 
-/* Ancres sous le header fixe (h-16). */
+/* Ancres sous le header fixe (bande oriflamme + h-16). */
 :target,
 #rejoindre,
 #formulaire-partenariat {
-  scroll-margin-top: 5.5rem;
+  scroll-margin-top: 6rem;
 }
 
 body {
@@ -123,8 +135,11 @@ body {
 
 .hero-letter {
   display: inline-block;
-  opacity: 0;
-  animation: hero-letter 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.forge-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
 }
 
 @keyframes hero-fade {
@@ -139,8 +154,7 @@ body {
 }
 
 .hero-fade {
-  opacity: 0;
-  animation: hero-fade 1.2s ease-out forwards;
+  opacity: 1;
 }
 
 /* ——— Bandeau registre défilant ——— */
@@ -156,6 +170,12 @@ body {
 .marquee-track {
   animation: marquee 36s linear infinite;
   will-change: transform;
+}
+
+/* GSAP prend le relais des révélations quand le motion est autorisé. */
+html.motion-gsap .reveal,
+html.motion-gsap .reveal-stagger > * {
+  animation: none !important;
 }
 
 /* ——— Révélation au scroll ——— */
@@ -513,6 +533,17 @@ body {
     transform: rotate(var(--stamp-rot, -2deg)) !important;
   }
 
+  .hero-letter,
+  .hero-fade {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+
+  .marquee-track {
+    animation: none !important;
+  }
+
   .pressable:hover:not(:disabled),
   .pressable:active:not(:disabled),
   .card-lift:hover,
@@ -542,5 +573,250 @@ body {
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation: none !important;
+  }
+}
+
+/* ——— Live temporaire : La Bannière (hors hero d’accueil) ——— */
+html.da-banniere {
+  --color-ash: #12110e;
+  --color-ash-deep: #0b0a08;
+  --color-iron: #e8dcc4;
+  --color-iron-light: #f3ead6;
+  --color-iron-line: #c4b496;
+  --color-ember: #b42318;
+  --color-ember-glow: #d44532;
+  --color-gold: #c9a227;
+  --color-steel: #c4b496;
+  --color-steel-light: #d4c4a4;
+  --color-bone: #f3ead6;
+  --shadow-rest: 0 0 0 1px rgba(201, 162, 39, 0.28);
+  --shadow-raised: 0 0 0 1px rgba(180, 35, 24, 0.55);
+  --shadow-pressed: 0 0 0 1px rgba(180, 35, 24, 0.4);
+  --shadow-card-rest: 0 0 0 1px rgba(196, 180, 150, 0.7);
+  --shadow-card-raised: 0 8px 0 -5px rgba(180, 35, 24, 0.35);
+  --shadow-card-pressed: 0 0 0 1px rgba(180, 35, 24, 0.4);
+  --shadow-card-soft: 0 0 0 1px rgba(196, 180, 150, 0.55);
+}
+
+html.da-banniere body {
+  background-color: #12110e;
+  background-image: none;
+  color: #f3ead6;
+}
+
+html.da-banniere ::selection {
+  background: #b42318;
+  color: #f3ead6;
+}
+
+html.da-banniere :focus-visible {
+  outline-color: #c9a227;
+}
+
+/* Hero d’accueil : titre seul, fond sombre Bannière. */
+html.da-banniere .hero-keep {
+  --color-ash: #12110e;
+  --color-ash-deep: #0b0a08;
+  --color-gold: #c9a227;
+  --color-ember: #b42318;
+  --color-bone: #f3ead6;
+  background: #0b0a08;
+  color: #f3ead6;
+}
+
+html.da-banniere .hero-keep h1 {
+  font-size: clamp(4.5rem, 17vw, 15rem);
+}
+
+/* Cartes vélin : texte d’encre, filet d’or. */
+html.da-banniere :is(.bg-iron, .bg-iron-light, [class*="bg-iron/"]) {
+  --color-bone: #1c1812;
+  --color-steel: #6b5e4a;
+  --color-steel-light: #5c5140;
+  --color-ash: #e8dcc4;
+  --color-iron-line: #b7a684;
+  --color-ember-glow: #9e1b14;
+  color: #1c1812;
+}
+
+html.da-banniere header.site-chrome {
+  background: #efe4cc;
+  color: #1a140e;
+  border-bottom: 3px solid #9e1b14;
+  --color-bone: #1a140e;
+  --color-steel: #6a5a42;
+  --color-steel-light: #6a5a42;
+  --color-ash: #efe4cc;
+  --color-ash-deep: #e8dcc4;
+  --color-iron: #f7efdc;
+  --color-iron-line: #cbb892;
+  --color-ember: #9e1b14;
+  --color-ember-glow: #9e1b14;
+}
+
+html.da-banniere header.site-chrome .pressable {
+  background: #9e1b14;
+  color: #f7efdc;
+  border-color: #9e1b14;
+}
+
+html.da-banniere footer.site-chrome {
+  background: #efe4cc;
+  color: #1a140e;
+  border-top: 3px solid #c9a227;
+  --color-bone: #1a140e;
+  --color-steel: #6a5a42;
+  --color-steel-light: #6a5a42;
+  --color-ash-deep: #efe4cc;
+  --color-iron: #f7efdc;
+  --color-iron-line: #cbb892;
+  --color-ember-glow: #9e1b14;
+}
+
+html.da-banniere .cantale-world-map.leaflet-container {
+  background: #0b0a08;
+}
+html.da-banniere .cantale-world-map .leaflet-bar a {
+  background: #e8dcc4;
+  border-color: #c4b496;
+  color: #1c1812;
+}
+html.da-banniere .cantale-world-map .leaflet-bar a:hover {
+  background: #f3ead6;
+  color: #b42318;
+}
+
+html.da-banniere .pressable:hover:not(:disabled),
+html.da-banniere .card-lift:hover,
+html.da-banniere .card-soft:hover {
+  transform: none;
+}
+
+/* ——— Live : L’Oriflamme — champ d’encre, header sombre, panneaux d’encre relevée ——— */
+html.da-oriflamme {
+  --color-ash: #0a0908;
+  --color-ash-deep: #070605;
+  /* Panneaux un cran plus clairs que le fond, jamais de vélin sur l’encre. */
+  --color-iron: #161310;
+  --color-iron-light: #1f1a15;
+  --color-iron-line: #cbb892;
+  --color-ember: #9e1b14;
+  --color-ember-glow: #c43328;
+  --color-gold: #d4af37;
+  --color-steel: #cbb892;
+  --color-steel-light: #dcc9a4;
+  --color-bone: #f7efdc;
+  --oriflamme-ember-text: #e07058;
+  --shadow-rest: 0 8px 0 -5px rgba(158, 27, 20, 0.45);
+  --shadow-raised: 0 13px 0 -8px rgba(158, 27, 20, 0.55);
+  --shadow-pressed: 0 5px 0 -3px rgba(158, 27, 20, 0.4);
+  --shadow-card-rest: 0 0 0 1px rgba(212, 175, 55, 0.28);
+  --shadow-card-raised: 0 13px 0 -8px rgba(158, 27, 20, 0.55);
+  --shadow-card-pressed: 0 8px 0 -5px rgba(158, 27, 20, 0.4);
+  --shadow-card-soft: 0 0 0 1px rgba(203, 184, 146, 0.55);
+}
+
+html.da-oriflamme body {
+  background-color: #0a0908;
+  background-image: none;
+  color: #f7efdc;
+}
+
+html.da-oriflamme ::selection {
+  background: #9e1b14;
+  color: #f7efdc;
+}
+
+html.da-oriflamme :focus-visible {
+  outline-color: #d4af37;
+}
+
+html.da-oriflamme .hero-keep {
+  --color-ash: #0a0908;
+  --color-ash-deep: #070605;
+  --color-gold: #d4af37;
+  --color-ember: #9e1b14;
+  --color-bone: #f7efdc;
+  background: #070605;
+  color: #f7efdc;
+}
+
+html.da-oriflamme .hero-keep h1 {
+  font-size: clamp(4.5rem, 17vw, 15rem);
+}
+
+html.da-oriflamme header.site-chrome,
+html.da-oriflamme footer.site-chrome {
+  background: #070605;
+  color: #f7efdc;
+  --color-bone: #f7efdc;
+  --color-steel: #cbb892;
+  --color-steel-light: #dcc9a4;
+  --color-ash: #0a0908;
+  --color-ash-deep: #070605;
+  --color-iron: #161310;
+  --color-iron-line: #3a3228;
+  --color-ember: #9e1b14;
+  --color-ember-glow: #c43328;
+}
+
+html.da-oriflamme header.site-chrome {
+  border-bottom: 0;
+}
+
+html.da-oriflamme footer.site-chrome {
+  border-top: 3px solid #d4af37;
+}
+
+html.da-oriflamme .cantale-world-map.leaflet-container {
+  background: #070605;
+}
+html.da-oriflamme .cantale-world-map .leaflet-bar a {
+  background: #161310;
+  border-color: #cbb892;
+  color: #f7efdc;
+}
+html.da-oriflamme .cantale-world-map .leaflet-bar a:hover {
+  background: #1f1a15;
+  color: #e07058;
+}
+
+html.da-oriflamme .pressable:hover:not(:disabled),
+html.da-oriflamme .card-lift:hover,
+html.da-oriflamme .card-soft:hover {
+  transform: none;
+}
+
+html.da-oriflamme .card-lift,
+html.da-oriflamme .card-soft {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%);
+}
+
+/*
+ * Texte braise : assez clair pour l’encre. Les fills `bg-ember` / `bg-ember-glow`
+ * restent sombres pour garder le contraste du libellé bone.
+ * Couche utilities : ne pas écraser hover:text-bone.
+ */
+@layer utilities {
+  html.da-oriflamme .text-ember,
+  html.da-oriflamme .text-ember-glow {
+    color: var(--oriflamme-ember-text);
+  }
+
+  html.da-oriflamme .text-ember-glow\/80 {
+    color: color-mix(in srgb, var(--oriflamme-ember-text) 80%, transparent);
+  }
+
+  html.da-oriflamme .text-ember-glow\/70 {
+    color: color-mix(in srgb, var(--oriflamme-ember-text) 70%, transparent);
+  }
+
+  html.da-oriflamme .hover\:text-ember-glow:hover {
+    color: var(--oriflamme-ember-text);
+  }
+
+  html.da-oriflamme .hover\:text-bone:hover,
+  html.da-oriflamme .group:hover .group-hover\:text-bone {
+    color: var(--color-bone);
   }
 }

@@ -244,9 +244,9 @@ public class DiscordBot {
     }
 
     /**
-     * Synchronise les rôles Discord faction d'un joueur lié :
-     *  - rôle générique « a une faction » ({@link #FACTION_MEMBER_ROLE_ID})
-     *  - rôle dédié au nom de sa faction (créé à la création de la fac)
+     * Synchronise les rôles Discord royaume d'un joueur lié :
+     *  - rôle générique « a un royaume » ({@link #FACTION_MEMBER_ROLE_ID})
+     *  - rôle dédié au nom de son royaume (créé à la création)
      */
     public void syncFactionRoleForPlayer(UUID playerUuid, boolean inFaction) {
         if (playerUuid == null || !isConnected()) return;
@@ -287,23 +287,23 @@ public class DiscordBot {
                 .setName(roleName)
                 .setMentionable(true)
                 .setHoisted(false)
-                .reason("Faction Minecraft créée : " + faction.getName())
+                .reason("Royaume Minecraft créé : " + faction.getName())
                 .queue(role -> {
                     faction.setDiscordRoleId(role.getIdLong());
                     if (plugin.getFactionManager() != null) {
                         plugin.getFactionManager().saveFactionDiscordRoleId(faction.getId(), role.getIdLong());
                     }
-                    plugin.getLogger().info("[Discord] Rôle faction créé : " + role.getName() + " (" + role.getId() + ")");
+                    plugin.getLogger().info("[Discord] Rôle royaume créé : " + role.getName() + " (" + role.getId() + ")");
                     for (UUID memberUuid : faction.getMembers()) {
                         syncFactionDiscordRoles(memberUuid, faction);
                     }
                 }, error -> plugin.getLogger().warning(
-                    "[Discord] Impossible de créer le rôle pour la faction " + faction.getName() + ": " + error.getMessage()
+                    "[Discord] Impossible de créer le rôle pour le royaume " + faction.getName() + ": " + error.getMessage()
                 ));
         });
     }
 
-    /** Supprime le rôle Discord dédié d'une faction (appelé à la dissolution). */
+    /** Supprime le rôle Discord dédié d'un royaume (appelé à la dissolution). */
     public void deleteFactionDiscordRole(fr.cantale.plugin.factions.Faction faction) {
         if (faction == null || !isConnected()) return;
         long roleId = faction.getDiscordRoleId();
@@ -314,8 +314,8 @@ public class DiscordBot {
             if (guild == null) return;
             Role role = guild.getRoleById(roleId);
             if (role == null) return;
-            role.delete().reason("Faction Minecraft dissoute : " + faction.getName()).queue(
-                success -> plugin.getLogger().info("[Discord] Rôle faction supprimé : " + role.getName()),
+            role.delete().reason("Royaume Minecraft dissous : " + faction.getName()).queue(
+                success -> plugin.getLogger().info("[Discord] Rôle royaume supprimé : " + role.getName()),
                 error -> plugin.getLogger().warning(
                     "[Discord] Impossible de supprimer le rôle " + roleId + ": " + error.getMessage()
                 )
@@ -323,7 +323,7 @@ public class DiscordBot {
         });
     }
 
-    /** Renomme le rôle Discord dédié après un rename de faction (ou le recrée s'il a disparu). */
+    /** Renomme le rôle Discord dédié après un rename de royaume (ou le recrée s'il a disparu). */
     public void renameFactionDiscordRole(fr.cantale.plugin.factions.Faction faction) {
         if (faction == null || !isConnected()) return;
 
@@ -344,10 +344,10 @@ public class DiscordBot {
                 return;
             }
             role.getManager().setName(roleName)
-                .reason("Faction Minecraft renommée : " + faction.getName())
+                .reason("Royaume Minecraft renommé : " + faction.getName())
                 .queue(
                     success -> plugin.getLogger().info(
-                        "[Discord] Rôle faction renommé : " + roleName + " (" + roleId + ")"),
+                        "[Discord] Rôle royaume renommé : " + roleName + " (" + roleId + ")"),
                     error -> plugin.getLogger().warning(
                         "[Discord] Impossible de renommer le rôle " + roleId + ": " + error.getMessage())
                 );
@@ -358,6 +358,59 @@ public class DiscordBot {
      * Retire les rôles de faction après un unlink, avec un Discord ID déjà connu
      * (la ligne {@code discord_links} peut déjà avoir été supprimée).
      */
+    public void syncSubscriptionRoles(UUID playerUuid, fr.cantale.plugin.rank.PlayerRank perk) {
+        if (playerUuid == null || !isConnected()) {
+            return;
+        }
+        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            String discordId = lookupDiscordId(playerUuid);
+            applySubscriptionRoles(discordId, perk);
+        });
+    }
+
+    public void stripSubscriptionRolesForUnlink(String discordId) {
+        if (discordId == null || discordId.isBlank() || !isConnected()) {
+            return;
+        }
+        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () ->
+                applySubscriptionRoles(discordId, fr.cantale.plugin.rank.PlayerRank.NONE));
+    }
+
+    private void applySubscriptionRoles(String discordId, fr.cantale.plugin.rank.PlayerRank perk) {
+        if (discordId == null || discordId.isBlank() || !isConnected() || config == null) {
+            return;
+        }
+        Guild guild = jda.getGuildById(config.getGuildId());
+        if (guild == null) {
+            return;
+        }
+        guild.retrieveMemberById(discordId).queue(member -> {
+            toggleRole(guild, member, config.getVipRoleId(),
+                    perk == fr.cantale.plugin.rank.PlayerRank.VIP);
+            toggleRole(guild, member, config.getGoatRoleId(),
+                    perk == fr.cantale.plugin.rank.PlayerRank.CHEVRE);
+        }, error -> {
+        });
+    }
+
+    private void toggleRole(Guild guild, Member member, long roleId, boolean wanted) {
+        if (roleId <= 0L) {
+            return;
+        }
+        Role role = guild.getRoleById(roleId);
+        if (role == null) {
+            return;
+        }
+        boolean has = member.getRoles().contains(role);
+        if (wanted && !has) {
+            guild.addRoleToMember(member, role).queue(null, error ->
+                    plugin.getLogger().warning("[Discord] Rôle abo : " + error.getMessage()));
+        } else if (!wanted && has) {
+            guild.removeRoleFromMember(member, role).queue(null, error ->
+                    plugin.getLogger().warning("[Discord] Retrait rôle abo : " + error.getMessage()));
+        }
+    }
+
     public void stripFactionRolesForUnlink(UUID playerUuid, String discordId) {
         if (playerUuid == null || discordId == null || discordId.isBlank() || !isConnected()) return;
         org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () ->
@@ -416,7 +469,7 @@ public class DiscordBot {
                 if (rs.next()) return rs.getString("discord_id");
             }
         } catch (Exception e) {
-            plugin.getLogger().warning("[Discord] Sync rôle faction impossible pour " + playerUuid + ": " + e.getMessage());
+            plugin.getLogger().warning("[Discord] Sync rôle royaume impossible pour " + playerUuid + ": " + e.getMessage());
         }
         return null;
     }
@@ -453,7 +506,7 @@ public class DiscordBot {
     }
 
     private static String truncateDiscordRoleName(String name) {
-        if (name == null || name.isBlank()) return "Faction";
+        if (name == null || name.isBlank()) return "Royaume";
         String trimmed = name.trim();
         return trimmed.length() > 100 ? trimmed.substring(0, 100) : trimmed;
     }
@@ -469,7 +522,7 @@ public class DiscordBot {
                     ensureFactionDiscordRole(faction);
                 }
             } catch (Exception e) {
-                plugin.getLogger().warning("[Discord] Erreur pendant la sync globale des rôles faction: " + e.getMessage());
+                plugin.getLogger().warning("[Discord] Erreur pendant la sync globale des rôles royaume: " + e.getMessage());
             }
         });
     }
@@ -633,7 +686,7 @@ public class DiscordBot {
             .addField("📦 Chunks chargés", String.valueOf(chunks), true)
             .addField("🐾 Entités", String.valueOf(entities), true)
             .addField("🛡 Optimisation", plugin.getServerOptimizer().isEnabled() ? "✅ Active" : "❌ Désactivée", true)
-            .setFooter("Cantale — Trois vies. C'est tout.", null)
+            .setFooter("Cantale — Saison 1 · play.cantale.world", null)
             .setTimestamp(java.time.Instant.now());
     }
 

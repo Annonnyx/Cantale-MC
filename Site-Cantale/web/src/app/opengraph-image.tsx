@@ -4,7 +4,7 @@ import { ImageResponse } from "next/og";
 
 export const runtime = "nodejs";
 
-export const alt = "CANTALE — Serveur Minecraft PvP factions hardcore";
+export const alt = "CANTALE — Serveur Minecraft survie et royaumes";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -38,7 +38,7 @@ export default function OpengraphImage() {
           }}
         >
           <span style={{ width: 12, height: 12, background: "#c6491f" }} />
-          Serveur Minecraft — PvP Factions Hardcore
+          Serveur Minecraft — Survie & Royaumes
         </div>
 
         <div

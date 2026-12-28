@@ -123,7 +123,7 @@ public class FactionEventManager {
         Faction faction = plugin.getFactionManager().getPlayerFaction(player.getUniqueId());
         if (faction == null) {
             player.sendMessage(ChatColor.translateAlternateColorCodes('&',
-                    "&8[&6Récolte&8] &cTu dois être dans une faction pour déposer."));
+                    "&8[&6Récolte&8] &cTu dois être dans un royaume pour déposer."));
             return 0;
         }
 
@@ -325,9 +325,9 @@ public class FactionEventManager {
         String title = activeType.getTargetedDisplayName(activeTarget);
         String description = activeType.getTargetedDescription(activeTarget);
         Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&',
-                "&8[&6Event Faction&8] &e" + title + " &7— &f" + description));
+                "&8[&6Event Royaume&8] &e" + title + " &7— &f" + description));
         Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&',
-                "&8[&6Event Faction&8] &7Durée : &e" + config.getFactionDurationMinutes()
+                "&8[&6Event Royaume&8] &7Durée : &e" + config.getFactionDurationMinutes()
                         + " min&7. Top 5 récompensés !"));
 
         scoreboard.showForAll(this);
@@ -383,10 +383,9 @@ public class FactionEventManager {
         ranking.sort((a, b) -> Integer.compare(b.getValue(), a.getValue()));
 
         Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&',
-                "&8[&6Event Faction&8] &eFin de l'événement &f"
+                "&8[&6Event Royaume&8] &eFin de l'événement &f"
                         + type.getTargetedDisplayName(target) + "&e !"));
 
-        List<Integer> powerRewards = config.getRewardPower();
         List<Integer> cantoxRewards = config.getRewardCantox();
         int top = Math.min(5, ranking.size());
 
@@ -395,13 +394,7 @@ public class FactionEventManager {
             Faction faction = plugin.getFactionManager().getFaction(entry.getKey());
             if (faction == null) continue;
 
-            int power = i < powerRewards.size() ? powerRewards.get(i) : 0;
             int cantox = i < cantoxRewards.size() ? cantoxRewards.get(i) : 0;
-
-            if (power > 0) {
-                faction.addPower(power);
-                plugin.getFactionManager().saveFaction(faction);
-            }
 
             Set<UUID> members = participants.getOrDefault(faction.getId(), Set.of());
             for (UUID uuid : members) {
@@ -411,22 +404,21 @@ public class FactionEventManager {
                         plugin.getEconomyManager().deposit(online, cantox);
                     }
                     online.sendMessage(ChatColor.translateAlternateColorCodes('&',
-                            "&8[&6Event Faction&8] &a#" + (i + 1) + " &7— &6+" + cantox
-                                    + " Cantox &7+ &b+" + power + " pouvoir &7pour "
-                                    + faction.getName()));
+                            "&8[&6Event Royaume&8] &a#" + (i + 1) + " &7— &6+" + cantox
+                                    + " Cantox &7pour " + faction.getName()));
                 } else if (cantox > 0) {
                     plugin.getEconomyManager().addBalance(uuid, cantox);
                 }
             }
 
             Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&',
-                    "&8[&6Event Faction&8] &e#" + (i + 1) + " &f" + faction.getName()
-                            + " &7— &a" + entry.getValue() + " pts &7(&b+" + power + " power&7)"));
+                    "&8[&6Event Royaume&8] &e#" + (i + 1) + " &f" + faction.getName()
+                            + " &7— &a" + entry.getValue() + " pts"));
         }
 
         if (top == 0) {
             Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&',
-                    "&8[&6Event Faction&8] &7Aucune faction n'a marqué de points."));
+                    "&8[&6Event Royaume&8] &7Aucun royaume n'a marqué de points."));
         }
 
         factionPoints.clear();

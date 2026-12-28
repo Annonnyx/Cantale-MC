@@ -56,7 +56,7 @@ public class ClaimListener implements Listener {
         this.pasdicBannedContainers = plugin.getConfigManager().getPasdicBannedContainers();
         this.pasdicAllowedSpawnReasons = plugin.getConfigManager().getPasdicAllowedSpawnReasons();
         if (this.pasdicAllowedSpawnReasons.isEmpty()) {
-            plugin.getLogger().info("[PASDIC] allowed-spawn-reasons vide : limitation des spawns désactivée.");
+            plugin.getLogger().info("[claim renforcé] allowed-spawn-reasons vide : limitation des spawns désactivée.");
         }
     }
 
@@ -87,7 +87,14 @@ public class ClaimListener implements Listener {
         org.bukkit.Location loc = event.getBlock().getLocation();
         Material type = event.getBlock().getType();
 
-        // Membres, alliés et admins peuvent tout casser.
+        if (isHeritage(loc) && !player.isOp() && !player.hasPermission("cantale.admin")
+                && !plugin.getAdminBypassManager().isBypassing(player)) {
+            event.setCancelled(true);
+            player.sendMessage("§8[§6Patrimoine§8] §cCe chunk est un patrimoine, indestructible.");
+            return;
+        }
+
+        // Membres avec BUILD, et admins, peuvent casser.
         if (canInteractFor(player, loc, false)) {
             return;
         }
@@ -99,20 +106,14 @@ public class ClaimListener implements Listener {
             return;
         }
 
-        // Siège dans le créneau : la casse est ralentie par les architectes, puis enregistrée.
-        if (claim != null && siegeGrief(player, claim)) {
-            if (!plugin.getSiegeManager().allowBreak(player, claim, event.getBlock())) {
-                event.setCancelled(true);
-                plugin.messages().send(player, "claim.architect");
-                return;
-            }
+        if (plugin.getKingdomHeartManager() != null
+                && plugin.getKingdomHeartManager().isHeartBlock(event.getBlock())) {
+            event.setCancelled(true);
+            player.sendMessage("§8[§6Cœur§8] §cLe Cœur ne se casse pas à la main.");
             return;
         }
 
-        // Raid dans le créneau, ou guerre déclarée (la casse de guerre reste hors fenêtre).
-        if (claim != null && isRaiding(player, claim)) {
-            return;
-        }
+        // S1 : casse à la main interdite sur un claim ennemi. Destruction = kit de siège.
 
         // Hors raid : aucun étranger ne peut casser dans un claim.
         event.setCancelled(true);
@@ -130,6 +131,13 @@ public class ClaimListener implements Listener {
         Player player = event.getPlayer();
         org.bukkit.Location loc = event.getBlock().getLocation();
         Material type = event.getBlock().getType();
+
+        if (isHeritage(loc) && !player.isOp() && !player.hasPermission("cantale.admin")
+                && !plugin.getAdminBypassManager().isBypassing(player)) {
+            event.setCancelled(true);
+            player.sendMessage("§8[§6Patrimoine§8] §cCe chunk est un patrimoine, indestructible.");
+            return;
+        }
 
         Claim claim = getClaimAt(loc);
         Faction playerFaction = factionManager.getPlayerFaction(player.getUniqueId());
@@ -163,11 +171,12 @@ public class ClaimListener implements Listener {
             return;
         }
 
-        // Stockage : uniquement dans les claims de SA faction (pas wilderness, pas claims étrangers/alliés).
-        // Exception wilderness : CRAFTING_TABLE + fours (FURNACE, BLAST_FURNACE, SMOKER) — ateliers utiles hors claim.
+        // Stockage : uniquement dans les claims de SA faction (pas wilderness Build, pas claims étrangers/alliés).
+        // Exception wilderness : CRAFTING_TABLE + fours. Monde Ressources : coffre / tonneau / shulker de farm.
         if (isProtectedStorageBlock(type) && !player.isOp() && !player.hasPermission("cantale.admin")
                 && !plugin.getAdminBypassManager().isBypassing(player)) {
-            if (!(claim == null && isWildernessAllowedStorage(type))) {
+            String worldName = loc.getWorld() == null ? "" : loc.getWorld().getName();
+            if (!(claim == null && isWildernessAllowedStorage(type, worldName))) {
                 if (!ownClaim) {
                     event.setCancelled(true);
                     plugin.messages().send(player, "claim.storage");
@@ -178,6 +187,21 @@ public class ClaimListener implements Listener {
 
         // Membres, alliés et admins peuvent tout poser.
         if (canInteractFor(player, loc, false)) {
+            return;
+        }
+
+        var kitType = fr.cantale.plugin.siege.SiegeKitItems.typeOf(plugin, event.getItemInHand());
+        if (kitType == fr.cantale.plugin.siege.SiegeKitType.SEISMIC_TNT
+                || kitType == fr.cantale.plugin.siege.SiegeKitType.THERMAL_TNT) {
+            if (claim != null && playerFaction != null
+                    && playerFaction.getId() != claim.getFactionId()
+                    && plugin.getDiplomatieManager() != null
+                    && plugin.getDiplomatieManager().isAtWar(playerFaction.getId(), claim.getFactionId())
+                    && fr.cantale.plugin.siege.WarWindow.isOpen()) {
+                return;
+            }
+            event.setCancelled(true);
+            player.sendMessage("§8[§6Siège§8] §cTNT de siège : guerre active, fenêtre 18h–22h, claim ennemi.");
             return;
         }
 
@@ -212,7 +236,7 @@ public class ClaimListener implements Listener {
      *   <li>Étranger → membre dans le claim de SA fac : annulé, sauf assaillant d'un raid actif</li>
      *   <li>Membre / allié → étranger dans ce claim : autorisé</li>
      *   <li>PASDIC : aucun PvP</li>
-     *   <li>Wilderness : inchangé (libre)</li>
+     *   <li>Wilderness : libre seulement si le monde l'autorise (warzone, event PvP, mini-jeux)</li>
      * </ul>
      * HIGHEST pour que le tag combat (MONITOR) ne voie que les coups non annulés
      * et ne puisse jamais « autoriser » un hit chez soi.
@@ -235,7 +259,17 @@ public class ClaimListener implements Listener {
                 || plugin.getAdminBypassManager().isBypassing(attacker)) return;
 
         Claim claim = getClaimAt(victim.getLocation());
-        if (claim == null) return; // wilderness : PvP libre
+        if (claim == null) {
+            String worldName = victim.getWorld() == null ? "" : victim.getWorld().getName();
+            boolean globalPvp = plugin.getFactionEventManager() != null
+                    && plugin.getFactionEventManager().getActiveType()
+                    == fr.cantale.plugin.events.FactionEventType.PVP;
+            if (!WorldRules.wildernessPvpAllowed(worldName, globalPvp)) {
+                event.setCancelled(true);
+                plugin.messages().send(attacker, WorldRules.isHub(worldName) ? "world.hub-pvp" : "world.pvp");
+            }
+            return;
+        }
 
         // Zones PASDIC (spawn/warp) : impossible d'initier du PvP
         if (claim.isPasdic()) {
@@ -271,6 +305,10 @@ public class ClaimListener implements Listener {
         if (event.getClickedBlock() == null) return;
 
         org.bukkit.Location loc = event.getClickedBlock().getLocation();
+        if (plugin.getKingdomShopManager() != null
+                && plugin.getKingdomShopManager().getAt(event.getClickedBlock()) != null) {
+            return;
+        }
         Claim claim = getClaimAt(loc);
 
         // Hors claim (wilderness / structures générées) : tout le monde peut ouvrir coffres, portes, etc.
@@ -416,6 +454,10 @@ public class ClaimListener implements Listener {
 
         BlockState state = holder.getBlock().getState();
         org.bukkit.Location loc = state.getLocation();
+        if (plugin.getKingdomShopManager() != null
+                && plugin.getKingdomShopManager().getAt(state.getBlock()) != null) {
+            return;
+        }
         Claim claim = getClaimAt(loc);
         if (claim == null) return;
 
@@ -430,6 +472,13 @@ public class ClaimListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onEntityExplode(EntityExplodeEvent event) {
+        if (plugin.getSiegeKitListener() != null
+                && plugin.getSiegeKitListener().isSiegeKitExplosion(event.getEntity())) {
+            event.blockList().removeIf(block -> isHeritage(block.getLocation())
+                    || (plugin.getKingdomHeartManager() != null
+                    && plugin.getKingdomHeartManager().isHeartBlock(block)));
+            return;
+        }
         if (shouldCancelExplosion(event.getLocation(), event.getEntity())) {
             event.setCancelled(true);
             return;
@@ -456,8 +505,9 @@ public class ClaimListener implements Listener {
     private boolean isExplosionProtectedBlock(org.bukkit.block.Block block) {
         Claim claim = getClaimAt(block.getLocation());
         if (claim == null) return false;
+        if (isHeritage(block.getLocation())) return true;
         if (claim.isPasdic()) return true;
-        if (siegeTerrainOpen(claim)) return false;
+        if (siegeTerrainOpen(claim)) return true;
         return plugin.getRaidManager() == null || !plugin.getRaidManager().isRaidActive(claim);
     }
 
@@ -470,8 +520,12 @@ public class ClaimListener implements Listener {
     private boolean shouldCancelExplosion(org.bukkit.Location origin, org.bukkit.entity.Entity source) {
         Claim originClaim = getClaimAt(origin);
         if (originClaim == null) return false;
+        if (isHeritage(origin)) return true;
+        if (plugin.getSiegeKitListener() != null && plugin.getSiegeKitListener().isSiegeKitExplosion(source)) {
+            return false;
+        }
         if (originClaim.isPasdic()) return true;
-        if (siegeTerrainOpen(originClaim)) return false;
+        if (siegeTerrainOpen(originClaim)) return true;
         if (plugin.getRaidManager() != null && plugin.getRaidManager().isRaidActive(originClaim)) return false;
         // Wither : exception pour casser l'obsidienne (hors raid et hors PASDIC).
         if (source != null && isWitherEntity(source)) return false;
@@ -493,6 +547,14 @@ public class ClaimListener implements Listener {
         if (entity instanceof Player player) return player;
         if (entity instanceof org.bukkit.entity.TNTPrimed tnt && tnt.getSource() instanceof Player player) return player;
         return null;
+    }
+
+    private boolean isHeritage(org.bukkit.Location location) {
+        if (location == null || location.getWorld() == null || plugin.getHeritageChunkDAO() == null) {
+            return false;
+        }
+        return plugin.getHeritageChunkDAO().isHeritage(
+                location.getWorld().getName(), location.getBlockX() >> 4, location.getBlockZ() >> 4);
     }
 
     private boolean isMemberOfClaim(Player player, Claim claim) {
@@ -577,10 +639,17 @@ public class ClaimListener implements Listener {
 
         if (playerFaction != null && claimFaction != null
                 && playerFaction.getId() == claimFaction.getId()) {
+            return plugin.getFactionPermissionManager()
+                    .hasPermission(playerFaction, player.getUniqueId(),
+                            fr.cantale.plugin.factions.permissions.FactionPermission.CONTAINERS);
+        }
+
+        if (plugin.getKingdomHeartManager() != null
+                && plugin.getKingdomHeartManager().canAttackerLoot(player, claim)) {
             return true;
         }
 
-        // Zones spawn/warp et claims étrangers : pas de fouille.
+        // Zones spawn/warp et claims étrangers : pas de fouille hors brèche.
         return false;
     }
 
@@ -601,7 +670,9 @@ public class ClaimListener implements Listener {
             Faction claimFaction = factionManager.getFaction(claim.getFactionId());
             Faction playerFaction = factionManager.getPlayerFaction(player.getUniqueId());
             if (playerFaction != null && claimFaction != null && playerFaction.getId() == claimFaction.getId()) {
-                return true;
+                return plugin.getFactionPermissionManager()
+                        .hasPermission(playerFaction, player.getUniqueId(),
+                                fr.cantale.plugin.factions.permissions.FactionPermission.BUILD);
             }
             plugin.messages().send(player, "claim.pasdic");
             return false;
@@ -612,20 +683,21 @@ public class ClaimListener implements Listener {
 
         Faction playerFaction = factionManager.getPlayerFaction(player.getUniqueId());
 
-        // Membre de la faction propriétaire
+        // Membre de la faction propriétaire : permission BUILD
         if (playerFaction != null && playerFaction.getId() == claimFaction.getId()) {
-            return true;
+            return plugin.getFactionPermissionManager()
+                    .hasPermission(playerFaction, player.getUniqueId(),
+                            fr.cantale.plugin.factions.permissions.FactionPermission.BUILD);
         }
 
-        // Faction alliancée (portes / build — PAS les conteneurs : voir canAccessClaimStorage)
+        // Alliés : entrée autorisée, pas de casse / pose (CDC §6.3).
         DiplomacyManager diplomacy = plugin.getDiplomatieManager();
         if (playerFaction != null && diplomacy != null && diplomacy.isAllied(playerFaction.getId(), claimFaction.getId())) {
-            return true;
+            return false;
         }
 
-        // Permission CULTURES sur la faction propriétaire pour le rang publique (recruit)
-        // Permet à tout le monde de récolter dans le claim si la faction l'autorise au rang RECRUIT
-        if (isCulture && FactionPermissions.allowsPublicFarming()) {
+        // Permission CULTURES : politique publique du royaume
+        if (isCulture && plugin.getFactionPermissionManager().allowsPublicFarming(claimFaction.getId())) {
             return true;
         }
 
@@ -684,10 +756,7 @@ public class ClaimListener implements Listener {
         if (claim == null) return false;
         Faction defender = factionManager.getFaction(claim.getFactionId());
         if (defender == null) return false;
-        return VulnerabilityWindow.isOpen(
-                defender.getVulnStartMinute(),
-                defender.getVulnEndMinute(),
-                VulnerabilityWindow.minuteOfDay(System.currentTimeMillis()));
+        return fr.cantale.plugin.siege.WarWindow.isOpen();
     }
 
     /** PvP dans la base : raid enregistré encore actif. PASDIC déjà refusé plus haut. */
@@ -716,11 +785,16 @@ public class ClaimListener implements Listener {
     }
 
     /** Ateliers autorisés en wilderness (pose) malgré storage-blocks ; casse en claim inchangée. */
-    private boolean isWildernessAllowedStorage(Material mat) {
-        return mat == Material.CRAFTING_TABLE
+    private boolean isWildernessAllowedStorage(Material mat, String worldName) {
+        if (mat == Material.CRAFTING_TABLE
                 || mat == Material.FURNACE
                 || mat == Material.BLAST_FURNACE
-                || mat == Material.SMOKER;
+                || mat == Material.SMOKER) {
+            return true;
+        }
+        return WorldRules.wildernessFarmChestsAllowed(worldName)
+                && mat != null
+                && WorldRules.isFarmChestName(mat.name());
     }
 
     private boolean isExplosivePlaceBlock(Material mat) {

@@ -42,14 +42,14 @@ public final class SiegeAlert {
         }
         long channel = bot.getConfig().getMcFactionsChannelId();
         if (channel == 0L) {
-            plugin.getLogger().warning("[Siège] Notification Discord non envoyée : salon factions non configuré.");
+            plugin.getLogger().warning("[Siège] Notification Discord non envoyée : salon royaumes non configuré.");
             return;
         }
         bot.sendEmbedToChannel(
                 channel,
                 Color.RED,
                 "Bannière de siège",
-                "La faction **" + attackerName + "** a planté une bannière de siège contre **"
+                "Le royaume **" + attackerName + "** a planté une bannière de siège contre **"
                         + defenderName + "** (" + minutes + " min)."
         );
     }

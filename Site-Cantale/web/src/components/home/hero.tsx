@@ -1,50 +1,51 @@
-const LETTERS = ["C", "A", "N", "T", "A", "L", "E"];
+"use client";
+
+import Threads from "@/components/Threads";
+import SplitText from "@/components/SplitText";
+import { useLightExperience } from "@/lib/experience";
 
 export function Hero() {
+  const light = useLightExperience();
+
   return (
     <section
-      aria-label="CANTALE — L'effort crée les forts"
-      className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden bg-ash px-4"
+      aria-label="CANTALE"
+      className="hero-keep relative flex min-h-svh items-center justify-center overflow-hidden bg-ash-deep px-4"
     >
-      {/* Halo de braise très discret derrière le mot */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[60vmin] w-[90vmin] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-[0.07]"
-        style={{ background: "radial-gradient(ellipse at center, var(--color-ember) 0%, transparent 65%)" }}
-      />
+      {light ? null : (
+        <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.42]">
+          <Threads
+            color="#d4af37"
+            accentColor="#9e1b14"
+            enableMouseInteraction
+            parting={0.34}
+            amplitude={1.3}
+            distance={0.34}
+            lineCount={55}
+            thickness={0.55}
+            speed={0.45}
+            opacity={0.7}
+            fade={0.18}
+          />
+        </div>
+      )}
 
-      <h1
-        aria-label="CANTALE"
-        className="relative select-none text-center font-hero leading-none text-bone"
-        style={{ fontSize: "clamp(4.5rem, 17vw, 15rem)", letterSpacing: "0.06em" }}
-      >
-        {LETTERS.map((letter, i) => (
-          <span
-            key={i}
-            aria-hidden
-            className="hero-letter"
-            style={{ animationDelay: `${150 + i * 90}ms` }}
-          >
-            {letter}
-          </span>
-        ))}
-      </h1>
-
-      <p
-        className="hero-fade relative mt-8 pl-[0.28em] text-center font-tech text-[11px] uppercase tracking-[0.28em] text-steel sm:pl-[0.5em] sm:text-xs sm:tracking-[0.5em]"
-        style={{ animationDelay: "1s" }}
-      >
-        L&apos;effort crée les forts
-      </p>
-
-      <div
-        aria-hidden
-        className="hero-fade absolute bottom-10 flex flex-col items-center gap-3"
-        style={{ animationDelay: "1.6s" }}
-      >
-        <span className="font-tech text-[9px] uppercase tracking-[0.35em] text-steel">Défiler</span>
-        <span className="h-10 w-px bg-gradient-to-b from-ember to-transparent" />
-      </div>
+      {light ? (
+        <h1 className="relative font-hero leading-none tracking-[0.06em] text-bone">CANTALE</h1>
+      ) : (
+        <SplitText
+          text="CANTALE"
+          tag="h1"
+          trigger="load"
+          effect="rise"
+          splitType="chars"
+          delay={55}
+          duration={0.89}
+          staggerFrom="center"
+          textAlign="center"
+          className="relative font-hero leading-none tracking-[0.06em] text-bone"
+        />
+      )}
     </section>
   );
 }

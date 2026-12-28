@@ -1,6 +1,7 @@
 # Cantale — Guide des UIs Inventory
 
-> Document à jour avec le code actuel.  
+> **Inventaire à jour :** [`docs/INTERFACES_GUI.md`](docs/INTERFACES_GUI.md) (interfaces, conditions, slots, assets).  
+> Ce fichier reste une spécification historique.  
 > **Paper API 1.21.11** — pack_format 75.
 
 ---

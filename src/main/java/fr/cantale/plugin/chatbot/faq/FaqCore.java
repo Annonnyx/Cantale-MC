@@ -77,6 +77,18 @@ public class FaqCore {
     /**
      * Récupère toutes les entrées (pour admin commands).
      */
+    /**
+     * Lookup joueur {@code /faq <question>} : matching sans exiger un marqueur de question
+     * et sans consommer le cooldown chat.
+     */
+    public FaqEntry lookup(String message) {
+        String normalized = FaqNormalizer.stripPolitenessWords(FaqNormalizer.normalize(message));
+        FaqMatcher.MatchResult result = FaqMatcher.findBestMatch(
+            normalized, repository.getEntries(), repository.getConfig().getConfidenceThreshold()
+        );
+        return result == null ? null : result.entry();
+    }
+
     public List<FaqEntry> getEntries() {
         return repository.getEntries();
     }

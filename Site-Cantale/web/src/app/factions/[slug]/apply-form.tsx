@@ -53,8 +53,8 @@ export function ApplyForm({ slug, factionName }: { slug: string; factionName: st
           Candidature déposée dans le registre.
         </p>
         <p className="max-w-xl text-sm leading-relaxed text-steel">
-          Le leader de <span className="text-bone">{factionName}</span> la verra dans son
-          panneau. S&apos;il t&apos;accepte, tu rejoins la faction en jeu dans la minute —
+          Le chef de <span className="text-bone">{factionName}</span> la verra dans son
+          panneau. S&apos;il t&apos;accepte, tu rejoins le royaume en jeu dans la minute —
           connecte-toi pour le savoir.
         </p>
       </div>
@@ -65,7 +65,7 @@ export function ApplyForm({ slug, factionName }: { slug: string; factionName: st
     return (
       <div className="flex flex-col items-start gap-4 border border-iron-line bg-iron p-6 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
         <p className="max-w-xl text-sm leading-relaxed text-steel">
-          Cette faction recrute. Présente-toi en quelques lignes — le leader te lit, et
+          Ce royaume recrute. Présente-toi en quelques lignes — le chef te lit, et
           sa réponse s&apos;applique directement en jeu.
         </p>
         <button

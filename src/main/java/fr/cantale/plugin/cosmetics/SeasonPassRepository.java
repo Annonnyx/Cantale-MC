@@ -53,6 +53,14 @@ public final class SeasonPassRepository {
                     unlocked_at INTEGER NOT NULL,
                     PRIMARY KEY (uuid, cosmetic_id)
                 )
+                """,
+                """
+                CREATE TABLE IF NOT EXISTS player_pass_premium (
+                    uuid VARCHAR(36) NOT NULL,
+                    season_id INTEGER NOT NULL,
+                    unlocked_at INTEGER NOT NULL,
+                    PRIMARY KEY (uuid, season_id)
+                )
                 """
         );
     }
@@ -132,6 +140,52 @@ public final class SeasonPassRepository {
             if (definition.tier() > tier) {
                 continue;
             }
+            try (PreparedStatement ps = conn.prepareStatement("""
+                    INSERT INTO player_cosmetics (uuid, cosmetic_id, kind, equipped, unlocked_at)
+                    SELECT ?, ?, ?, 0, ?
+                    WHERE NOT EXISTS (
+                        SELECT 1 FROM player_cosmetics WHERE uuid = ? AND cosmetic_id = ?
+                    )
+                    """)) {
+                ps.setString(1, uuid.toString());
+                ps.setString(2, definition.id());
+                ps.setString(3, definition.kind().name());
+                ps.setLong(4, nowSeconds);
+                ps.setString(5, uuid.toString());
+                ps.setString(6, definition.id());
+                ps.executeUpdate();
+            }
+        }
+    }
+
+    public static boolean hasPremium(Connection conn, UUID uuid) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("""
+                SELECT 1 FROM player_pass_premium WHERE uuid = ? AND season_id = ?
+                """)) {
+            ps.setString(1, uuid.toString());
+            ps.setInt(2, SeasonPassRules.SEASON_ID);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    public static void unlockPremium(Connection conn, UUID uuid, long nowSeconds) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("""
+                INSERT INTO player_pass_premium (uuid, season_id, unlocked_at)
+                SELECT ?, ?, ?
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM player_pass_premium WHERE uuid = ? AND season_id = ?
+                )
+                """)) {
+            ps.setString(1, uuid.toString());
+            ps.setInt(2, SeasonPassRules.SEASON_ID);
+            ps.setLong(3, nowSeconds);
+            ps.setString(4, uuid.toString());
+            ps.setInt(5, SeasonPassRules.SEASON_ID);
+            ps.executeUpdate();
+        }
+        for (CosmeticDefinition definition : CosmeticDefinition.SEASON_ONE_PREMIUM) {
             try (PreparedStatement ps = conn.prepareStatement("""
                     INSERT INTO player_cosmetics (uuid, cosmetic_id, kind, equipped, unlocked_at)
                     SELECT ?, ?, ?, 0, ?

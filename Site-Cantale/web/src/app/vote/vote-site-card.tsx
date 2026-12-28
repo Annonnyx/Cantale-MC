@@ -27,8 +27,8 @@ function formatRemaining(totalSeconds: number): string {
   return `${mm}:${ss}`;
 }
 
-function rewardLabel(crates: number): string {
-  return crates <= 1 ? "1× Cadeau du Roi" : `${crates}× Cadeaux du Roi`;
+function rewardLabel(_crates: number): string {
+  return "Cantox, clé Vote, parfois quelques Couronnes";
 }
 
 export function VoteSiteCard({

@@ -24,24 +24,21 @@ public final class WorldTransit {
     }
 
     /**
-     * Monde du {@code /rtp}. Le sanctuaire envoie vers les terres sauvages.
-     * La warzone n'est choisie que si le joueur y est déjà.
+     * Monde du {@code /rtp}. Uniquement Build ou Ressources.
+     * Hub, warzone et legacy partent vers Ressources.
      */
     public static String rtpWorld(String currentWorld) {
-        if (currentWorld == null || currentWorld.isBlank() || WorldTopology.HUB.equals(currentWorld)) {
+        if (WorldTopology.FACTIONS.equals(currentWorld)) {
+            return WorldTopology.FACTIONS;
+        }
+        if (WorldTopology.RESOURCES.equals(currentWorld)) {
             return WorldTopology.RESOURCES;
         }
-        return currentWorld;
+        return WorldTopology.RESOURCES;
     }
 
-    /** Spawn public : sanctuaire, sinon l'overworld historique. Jamais la warzone. */
+    /** Spawn public : toujours le hub S1. Jamais le legacy ni la warzone. */
     public static String spawnWorld(boolean hubLoaded, boolean legacyLoaded) {
-        if (hubLoaded) {
-            return WorldTopology.HUB;
-        }
-        if (legacyLoaded) {
-            return WorldTopology.LEGACY;
-        }
         return WorldTopology.HUB;
     }
 }

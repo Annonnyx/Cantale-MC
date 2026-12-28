@@ -86,16 +86,17 @@ public class FactionMapUI extends BaseUI {
         placeInfoItem(playerFaction);
         addNavigationBar(true, true);
         setItem(size - 8, Material.BOOK, "§e§lLégende",
-                "§aVert §7= ta faction",
+                "§aVert §7= ton royaume",
                 "§aLime §7= ta position",
                 "§7Gris §7= claimable (clic gauche)",
                 "§cRouge §7= interdit / ennemi",
                 "§bBleu §7= allié",
-                "§6Orange §7= autre faction",
-                "§5Violet §7= PASDIC",
+                "§6Orange §7= autre royaume",
+                "§5Violet §7= claim renforcé",
                 "",
                 "§7Nord = haut de l'inventaire",
-                "§eClic droit §7sur ton claim = unclaim");
+                "§eClic droit §7sur ton claim = unclaim",
+                "§eBedrock : clic simple §7sur ton claim = actions");
     }
 
     private void fillBottomPadding() {
@@ -112,18 +113,18 @@ public class FactionMapUI extends BaseUI {
                     "§7Chunk : §e" + centerChunkX + "§7, §e" + centerChunkZ,
                     "§7Monde : §e" + worldName,
                     "",
-                    "§cPas de faction — lecture seule.");
+                    "§cPas de royaume — lecture seule.");
             return;
         }
         setItem(47, Material.MAP, "§6§l" + faction.getName(),
                 "§7Tag : §e[" + faction.getTag() + "]",
-                "§7Pouvoir : §e" + faction.getPower(),
+                "§7Prestige : §e" + faction.getPrestige(),
                 "§7Claims : §e" + faction.getClaimCount() + "§7/§e" + faction.getMaxClaims(),
                 "§7Chunk : §e" + centerChunkX + "§7, §e" + centerChunkZ,
                 "§7Monde : §e" + worldName,
                 "",
                 "§aClic gauche §7gris = claim",
-                "§cClic droit §7vert/lime (ta fac) = unclaim");
+                "§cClic droit §7vert/lime (ton royaume) = unclaim");
     }
 
     private ItemStack buildChunkItem(World world, int chunkX, int chunkZ, boolean here,
@@ -179,7 +180,7 @@ public class FactionMapUI extends BaseUI {
             if (claim.isPasdic()) {
                 return new ChunkVisual(
                         Material.PURPLE_STAINED_GLASS_PANE,
-                        "§5PASDIC §8· §e" + claimFaction.getName(),
+                        "§5claim renforcé §8· §e" + claimFaction.getName(),
                         List.of(
                                 "§7Tag : §e[" + claimFaction.getTag() + "]",
                                 "§cNon claimable"
@@ -218,7 +219,7 @@ public class FactionMapUI extends BaseUI {
         if (playerFaction == null) {
             Material mat = here ? Material.LIME_STAINED_GLASS_PANE : Material.GRAY_STAINED_GLASS_PANE;
             return new ChunkVisual(mat, here ? "§aWilderness §8· §etoi" : "§7Wilderness",
-                    List.of("§cRejoins une faction pour claimer."));
+                    List.of("§cRejoins un royaume pour claimer."));
         }
 
         Location center = chunkCenter(world, chunkX, chunkZ);
@@ -227,7 +228,7 @@ public class FactionMapUI extends BaseUI {
             blockReasons.add("§cZone protégée (spawn/warp)");
         }
         if (factionManager.isTooCloseToOtherFaction(worldName, chunkX, chunkZ, playerFaction.getId())) {
-            blockReasons.add("§cTrop proche d'une autre fac (§e"
+            blockReasons.add("§cTrop proche d'un autre royaume (§e"
                     + FactionManager.MIN_ENEMY_CLAIM_DISTANCE + " §cchunks min)");
         }
         if (!factionManager.isAdjacentToOwnClaimOrFirst(worldName, chunkX, chunkZ, playerFaction.getId())) {
@@ -320,12 +321,25 @@ public class FactionMapUI extends BaseUI {
         int[] coords = slotToChunk.get(slot);
         if (coords == null) return;
 
+        if (fr.cantale.plugin.network.BedrockIdentity.isBedrock(player) && event.isLeftClick()) {
+            Claim clickedClaim = factionManager.getClaimAt(worldName, coords[0], coords[1]);
+            Faction playerFaction = factionManager.getPlayerFaction(player.getUniqueId());
+            if (clickedClaim != null && playerFaction != null
+                    && clickedClaim.getFactionId() == playerFaction.getId()) {
+                plugin.getUIManager().getNavigationManager().openUI(player,
+                        new ClaimActionUI(plugin, player, playerFaction, clickedClaim));
+                return;
+            }
+            tryClaim(coords[0], coords[1]);
+            return;
+        }
+
         // Shift+clic gauche sur un claim de sa faction : conversion PASDIC
         if (event.isShiftClick() && event.isLeftClick()) {
             Claim clickedClaim = factionManager.getClaimAt(worldName, coords[0], coords[1]);
             Faction playerFaction = factionManager.getPlayerFaction(player.getUniqueId());
             if (clickedClaim != null && playerFaction != null && clickedClaim.getFactionId() == playerFaction.getId()) {
-                player.performCommand("f pasdic");
+                player.performCommand("r claimrenforce");
                 close();
                 return;
             }
@@ -341,7 +355,7 @@ public class FactionMapUI extends BaseUI {
     private void tryClaim(int chunkX, int chunkZ) {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage("§8[§6Cantale§8] §cVous n'êtes pas dans une faction.");
+            player.sendMessage("§8[§6Cantale§8] §cVous n'êtes pas dans un royaume.");
             return;
         }
         if (!canPlayerClaim(faction)) {
@@ -368,11 +382,11 @@ public class FactionMapUI extends BaseUI {
         }
         if (faction.getClaimCount() >= faction.getMaxClaims()) {
             player.sendMessage("§8[§6Cantale§8] §cQuota de claims atteint ("
-                    + faction.getMaxClaims() + "). Augmentez le pouvoir de votre faction.");
+                    + faction.getMaxClaims() + "). Montez le prestige du royaume.");
             return;
         }
         if (factionManager.isTooCloseToOtherFaction(worldName, chunkX, chunkZ, faction.getId())) {
-            player.sendMessage("§8[§6Cantale§8] §cTrop proche des claims d'une autre faction ("
+            player.sendMessage("§8[§6Cantale§8] §cTrop proche des claims d'une autre royaume ("
                     + FactionManager.MIN_ENEMY_CLAIM_DISTANCE + " chunks minimum).");
             return;
         }
@@ -382,7 +396,7 @@ public class FactionMapUI extends BaseUI {
         }
         if (!factionManager.isAdjacentToOwnClaimOrFirst(worldName, chunkX, chunkZ, faction.getId())) {
             player.sendMessage("§8[§6Cantale§8] §cImpossible de claim ici : le chunk doit toucher un claim "
-                    + "existant de votre faction (côtés N/S/E/O).");
+                    + "existant de votre royaume (côtés N/S/E/O).");
             return;
         }
 
@@ -397,7 +411,7 @@ public class FactionMapUI extends BaseUI {
     private void tryUnclaim(int chunkX, int chunkZ) {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage("§8[§6Cantale§8] §cVous n'êtes pas dans une faction.");
+            player.sendMessage("§8[§6Cantale§8] §cVous n'êtes pas dans un royaume.");
             return;
         }
         if (!canPlayerUnclaim(faction)) {

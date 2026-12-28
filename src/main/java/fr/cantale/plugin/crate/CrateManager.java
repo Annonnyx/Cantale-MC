@@ -339,14 +339,17 @@ public class CrateManager {
 
         List<ItemStack> surplus = new ArrayList<>();
 
-        for (int i = 0; i < reward.lives(); i++) {
-            var leftover = player.getInventory().addItem(itemManager.createCustomItem(CustomItemType.VIE));
-            surplus.addAll(leftover.values());
+        if (reward.couronnes() > 0 && plugin.getCouronnesManager() != null) {
+            plugin.getCouronnesManager().deposit(player.getUniqueId(), reward.couronnes());
         }
 
         if (reward.hasItems()) {
             for (ItemStack item : reward.items()) {
                 if (item == null) continue;
+                if (itemManager.isCustomItem(item)
+                        && CrateLootRules.isRetiredGameplayItem(itemManager.getCustomItemType(item))) {
+                    continue;
+                }
                 var leftover = player.getInventory().addItem(item.clone());
                 surplus.addAll(leftover.values());
             }
@@ -385,8 +388,8 @@ public class CrateManager {
         if (reward.cantox() > 0) {
             sb.append(" §7(§e").append(reward.cantox()).append(" Cantox§7)");
         }
-        if (reward.lives() > 0) {
-            sb.append(" §c+").append(reward.lives()).append(" Vie(s)");
+        if (reward.couronnes() > 0) {
+            sb.append(" §d+").append(reward.couronnes()).append(" Couronne(s)");
         }
         if (reward.hasItems()) {
             sb.append(" §7+ ").append(reward.items().size()).append(" item(s)");

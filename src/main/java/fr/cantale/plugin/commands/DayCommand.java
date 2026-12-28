@@ -47,6 +47,11 @@ public class DayCommand implements CommandExecutor {
         sender.sendMessage(formatMessage("&7Monde: &e" + world.getName()));
         sender.sendMessage(formatMessage("&7Jour: &e" + day));
         sender.sendMessage(formatMessage("&7Heure: &e" + timeString + " &7(" + period + ")"));
+        if (plugin.getQuestEngine() != null && plugin.getQuestEngine().seasons() != null) {
+            var seasons = plugin.getQuestEngine().seasons();
+            long seasonDay = Math.max(1, (System.currentTimeMillis() / 1000L - seasons.startedAt()) / 86_400L + 1);
+            sender.sendMessage(formatMessage("&7Saison &e#" + seasons.currentId() + " &7— jour &e" + seasonDay));
+        }
 
         return true;
     }

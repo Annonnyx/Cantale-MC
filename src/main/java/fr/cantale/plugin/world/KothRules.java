@@ -14,6 +14,11 @@ public final class KothRules {
     public static final double REWARD_CANTOX = 400.0;
     public static final long REWARD_COOLDOWN_SECONDS = 45L * 60L;
     public static final int MAX_CAPTURES_PER_FACTION_PER_DAY = 4;
+    /** Capture d'event S1 : plus courte, plusieurs prises dans les 15–20 min. */
+    public static final int EVENT_CAPTURE_SECONDS = 60;
+    public static final double EVENT_REWARD_CANTOX = 2_000.0;
+    public static final double EVENT_POINTS = 15.0;
+    public static final long EVENT_COOLDOWN_SECONDS = 90L;
 
     private KothRules() {
     }
@@ -65,7 +70,12 @@ public final class KothRules {
     }
 
     public static boolean captureComplete(int progressSeconds) {
-        return progressSeconds >= CAPTURE_SECONDS;
+        return captureComplete(progressSeconds, false);
+    }
+
+    public static boolean captureComplete(int progressSeconds, boolean eventMode) {
+        int need = eventMode ? EVENT_CAPTURE_SECONDS : CAPTURE_SECONDS;
+        return progressSeconds >= need;
     }
 
     public static boolean rewardAllowed(int capturesToday, long nowSeconds, long lastRewardSeconds) {

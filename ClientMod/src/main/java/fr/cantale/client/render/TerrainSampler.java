@@ -5,14 +5,14 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColors;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.Heightmap;
-import net.minecraft.world.chunk.ChunkStatus;
-import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 /**
  * Échantillonne le terrain du monde client en couleurs top-down (style JourneyMap) :
@@ -40,7 +40,7 @@ public final class TerrainSampler {
 	private final Map<Long, ChunkColors> cache = new ConcurrentHashMap<>();
 	private final AtomicLong version = new AtomicLong();
 
-	private ClientWorld lastWorld;
+	private ClientLevel lastWorld;
 	private int tickCounter;
 
 	private TerrainSampler() {
@@ -52,7 +52,7 @@ public final class TerrainSampler {
 	}
 
 	/** Couleur ARGB de la colonne (localX, localZ) du chunk (chunkX, chunkZ). */
-	public int columnColor(ClientWorld world, int chunkX, int chunkZ, int localX, int localZ) {
+	public int columnColor(ClientLevel world, int chunkX, int chunkZ, int localX, int localZ) {
 		long key = pack(chunkX, chunkZ);
 		ChunkColors colors = cache.get(key);
 		if (colors == null) {
@@ -67,8 +67,8 @@ public final class TerrainSampler {
 	}
 
 	/** Maintenance périodique : reset au changement de monde + refresh autour du joueur. */
-	public void tick(MinecraftClient client) {
-		ClientWorld world = client != null ? client.world : null;
+	public void tick(Minecraft client) {
+		ClientLevel world = client != null ? client.level : null;
 		if (world != lastWorld) {
 			cache.clear();
 			lastWorld = world;
@@ -96,22 +96,22 @@ public final class TerrainSampler {
 	}
 
 	/** Échantillonne les 256 colonnes d'un chunk ; {@code null} si le chunk n'est pas chargé. */
-	private ChunkColors sampleChunk(ClientWorld world, int chunkX, int chunkZ) {
-		WorldChunk chunk;
+	private ChunkColors sampleChunk(ClientLevel world, int chunkX, int chunkZ) {
+		LevelChunk chunk;
 		try {
-			chunk = world.getChunkManager().getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
+			chunk = world.getChunkSource().getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
 		} catch (Exception e) {
 			return null;
 		}
 		if (chunk == null) return null;
 
-		BlockColors blockColors = MinecraftClient.getInstance().getBlockColors();
+		BlockColors blockColors = Minecraft.getInstance().getBlockColors();
 		int[] heights = new int[256];
 		int[] colors = new int[256];
 		Arrays.fill(colors, UNKNOWN);
 
-		BlockPos.Mutable pos = new BlockPos.Mutable();
-		int bottomY = world.getBottomY();
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		int bottomY = world.getMinY();
 		int baseX = chunkX << 4;
 		int baseZ = chunkZ << 4;
 
@@ -120,7 +120,7 @@ public final class TerrainSampler {
 				int index = lz * 16 + lx;
 				int y;
 				try {
-					y = chunk.sampleHeightmap(Heightmap.Type.MOTION_BLOCKING, lx, lz);
+					y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, lx, lz);
 				} catch (Exception e) {
 					continue;
 				}
@@ -134,8 +134,9 @@ public final class TerrainSampler {
 				int rgb;
 				try {
 					// Teinte biome (herbe, feuilles, eau…) si un provider existe, sinon couleur carte
-					int tint = blockColors.getColor(state, world, pos, 0);
-					rgb = tint != -1 ? (tint & 0xFFFFFF) : (state.getMapColor(world, pos).color & 0xFFFFFF);
+					var tintSource = blockColors.getTintSource(state, 0);
+					int tint = tintSource != null ? tintSource.colorInWorld(state, world, pos) : -1;
+					rgb = tint != -1 ? (tint & 0xFFFFFF) : (state.getMapColor(world, pos).col & 0xFFFFFF);
 				} catch (Exception e) {
 					continue;
 				}

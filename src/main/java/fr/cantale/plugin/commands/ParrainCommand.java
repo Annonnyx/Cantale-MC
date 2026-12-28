@@ -2,7 +2,6 @@ package fr.cantale.plugin.commands;
 
 import fr.cantale.plugin.CantalePlugin;
 import fr.cantale.plugin.database.PlayerDAO;
-import fr.cantale.plugin.lives.LifeManager;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.OfflinePlayer;
@@ -19,19 +18,19 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * /parrain &lt;joueur&gt; — l'invité remercie son parrain une seule fois ;
- * le parrain gagne +1 vie (persisté en BDD).
+ * /parrain &lt;joueur&gt; — l'invité remercie son parrain une seule fois.
+ * Saison 1 : Cantox pour les deux, plus de vie.
  */
 public class ParrainCommand implements CommandExecutor, TabCompleter {
 
+    static final double REFERRAL_CANTOX = 500.0;
+
     private final CantalePlugin plugin;
     private final PlayerDAO playerDAO;
-    private final LifeManager lifeManager;
 
     public ParrainCommand(CantalePlugin plugin) {
         this.plugin = plugin;
         this.playerDAO = new PlayerDAO(plugin);
-        this.lifeManager = plugin.getLifeManager();
     }
 
     @Override
@@ -66,27 +65,28 @@ public class ParrainCommand implements CommandExecutor, TabCompleter {
 
         String sponsorName = resolveDisplayName(sponsorUuid, args[0]);
 
-        // Marquage atomique avant le gain de vie (évite double-récompense en course)
+        // Marquage atomique avant la récompense (évite double-récompense en course)
         if (!playerDAO.tryMarkReferralUsed(invitee.getUniqueId(), sponsorUuid)) {
             invitee.sendMessage(format("&cTu as déjà remercié ton parrain. Cette commande ne s'utilise qu'une seule fois."));
             return true;
         }
 
-        int livesBefore = lifeManager.getLives(sponsorUuid);
-        lifeManager.addLife(sponsorUuid, 1);
-        if (livesBefore <= 0) {
-            lifeManager.pardonLifeBan(sponsorUuid, sponsorName);
+        plugin.getEconomyManager().deposit(invitee.getUniqueId(), REFERRAL_CANTOX);
+        plugin.getEconomyManager().deposit(sponsorUuid, REFERRAL_CANTOX);
+        if (plugin.getPrestigeManager() != null) {
+            plugin.getPrestigeManager().addPlayerPoints(invitee.getUniqueId(), 80);
+            plugin.getPrestigeManager().addPlayerPoints(sponsorUuid, 80);
         }
 
         invitee.sendMessage(format("&aTu as remercié &e" + sponsorName + " &apour t'avoir invité !"));
-        invitee.sendMessage(format("&7Il/elle reçoit &e+1 vie&7. Tu ne pourras plus utiliser /parrain."));
+        invitee.sendMessage(format("&7Vous recevez chacun &e" + (int) REFERRAL_CANTOX
+                + " Cantox&7. Tu ne pourras plus utiliser /parrain."));
 
         Player sponsorOnline = Bukkit.getPlayer(sponsorUuid);
         if (sponsorOnline != null && sponsorOnline.isOnline()) {
             sponsorOnline.sendMessage(format("&e" + invitee.getName()
-                    + " &at'a remercié avec &e/parrain&a ! Tu gagnes &e+1 vie&a."));
-            sponsorOnline.sendMessage(format("&7Vies actuelles : &c"
-                    + lifeManager.getLives(sponsorUuid)));
+                    + " &at'a remercié avec &e/parrain&a ! Tu gagnes &e"
+                    + (int) REFERRAL_CANTOX + " Cantox&a."));
         }
 
         plugin.getLogger().info("[Parrain] " + invitee.getName() + " (" + invitee.getUniqueId()

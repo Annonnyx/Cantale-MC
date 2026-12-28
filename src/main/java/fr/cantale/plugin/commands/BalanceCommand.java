@@ -27,6 +27,9 @@ public class BalanceCommand implements CommandExecutor {
             }
             double balance = economyManager.getBalance(player);
             plugin.messages().send(player, "balance.self", balance);
+            int crowns = plugin.getCouronnesManager() == null ? 0
+                    : plugin.getCouronnesManager().getBalance(player.getUniqueId());
+            player.sendMessage("§8[§6Cantale§8] §7Couronnes : §d" + crowns);
         } else {
             // Admin check
             if (!sender.hasPermission("cantale.admin.balance")) {
@@ -41,6 +44,9 @@ public class BalanceCommand implements CommandExecutor {
             }
             double balance = economyManager.getBalance(target);
             plugin.messages().send(sender, "balance.other", target.getName(), balance);
+            int crowns = plugin.getCouronnesManager() == null ? 0
+                    : plugin.getCouronnesManager().getBalance(target.getUniqueId());
+            sender.sendMessage("§8[§6Cantale§8] §7Couronnes : §d" + crowns);
         }
 
         return true;

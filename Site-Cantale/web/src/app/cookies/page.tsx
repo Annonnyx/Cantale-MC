@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { LegalLink, LegalPageShell, type LegalSection } from "@/components/legal/legal-page";
+import { CONTACT_EMAIL, publicPageMetadata } from "@/lib/site-seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
   title: "Politique cookies",
   description:
     "Politique cookies de CANTALE : cookies techniques de session Discord uniquement, pas d'analytics publicitaires.",
-};
+  path: "/cookies",
+});
 
 const UPDATED = "12 août 2026";
-const CONTACT_EMAIL = "contact@cantale.fun";
 
 const SECTIONS: LegalSection[] = [
   {

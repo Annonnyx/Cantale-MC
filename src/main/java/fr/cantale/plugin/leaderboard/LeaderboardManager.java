@@ -101,7 +101,7 @@ public class LeaderboardManager {
 
     public List<FactionLeaderboardEntry> getTopFactions(int limit) {
         List<FactionLeaderboardEntry> entries = new ArrayList<>();
-        String sql = "SELECT name, balance, power FROM factions"
+        String sql = "SELECT name, balance, power, prestige FROM factions"
                 + PublicRankingExclusions.whereExcludeFaction("name", "tag")
                 + " ORDER BY balance DESC LIMIT ?";
         
@@ -116,11 +116,12 @@ public class LeaderboardManager {
                     rank++,
                     rs.getString("name"),
                     (int) rs.getDouble("balance"),
-                    rs.getInt("power")
+                    rs.getInt("power"),
+                    rs.getInt("prestige")
                 ));
             }
         } catch (SQLException e) {
-            plugin.getLogger().severe("Erreur lors de la récupération des top factions : " + e.getMessage());
+            plugin.getLogger().severe("Erreur lors de la récupération des top royaumes : " + e.getMessage());
         }
         
         return entries;
@@ -148,7 +149,7 @@ public class LeaderboardManager {
                 ));
             }
         } catch (SQLException e) {
-            plugin.getLogger().severe("Erreur classement factions (power) : " + e.getMessage());
+            plugin.getLogger().severe("Erreur classement royaumes (power) : " + e.getMessage());
         }
 
         return entries;
@@ -221,11 +222,18 @@ public class LeaderboardManager {
         private final int balance;
         private final int power;
 
+        private final int prestige;
+
         public FactionLeaderboardEntry(int rank, String name, int balance, int power) {
+            this(rank, name, balance, power, 0);
+        }
+
+        public FactionLeaderboardEntry(int rank, String name, int balance, int power, int prestige) {
             this.rank = rank;
             this.name = name;
             this.balance = balance;
             this.power = power;
+            this.prestige = prestige;
         }
 
         public int getRank() {
@@ -242,6 +250,10 @@ public class LeaderboardManager {
 
         public int getPower() {
             return power;
+        }
+
+        public int getPrestige() {
+            return prestige;
         }
     }
 }

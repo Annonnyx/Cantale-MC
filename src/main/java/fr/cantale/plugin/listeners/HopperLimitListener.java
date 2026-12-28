@@ -95,7 +95,7 @@ public class HopperLimitListener implements Listener {
         if (playerFaction == null) {
             event.setCancelled(true);
             player.sendMessage(formatMessage(
-                    "&cTu dois être dans une faction pour poser des hoppers."));
+                    "&cTu dois être dans un royaume pour poser des hoppers."));
             updateHopperActionBar(player);
             return;
         }
@@ -108,7 +108,7 @@ public class HopperLimitListener implements Listener {
         if (claim == null || claim.getFactionId() != playerFaction.getId()) {
             event.setCancelled(true);
             player.sendMessage(formatMessage(
-                    "&cLes hoppers ne peuvent être posés que dans les claims de ta faction."));
+                    "&cLes hoppers ne peuvent être posés que dans les claims de ton royaume."));
             updateHopperActionBar(player);
             return;
         }
@@ -127,8 +127,7 @@ public class HopperLimitListener implements Listener {
             int divisor = plugin.getConfigManager().getHopperLimitDivisor();
             player.sendMessage(formatMessage(
                     "&cLimite de hoppers atteinte (&e" + current + "&c/&e" + max
-                            + "&c). Formule : &emax(0, pouvoir / " + divisor
-                            + "&c). Augmentez le pouvoir de faction (&e/f power&c)."));
+                            + "&c). Les quotas suivent le prestige du royaume (&e/r prestige&c)."));
             updateHopperActionBar(player);
             return;
         }
@@ -212,7 +211,7 @@ public class HopperLimitListener implements Listener {
     private String buildHopperActionBar(Player player) {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            return "§cHoppers: §7rejoins une faction";
+            return "§cHoppers: §7rejoins un royaume";
         }
 
         int max = plugin.getConfigManager().getMaxHoppersForPower(faction.getPower());
@@ -227,7 +226,7 @@ public class HopperLimitListener implements Listener {
 
         if (!inOwnClaim) {
             return "§eHoppers: §f" + current + "§7/§f" + max
-                    + " §8· §cclaim de ta fac requis";
+                    + " §8· §cclaim de ton royaume requis";
         }
         if (remaining <= 0) {
             return "§cHoppers: §f" + current + "§7/§f" + max + " §8· §climite";

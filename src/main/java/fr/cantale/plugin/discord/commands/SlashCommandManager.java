@@ -69,6 +69,12 @@ public class SlashCommandManager extends ListenerAdapter {
 
     public void register(Guild guild) {
         guild.updateCommands().addCommands(
+            Commands.slash("help", "Aide Saison 1 : commandes Minecraft et Discord")
+                .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.USE_APPLICATION_COMMANDS)),
+
+            Commands.slash("aide", "Alias de /help — aide Saison 1")
+                .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.USE_APPLICATION_COMMANDS)),
+
             Commands.slash("warn", "Avertir un membre")
                 .addOption(OptionType.USER, "utilisateur", "Membre à avertir", true)
                 .addOption(OptionType.STRING, "raison", "Raison de l'avertissement", true)
@@ -131,16 +137,22 @@ public class SlashCommandManager extends ListenerAdapter {
                     .addChoice("Réactions chat", "chat_reactions"))
                 .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.USE_APPLICATION_COMMANDS)),
 
-            Commands.slash("fleaderboard", "Classement des factions")
+            Commands.slash("fleaderboard", "Classement des royaumes")
                 .addOptions(new OptionData(OptionType.STRING, "categorie", "Catégorie du classement", true)
-                    .addChoice("Argent", "argent")
-                    .addChoice("Power", "power"))
+                    .addChoice("PvP", "pvp")
+                    .addChoice("Build", "build")
+                    .addChoice("Économie", "eco")
+                    .addChoice("Events", "events")
+                    .addChoice("Argent", "argent"))
                 .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.USE_APPLICATION_COMMANDS)),
 
-            Commands.slash("fclassement", "Alias de /fleaderboard")
+            Commands.slash("fclassement", "Alias de /fleaderboard — classement des royaumes")
                 .addOptions(new OptionData(OptionType.STRING, "categorie", "Catégorie du classement", true)
-                    .addChoice("Argent", "argent")
-                    .addChoice("Power", "power"))
+                    .addChoice("PvP", "pvp")
+                    .addChoice("Build", "build")
+                    .addChoice("Économie", "eco")
+                    .addChoice("Events", "events")
+                    .addChoice("Argent", "argent"))
                 .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.USE_APPLICATION_COMMANDS)),
 
             Commands.slash("giveaway", "Lancer un giveaway Discord → récompenses Minecraft")
@@ -171,9 +183,9 @@ public class SlashCommandManager extends ListenerAdapter {
                 .addOption(OptionType.NUMBER, "montant", "Montant en Cantox", true)
                 .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.USE_APPLICATION_COMMANDS)),
 
-            Commands.slash("givevie", "Donner une vie à un joueur Minecraft")
+            Commands.slash("givevie", "Retiré en Saison 1 — respawn libre")
                 .addOption(OptionType.STRING, "joueur", "Pseudo du joueur", true)
-                .addOption(OptionType.INTEGER, "nombre", "Nombre de vies (1-5)", true)
+                .addOption(OptionType.INTEGER, "nombre", "Inactif en Saison 1", true)
                 .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.USE_APPLICATION_COMMANDS)),
 
             Commands.slash("daily", "Récupérer sa récompense quotidienne Cantox (lien MC requis)")
@@ -250,6 +262,7 @@ public class SlashCommandManager extends ListenerAdapter {
         if (member == null) return;
 
         switch (event.getName()) {
+            case "help", "aide" -> handleHelp(event, member);
             case "warn" -> handleWarn(event, member);
             case "mute" -> handleMute(event, member);
             case "kick" -> handleKick(event, member);
@@ -533,6 +546,19 @@ public class SlashCommandManager extends ListenerAdapter {
         event.reply("✅ Partenariat annoncé.").setEphemeral(true).queue();
     }
 
+    private void handleHelp(SlashCommandInteractionEvent event, Member member) {
+        EmbedBuilder embed = new EmbedBuilder()
+            .setColor(new Color(0x1A1A1A))
+            .setTitle(fr.cantale.plugin.discord.DiscordHelp.title())
+            .setDescription(fr.cantale.plugin.discord.DiscordHelp.playerBody())
+            .setFooter("Cantale — Saison 1 · play.cantale.world", null)
+            .setTimestamp(Instant.now());
+        if (isStaff(member)) {
+            embed.addField("Staff", fr.cantale.plugin.discord.DiscordHelp.staffBody(), false);
+        }
+        event.replyEmbeds(embed.build()).setEphemeral(true).queue();
+    }
+
     private void handleWarn(SlashCommandInteractionEvent event, Member moderator) {
         User target = event.getOption("utilisateur").getAsUser();
         String reason = event.getOption("raison").getAsString();
@@ -674,7 +700,7 @@ public class SlashCommandManager extends ListenerAdapter {
                 .addField("📦 Chunks chargés", String.valueOf(chunks), true)
                 .addField("🐾 Entités", String.valueOf(entities), true)
                 .addField("🛡 Optimisation", plugin.getServerOptimizer().isEnabled() ? "✅ Active" : "❌ Désactivée", true)
-                .setFooter("Cantale — Trois vies. C'est tout.", null)
+                .setFooter("Cantale — Saison 1 · play.cantale.world", null)
                 .setTimestamp(Instant.now());
 
             event.getHook().sendMessageEmbeds(embed.build()).queue(message -> {
@@ -692,11 +718,10 @@ public class SlashCommandManager extends ListenerAdapter {
         org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             try (java.sql.Connection conn = plugin.getDatabaseManager().getConnection();
                  java.sql.PreparedStatement stmt = conn.prepareStatement(
-                     "SELECT lives, balance, kills, deaths FROM players WHERE LOWER(username) = LOWER(?)")) {
+                     "SELECT balance, kills, deaths FROM players WHERE LOWER(username) = LOWER(?)")) {
                 stmt.setString(1, name);
                 java.sql.ResultSet rs = stmt.executeQuery();
                 if (rs.next()) {
-                    int lives = rs.getInt("lives");
                     double balance = rs.getDouble("balance");
                     int kills = rs.getInt("kills");
                     int deaths = rs.getInt("deaths");
@@ -705,7 +730,6 @@ public class SlashCommandManager extends ListenerAdapter {
                     EmbedBuilder embed = new EmbedBuilder()
                         .setColor(Color.BLUE)
                         .setTitle("🎮 Profil — " + name)
-                        .addField("❤️ Vies", String.valueOf(lives), true)
                         .addField("💰 Cantox", String.format("%.0f", balance), true)
                         .addField("⚔️ Kills", String.valueOf(kills), true)
                         .addField("💀 Deaths", String.valueOf(deaths), true)
@@ -836,45 +860,47 @@ public class SlashCommandManager extends ListenerAdapter {
         event.deferReply().queue();
 
         org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            String column = switch (category) {
-                case "power" -> "power";
-                default -> "balance";
-            };
-            String title = switch (category) {
-                case "power" -> "⚡ Classement Factions — Power";
-                default -> "💰 Classement Factions — Argent";
-            };
-            java.awt.Color color = switch (category) {
-                case "power" -> Color.ORANGE;
-                default -> Color.GREEN;
-            };
-
-            String sql = "SELECT name, tag, " + column + " FROM factions"
-                    + PublicRankingExclusions.whereExcludeFaction("name", "tag")
-                    + " ORDER BY " + column + " DESC LIMIT 10";
             java.util.List<String> lines = new java.util.ArrayList<>();
             String[] medals = {"🥇", "🥈", "🥉", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"};
-
-            try (java.sql.Connection conn = plugin.getDatabaseManager().getConnection();
-                 java.sql.PreparedStatement stmt = conn.prepareStatement(sql);
-                 java.sql.ResultSet rs = stmt.executeQuery()) {
-                int rank = 0;
-                while (rs.next()) {
-                    String name = rs.getString("name");
-                    String tag = rs.getString("tag");
-                    double value = rs.getDouble(column);
-                    lines.add(medals[rank] + " **" + name + "** [" + tag + "] — " + String.format("%.0f", value));
-                    rank++;
+            String title;
+            java.awt.Color color;
+            if ("argent".equals(category) || "eco".equals(category) || "economie".equals(category)
+                    || "pvp".equals(category) || "build".equals(category) || "events".equals(category)) {
+                var board = switch (category) {
+                    case "pvp" -> fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.PVP;
+                    case "build" -> fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.BUILD;
+                    case "events" -> fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.EVENTS;
+                    default -> fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.ECO;
+                };
+                title = switch (board) {
+                    case PVP -> "⚔️ Classement Royaumes — PvP";
+                    case BUILD -> "🏰 Classement Royaumes — Build";
+                    case EVENTS -> "🎯 Classement Royaumes — Events";
+                    case ECO -> "💰 Classement Royaumes — Économie";
+                };
+                color = switch (board) {
+                    case PVP -> Color.RED;
+                    case BUILD -> Color.ORANGE;
+                    case EVENTS -> Color.CYAN;
+                    case ECO -> Color.GREEN;
+                };
+                if (plugin.getKingdomRankingManager() != null) {
+                    int rank = 0;
+                    for (var entry : plugin.getKingdomRankingManager().top(board, 10)) {
+                        lines.add(medals[rank] + " **" + entry.name() + "** — " + String.format("%.0f", entry.score()));
+                        rank++;
+                    }
                 }
-            } catch (Exception e) {
-                plugin.getLogger().warning("[Discord] /fleaderboard error: " + e.getMessage());
+            } else {
+                title = "💰 Classement Royaumes — Argent";
+                color = Color.GREEN;
             }
 
             org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
                 EmbedBuilder embed = new EmbedBuilder()
                     .setColor(color)
                     .setTitle(title)
-                    .setDescription(lines.isEmpty() ? "Aucune faction disponible." : String.join("\n", lines))
+                    .setDescription(lines.isEmpty() ? "Aucun royaume disponible." : String.join("\n", lines))
                     .setFooter("Top 10 — Cantale", null)
                     .setTimestamp(Instant.now());
                 event.getHook().editOriginalEmbeds(embed.build()).queue();
@@ -1007,10 +1033,10 @@ public class SlashCommandManager extends ListenerAdapter {
 
                 final String finalUuid = uuid;
                 final String finalStoredName = storedName;
-                if (finalStoredName != null && !finalStoredName.equalsIgnoreCase(pseudo)) {
+                if (finalStoredName != null && !namesMatch(finalStoredName, pseudo)) {
                     org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.reply(
                         "❌ Le pseudo **" + pseudo + "** ne correspond pas au compte lié au code.\n" +
-                        "Pseudo attendu : **" + finalStoredName + "**").setEphemeral(true).queue());
+                        "Pseudo attendu : **" + finalStoredName + "** (Java ou Bedrock Floodgate).").setEphemeral(true).queue());
                     return;
                 }
 
@@ -1153,6 +1179,10 @@ public class SlashCommandManager extends ListenerAdapter {
     }
 
     private void handleGiveVie(SlashCommandInteractionEvent event, Member member) {
+        if (!plugin.getConfigManager().isLivesGameplayEnabled()) {
+            event.reply("Les vies sont retirées en Saison 1. Le respawn est libre.").setEphemeral(true).queue();
+            return;
+        }
         if (!hasJoueurRole(member)) {
             event.reply("❌ Tu dois lier ton compte Minecraft avec `/link` pour utiliser cette commande.").setEphemeral(true).queue();
             return;
@@ -1520,5 +1550,17 @@ public class SlashCommandManager extends ListenerAdapter {
             target.sendMessage("§8[§9Discord§8] §e" + senderName + " §7→ §fVous : §r" + message);
             event.reply("✅ Réponse envoyée à **" + target.getName() + "** !").setEphemeral(true).queue();
         });
+    }
+
+    private static boolean namesMatch(String stored, String typed) {
+        if (stored == null || typed == null) {
+            return false;
+        }
+        if (stored.equalsIgnoreCase(typed)) {
+            return true;
+        }
+        String a = fr.cantale.plugin.network.BedrockIdentity.stripPrefix(stored);
+        String b = fr.cantale.plugin.network.BedrockIdentity.stripPrefix(typed);
+        return a.equalsIgnoreCase(b);
     }
 }

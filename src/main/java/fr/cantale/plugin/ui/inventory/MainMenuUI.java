@@ -15,16 +15,16 @@ public class MainMenuUI extends BaseUI {
     protected void init() {
         fillEmpty();
 
-        setItem(4, Material.NETHER_STAR, "§6§lCANTALE", "§7Version 1.0.0", "§7Paper 1.20.4");
+        setItem(4, Material.NETHER_STAR, "§6§lCANTALE", "§7Saison 1", "§7Paper 26.3");
 
         // Ligne 2
         setItem(10, Material.EMERALD, "§eBoutique Admin", "§7Acheter / Vendre au shop", "§7Plancher de prix garanti");
-        setItem(11, Material.SHIELD, "§eFactions", "§7Gérer votre faction", "§7Claims, membres, banque");
+        setItem(11, Material.SHIELD, "§eRoyaumes", "§7Gérer votre royaume", "§7Claims, membres, banque");
         setItem(12, Material.GOLD_NUGGET, "§eÉconomie", "§7Balance, paiements", "§7Cantox: §6" + (int) plugin.getEconomyManager().getBalance(player));
         setItem(13, Material.EMERALD, "§eAuction House", "§7Acheter / Vendre");
         setItem(14, Material.RED_BED, "§eHomes", "§7Téléportation personnelle");
         setItem(15, Material.ENDER_PEARL, "§eWarps", "§7Téléportation publique");
-        setItem(16, Material.TOTEM_OF_UNDYING, "§eVies", "§7Système Hardcore");
+        setItem(16, Material.COMPASS, "§eMondes", "§7Hub, Build, Ressources, Warzone", "§7/mondes");
 
         // Ligne 3
         setItem(20, Material.PLAYER_HEAD, "§eProfil", "§7Votre profil complet");
@@ -44,7 +44,7 @@ public class MainMenuUI extends BaseUI {
 
         // Ligne 5 — sous Profil / Vote
         setItem(38, Material.WRITABLE_BOOK, "§eQuêtes",
-                "§7Journalières, hebdo, saison", "§7Courses de faction");
+                "§7Journalières, hebdo, saison", "§7Courses de royaume");
         setItem(40, Material.ITEM_FRAME, "§eCollections",
                 "§7Paliers long terme", "§7Minage, farming, combat");
 
@@ -61,7 +61,7 @@ public class MainMenuUI extends BaseUI {
             case 13 -> { close(); player.performCommand("ah"); }
             case 14 -> { close(); player.performCommand("home"); }
             case 15 -> { close(); player.performCommand("warp"); }
-            case 16 -> nav.openUI(player, new LifeUI(plugin, player));
+            case 16 -> nav.openUI(player, new MondesUI(plugin, player));
             case 20 -> nav.openUI(player, new ProfileUI(plugin, player));
             case 21 -> { close(); player.performCommand("leaderboard kills"); }
             case 22 -> { close(); player.performCommand("vote"); }

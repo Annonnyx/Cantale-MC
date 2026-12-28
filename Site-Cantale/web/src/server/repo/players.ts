@@ -1,3 +1,4 @@
+import { stripBedrockPrefix } from "@/lib/bedrock";
 import { cachedQuery, reactCache } from "../cache";
 import { query } from "../db";
 import { publicRankingExcludeSql } from "../public-ranking-exclusions";
@@ -94,17 +95,35 @@ function clampLimit(limit: number, fallback = 10, max = 100): number {
 const PLAYER_CACHE_TTL = 20;
 const DEAD_PLAYERS_MAX = 400;
 
-/** La collation MySQL par défaut rend la comparaison insensible à la casse. */
+async function findPlayerByUsername(username: string): Promise<Player | null> {
+  const rows = await query<PlayerRow>(
+    `SELECT ${PLAYER_SELECT} FROM players WHERE username = :username LIMIT 1`,
+    { username },
+  );
+  const row = rows[0];
+  return row ? toPlayer(row) : null;
+}
+
+/**
+ * Pseudo Java, ou Bedrock Floodgate (préfixe `.` souvent présent en jeu).
+ * La collation MySQL par défaut rend la comparaison insensible à la casse.
+ */
 export const getPlayerByName = reactCache(async (username: string): Promise<Player | null> => {
   const key = username.trim();
   if (!key) return null;
   return cachedQuery(["player-by-name", key.toLowerCase()], PLAYER_CACHE_TTL, async () => {
-    const rows = await query<PlayerRow>(
-      `SELECT ${PLAYER_SELECT} FROM players WHERE username = :username LIMIT 1`,
-      { username: key },
-    );
-    const row = rows[0];
-    return row ? toPlayer(row) : null;
+    const exact = await findPlayerByUsername(key);
+    if (exact) return exact;
+    const stripped = stripBedrockPrefix(key);
+    if (stripped && stripped !== key) {
+      const withoutPrefix = await findPlayerByUsername(stripped);
+      if (withoutPrefix) return withoutPrefix;
+    }
+    if (!key.startsWith(".")) {
+      const withPrefix = await findPlayerByUsername(`.${key}`);
+      if (withPrefix) return withPrefix;
+    }
+    return null;
   });
 });
 

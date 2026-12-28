@@ -69,6 +69,9 @@ public final class SkillService {
      * @return {@code null} si le métier est posé, sinon le refus
      */
     public SkillChangeRules.Deny change(UUID playerId, Skill skill, boolean inCombat) {
+        if (skill == Skill.ARTISAN) {
+            return SkillChangeRules.Deny.RETIRED;
+        }
         Skill current = skillOf(playerId);
         boolean same = current == skill;
         long now = System.currentTimeMillis() / 1000L;

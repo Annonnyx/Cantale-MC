@@ -36,44 +36,41 @@ public class FactionWarpsUI extends BaseUI {
 
         setItem(4, Material.ENDER_PEARL, "§6§lWarps publics (FW)",
             "§7" + warps.size() + "/" + faction.getMaxWarps() + " warps",
-            "§7Formule : §e1 §7si pouvoir < 60,",
-            "§7sinon §e1 + (pouvoir − 60) / 30",
-            "§7Tout le serveur : §e/fw <nom>",
-            "§7▶ Clic gauche §7: Téléporter",
-            canManage ? "§7▶ Clic droit §7: Supprimer" : "§8Suppression : officiers+");
+            "§7Quota selon le prestige du royaume",
+            "§7Tout le serveur : §e/rw <nom>",
+            "§7▶ Clic §7: actions (TP, supprimer)");
 
         int slot = 9;
         for (FactionWarp warp : warps) {
             if (slot >= 45) break;
             setItem(slot, Material.COMPASS, "§e" + warp.getName(),
-                "§7Faction : §e" + warp.getFactionName(),
-                "§7▶ Clic gauche §7: /fw " + warp.getName(),
-                canManage ? "§7▶ Clic droit §7: Supprimer" : "§8Lecture seule");
+                "§7Royaume : §e" + warp.getFactionName(),
+                "§7▶ Clic §7: actions (/rw " + warp.getName() + ")");
             slot++;
         }
 
         if (warps.isEmpty()) {
             setItem(22, Material.PAPER, "§7Aucun warp public",
-                "§7Officiers : §e/fw create <nom>",
-                "§7dans un claim de la faction.");
+                "§7Officiers : §e/rw create <nom>",
+                "§7dans un claim du royaume.");
         }
 
         if (canManage) {
-            setItem(48, Material.LIME_WOOL, "§a§l+ Créer un FW",
-                "§7/fw create <nom>",
+            setItem(48, Material.LIME_WOOL, "§a§l+ Créer un warp",
+                "§7/rw create <nom>",
                 "§7Dans un claim, officiers+",
                 "§7Cliquez puis tapez le nom");
             setItem(50, Material.RED_WOOL, "§c§lSupprimer",
-                "§7Clic droit sur un warp",
-                "§7ou §e/fw delete <nom>");
+                "§7Clic sur un warp puis Supprimer",
+                "§7ou §e/rw delete <nom>");
         } else {
-            setItem(48, Material.GRAY_WOOL, "§cCréer un FW",
+            setItem(48, Material.GRAY_WOOL, "§cCréer un warp",
                 "§7Officiers et chef uniquement",
-                "§7/fw create <nom>");
+                "§7/rw create <nom>");
         }
         setItem(47, Material.BOOK, "§eListe du serveur",
-            "§7/fw",
-            "§7Tous les warps de faction publics");
+            "§7/rw",
+            "§7Tous les warps de royaume publics");
         addNavigationBar(true, true);
     }
 
@@ -89,43 +86,29 @@ public class FactionWarpsUI extends BaseUI {
         if (slot == 53) { init(); return; }
         if (slot == 47) {
             close();
-            player.performCommand("fw");
+            player.performCommand("rw");
             return;
         }
         if (slot == 48) {
             close();
             if (!canManage) {
-                player.sendMessage(FactionWarpManager.PREFIX + "§cSeuls les officiers et le chef peuvent créer un FW.");
+                player.sendMessage(FactionWarpManager.PREFIX + "§cSeuls les officiers et le chef peuvent créer un warp.");
                 return;
             }
-            player.sendMessage(FactionWarpManager.PREFIX + "§7Placez-vous dans un claim puis tapez §e/fw create <nom>§7.");
-            player.sendMessage(Component.text("§e[Cliquer pour préremplir /fw create ]")
-                    .clickEvent(ClickEvent.suggestCommand("/fw create ")));
+            player.sendMessage(FactionWarpManager.PREFIX + "§7Placez-vous dans un claim puis tapez §e/rw create <nom>§7.");
+            player.sendMessage(Component.text("§e[Cliquer pour préremplir /rw create ]")
+                    .clickEvent(ClickEvent.suggestCommand("/rw create ")));
             return;
         }
         if (slot == 50) {
-            player.sendMessage(FactionWarpManager.PREFIX + "§7Clic droit sur un warp de la liste pour le supprimer, ou tapez §e/fw delete <nom>§7.");
+            player.sendMessage(FactionWarpManager.PREFIX + "§7Clic sur un warp puis Supprimer, ou tapez §e/rw delete <nom>§7.");
             return;
         }
 
         int index = slot - 9;
         if (index < 0 || index >= warps.size()) return;
         FactionWarp warp = warps.get(index);
-        boolean deleteClick = event != null && (event.isRightClick() || event.isShiftClick());
-        if (deleteClick) {
-            if (!canManage) {
-                player.sendMessage(FactionWarpManager.PREFIX + "§cSeuls les officiers et le chef peuvent supprimer un FW.");
-                return;
-            }
-            plugin.getUIManager().getNavigationManager().openUI(player,
-                    new ConfirmDialogUI(plugin, player, "§7Supprimer le FW",
-                            "Supprimer le warp public " + warp.getName() + " ?",
-                            confirmed -> {
-                                if (confirmed) plugin.getFactionWarpManager().delete(player, warp.getName());
-                            }));
-            return;
-        }
-        close();
-        player.performCommand("fw " + warp.getName());
+        plugin.getUIManager().getNavigationManager().openUI(player,
+                new WarpActionUI(plugin, player, faction, warp, canManage));
     }
 }

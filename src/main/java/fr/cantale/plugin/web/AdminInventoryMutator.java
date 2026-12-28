@@ -178,6 +178,9 @@ final class AdminInventoryMutator {
 
     private String clearEnder(UUID id, Player online, PrivateChestService pcs) {
         if (online != null) {
+            if (pcs != null && pcs.getEcSlots(id) >= 54) {
+                pcs.adminClearChest(id, ChestType.EC);
+            }
             online.getEnderChest().clear();
             return null;
         }
@@ -243,6 +246,14 @@ final class AdminInventoryMutator {
 
     private String mutateEnder(UUID id, Player online, PrivateChestService pcs, int slot, Integer inner) {
         if (online != null) {
+            if (pcs != null && pcs.getEcSlots(id) >= 54) {
+                pcs.syncEnderChestMode(online);
+                ItemStack[] arr = pcs.peekStorage(id, ChestType.EC);
+                String err = mutateArray(arr, slot, inner);
+                if (err != null) return err;
+                pcs.adminReplaceStorage(id, ChestType.EC, arr);
+                return null;
+            }
             ItemStack[] arr = online.getEnderChest().getContents();
             String err = mutateArray(arr, slot, inner);
             if (err != null) return err;
@@ -304,6 +315,13 @@ final class AdminInventoryMutator {
 
     private String clearShulkerInEnder(UUID id, Player online, PrivateChestService pcs, int slot) {
         if (online != null) {
+            if (pcs != null && pcs.getEcSlots(id) >= 54) {
+                ItemStack[] arr = pcs.peekStorage(id, ChestType.EC);
+                String err = emptyShulkerAt(arr, slot);
+                if (err != null) return err;
+                pcs.adminReplaceStorage(id, ChestType.EC, arr);
+                return null;
+            }
             ItemStack[] arr = online.getEnderChest().getContents();
             String err = emptyShulkerAt(arr, slot);
             if (err != null) return err;

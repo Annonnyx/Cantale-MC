@@ -78,6 +78,10 @@ public class CustomItemCommand implements CommandExecutor, TabCompleter {
 
         try {
             CustomItemType type = CustomItemType.valueOf(typeArg.toUpperCase(Locale.ROOT));
+            if (type == CustomItemType.VIE || type == CustomItemType.RUNE_FORTIFICATION) {
+                sender.sendMessage("§8[§6Cantale§8] §cCet item est retiré du gameplay Saison 1.");
+                return true;
+            }
             ItemStack item = type.isCantalame()
                 ? cantalameManager.createCantalame()
                 : customItemManager.createCustomItem(type);
@@ -108,6 +112,9 @@ public class CustomItemCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage("§7Usage console : customitem <type> <joueur>");
         sender.sendMessage("§7Types :");
         for (CustomItemType type : CustomItemType.values()) {
+            if (type == CustomItemType.VIE || type == CustomItemType.RUNE_FORTIFICATION) {
+                continue;
+            }
             sender.sendMessage("§7  - §e" + type.name().toLowerCase(Locale.ROOT));
         }
     }
@@ -117,6 +124,7 @@ public class CustomItemCommand implements CommandExecutor, TabCompleter {
         if (args.length == 1) {
             String prefix = args[0].toLowerCase(Locale.ROOT);
             return Arrays.stream(CustomItemType.values())
+                .filter(t -> t != CustomItemType.VIE && t != CustomItemType.RUNE_FORTIFICATION)
                 .map(t -> t.name().toLowerCase(Locale.ROOT))
                 .filter(n -> n.startsWith(prefix))
                 .collect(Collectors.toList());

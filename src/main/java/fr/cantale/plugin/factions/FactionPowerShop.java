@@ -18,7 +18,10 @@ import java.util.UUID;
  * (chaque unité achetée compte ×10 dans l'exposant).
  * Chaque unité achetée octroie {@link #DEFAULT_POWER_PER_UNIT} pouvoir (config {@code power-per-unit}),
  * tandis que {@code power_purchased} n'incrémente que du nombre d'unités (échelle de prix).
+ *
+ * @deprecated Saison 1 : le pouvoir quitte le gameplay. Code conservé.
  */
+@Deprecated
 public final class FactionPowerShop {
 
     /** Facteur d'escalade : 1 unité achetée ≡ 10 dans l'indice de prix. */

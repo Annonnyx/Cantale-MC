@@ -48,14 +48,14 @@ public class FwCommand implements CommandExecutor, TabCompleter {
         switch (sub) {
             case "create", "set" -> {
                 if (args.length < 2) {
-                    player.sendMessage(FactionWarpManager.PREFIX + "§cUsage : /fw create <nom>");
+                    player.sendMessage(FactionWarpManager.PREFIX + "§cUsage : /rw create <nom>");
                     return true;
                 }
                 manager().create(player, args[1]);
             }
             case "delete", "del", "remove" -> {
                 if (args.length < 2) {
-                    player.sendMessage(FactionWarpManager.PREFIX + "§cUsage : /fw delete <nom>");
+                    player.sendMessage(FactionWarpManager.PREFIX + "§cUsage : /rw delete <nom>");
                     return true;
                 }
                 manager().delete(player, args[1]);
@@ -64,7 +64,7 @@ public class FwCommand implements CommandExecutor, TabCompleter {
             case "help" -> sendUsage(player);
             case "tp" -> {
                 if (args.length < 2) {
-                    player.sendMessage(FactionWarpManager.PREFIX + "§cUsage : /fw tp <nom>");
+                    player.sendMessage(FactionWarpManager.PREFIX + "§cUsage : /rw tp <nom>");
                     return true;
                 }
                 manager().teleport(player, args[1]);
@@ -75,13 +75,13 @@ public class FwCommand implements CommandExecutor, TabCompleter {
     }
 
     private void sendUsage(Player player) {
-        player.sendMessage(FactionWarpManager.PREFIX + "§6=== Warp de faction public ===");
-        player.sendMessage("§e/fw §7— liste tous les FW du serveur");
-        player.sendMessage("§e/fw <nom> §7— s'y téléporter (tout le monde, warmup comme /warp)");
-        player.sendMessage("§e/fw create <nom> §7— créer (officiers+, dans un claim)");
-        player.sendMessage("§e/fw delete <nom> §7— supprimer (officiers+)");
-        player.sendMessage("§7Quota : 1 warp jusqu'à 60 de pouvoir, puis +1 tous les 30.");
-        player.sendMessage("§7Ce n'est pas le spawn de fac (§e/f setspawn§7 / §e/f spawn§7).");
+        player.sendMessage(FactionWarpManager.PREFIX + "§6=== Warp de royaume public ===");
+        player.sendMessage("§e/rw §7— liste tous les warps de royaume du serveur");
+        player.sendMessage("§e/rw <nom> §7— s'y téléporter (tout le monde, warmup comme /warp)");
+        player.sendMessage("§e/rw create <nom> §7— créer (officiers+, dans un claim)");
+        player.sendMessage("§e/rw delete <nom> §7— supprimer (officiers+)");
+        player.sendMessage("§7Quota : prestige du royaume (R0 = 1 warp). Voir §e/r prestige§7.");
+        player.sendMessage("§7Ce n'est pas le spawn de royaume (§e/r setspawn§7 / §e/r spawn§7).");
     }
 
     @Override

@@ -29,12 +29,12 @@ public class LeaderboardCategoryUI extends BaseUI {
             case "KILLS" -> "§c§lTop Kills";
             case "DEATHS" -> "§4§lTop Morts";
             case "RICHEST" -> "§6§lTop Richesse";
-            case "FACTIONS" -> "§b§lTop Factions";
+            case "FACTIONS" -> "§b§lTop Royaumes";
             case "CHAT_REACTIONS" -> "§d§lTop Réactions Chat";
             default -> "§e§lClassement";
         };
 
-        setItem(4, Material.BOOK, label, "§7Affichage des meilleurs joueurs/factions.");
+        setItem(4, Material.BOOK, label, "§7Affichage des meilleurs joueurs/royaumes.");
 
         int slot = 10;
         int maxSlots = 35;
@@ -48,7 +48,7 @@ public class LeaderboardCategoryUI extends BaseUI {
                 String medal = getMedal(entry.getRank());
                 setItem(slot, Material.SHIELD, medal + " §e#" + entry.getRank() + " §f" + entry.getName(),
                         "§7Solde: §6" + entry.getBalance() + " Cantox",
-                        "§7Power: §b" + entry.getPower());
+                        "§7Prestige: §b" + entry.getPrestige());
                 slot++;
             }
         } else {

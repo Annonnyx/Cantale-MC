@@ -36,23 +36,28 @@ public class ProfileUI extends BaseUI {
             meta.setDisplayName("§6§l" + (target.getName() != null ? target.getName() : "Inconnu"));
             PlayerRank rank = plugin.getRankManager().getRank(target.getUniqueId());
             Faction faction = plugin.getFactionManager().getPlayerFaction(target.getUniqueId());
-            int lives = plugin.getLifeManager().getLives(target.getUniqueId());
             double balance = plugin.getPlayerDAO().getBalance(target.getUniqueId());
-            meta.setLore(java.util.Arrays.asList(
-                "§7Grade: " + formatRank(rank),
-                "§7Faction: §e" + (faction != null ? faction.getName() : "Aucune"),
-                "§7Vies: §c" + lives,
-                "§7Cantox: §6" + (int) balance
-            ));
+            java.util.List<String> lore = new java.util.ArrayList<>();
+            lore.add("§7Grade: " + formatRank(rank));
+            lore.add("§7Royaume: §e" + (faction != null ? faction.getName() : "Aucun"));
+            if (plugin.getConfigManager().isLivesGameplayEnabled()) {
+                lore.add("§7Vies: §c" + plugin.getLifeManager().getLives(target.getUniqueId()));
+            }
+            lore.add("§7Cantox: §6" + (int) balance);
+            meta.setLore(lore);
             head.setItemMeta(meta);
         }
         setItem(4, head);
 
         if (isSelf) {
             setItem(11, Material.BOOK, "§eStatistiques", "§7Kills, morts, playtime");
-            setItem(13, Material.TOTEM_OF_UNDYING, "§eVies", "§7Gérer vos vies");
+            if (plugin.getConfigManager().isLivesGameplayEnabled()) {
+                setItem(13, Material.TOTEM_OF_UNDYING, "§eVies", "§7Gérer vos vies");
+            } else {
+                setItem(13, Material.COMPASS, "§eMondes", "§7/mondes");
+            }
             setItem(15, Material.GOLD_NUGGET, "§eÉconomie", "§7Balance & transactions");
-            setItem(17, Material.SHIELD, "§eFaction", "§7Votre faction");
+            setItem(17, Material.SHIELD, "§eRoyaume", "§7Votre royaume");
 
             setItem(29, Material.RED_BED, "§eHomes", "§7Vos homes");
             setItem(31, Material.ENDER_PEARL, "§eWarps", "§7Warps publics");
@@ -63,20 +68,22 @@ public class ProfileUI extends BaseUI {
             setItem(27, Material.BEACON,
                     bossBarOn ? "§aBossBar infos" : "§cBossBar infos",
                     "§7Barre d'infos en haut de l'écran",
-                    "§7(solde, vies, faction, events…)",
+                    "§7(solde, royaume, events…)",
                     "",
                     bossBarOn ? "§aÉtat : Activée" : "§cÉtat : Désactivée",
                     "§eClic pour " + (bossBarOn ? "désactiver" : "activer"));
         } else {
             PlayerRank rank = plugin.getRankManager().getRank(target.getUniqueId());
             Faction faction = plugin.getFactionManager().getPlayerFaction(target.getUniqueId());
-            int lives = plugin.getLifeManager().getLives(target.getUniqueId());
             double balance = plugin.getPlayerDAO().getBalance(target.getUniqueId());
 
             setItem(11, Material.BOOK, "§eGrade", "§7" + formatRank(rank));
-            setItem(13, Material.TOTEM_OF_UNDYING, "§eVies", "§7Vies restantes : §c" + lives);
+            if (plugin.getConfigManager().isLivesGameplayEnabled()) {
+                setItem(13, Material.TOTEM_OF_UNDYING, "§eVies",
+                        "§7Vies restantes : §c" + plugin.getLifeManager().getLives(target.getUniqueId()));
+            }
             setItem(15, Material.GOLD_NUGGET, "§eÉconomie", "§7Solde : §6" + (int) balance + " Cantox");
-            setItem(17, Material.SHIELD, "§eFaction", "§7" + (faction != null ? faction.getName() : "Aucune"));
+            setItem(17, Material.SHIELD, "§eRoyaume", "§7" + (faction != null ? faction.getName() : "Aucun"));
         }
 
         addNavigationBar(true, false);
@@ -90,7 +97,13 @@ public class ProfileUI extends BaseUI {
         NavigationManager nav = plugin.getUIManager().getNavigationManager();
         switch (slot) {
             case 11 -> nav.openUI(player, new StatisticsUI(plugin, player));
-            case 13 -> nav.openUI(player, new LifeUI(plugin, player));
+            case 13 -> {
+                if (plugin.getConfigManager().isLivesGameplayEnabled()) {
+                    nav.openUI(player, new LifeUI(plugin, player));
+                } else {
+                    nav.openUI(player, new MondesUI(plugin, player));
+                }
+            }
             case 15 -> nav.openUI(player, new EconomyUI(plugin, player));
             case 17 -> nav.openUI(player, new FactionMainUI(plugin, player));
             case 27 -> {

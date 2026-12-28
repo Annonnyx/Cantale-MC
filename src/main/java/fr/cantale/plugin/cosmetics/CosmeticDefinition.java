@@ -13,6 +13,13 @@ public record CosmeticDefinition(String id, CosmeticKind kind, int tier) {
             new CosmeticDefinition("cape_banner", CosmeticKind.CAPE, 6)
     );
 
+    /** Piste Couronnes : aucun avantage de jeu. */
+    public static final List<CosmeticDefinition> SEASON_ONE_PREMIUM = List.of(
+            new CosmeticDefinition("title_couronne", CosmeticKind.TITLE, 0),
+            new CosmeticDefinition("aura_gilded", CosmeticKind.AURA, 0),
+            new CosmeticDefinition("cape_royal", CosmeticKind.CAPE, 0)
+    );
+
     public static CosmeticDefinition byId(String id) {
         if (id == null) {
             return null;
@@ -22,7 +29,25 @@ public record CosmeticDefinition(String id, CosmeticKind kind, int tier) {
                 return definition;
             }
         }
+        for (CosmeticDefinition definition : SEASON_ONE_PREMIUM) {
+            if (definition.id().equalsIgnoreCase(id)) {
+                return definition;
+            }
+        }
         return null;
+    }
+
+    public static boolean premium(String id) {
+        CosmeticDefinition definition = byId(id);
+        if (definition == null) {
+            return false;
+        }
+        for (CosmeticDefinition premium : SEASON_ONE_PREMIUM) {
+            if (premium.id().equals(definition.id())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static boolean known(String id) {

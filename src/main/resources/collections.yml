@@ -3,7 +3,8 @@
 # Copier dans plugins/CantalePlugin/
 # ============================================================
 # Récompenses par palier : cantox / key (RARE, EPIC, MYTHIC, LEGENDARY) /
-# lives / spawner (true = RARE, ou rareté exacte : RARE, EPIC, MYTHIC).
+# spawner (true = RARE, ou rareté exacte : RARE, EPIC, MYTHIC).
+# S1 : plus de vies. Les anciennes clés lives: restent lisibles mais ignorées.
 # Spawners : RARE dès le milieu de tableau, EPIC/MYTHIC en haut.
 # NOTE : les claims sont stockés par INDEX de palier — modifier les seuils
 # ne permet pas de re-claim un index déjà pris (pas de double récompense).
@@ -23,7 +24,7 @@ default-rewards:
   - { cantox: 30000, spawner: RARE }
   - { cantox: 50000, key: LEGENDARY }
   - { cantox: 80000, spawner: EPIC }
-  - { cantox: 120000, lives: 1 }
+  - { cantox: 120000, key: MYTHIC }
   - { cantox: 200000, key: LEGENDARY, spawner: MYTHIC }
 
 categories:
@@ -79,7 +80,7 @@ categories:
       - { cantox: 10000 }
       - { cantox: 20000, spawner: RARE }
       - { cantox: 35000, key: MYTHIC }
-      - { cantox: 60000, lives: 1 }
+      - { cantox: 60000, key: MYTHIC }
       - { cantox: 100000, key: LEGENDARY, spawner: EPIC }
   quests:
     label: Quêtes complétées
@@ -96,7 +97,7 @@ categories:
       - { cantox: 8000 }
       - { cantox: 15000, key: MYTHIC }
       - { cantox: 30000, spawner: RARE }
-      - { cantox: 50000, lives: 1 }
+      - { cantox: 50000, key: MYTHIC }
       - { cantox: 90000, key: LEGENDARY, spawner: EPIC }
   money:
     label: Argent (pic /bal)
@@ -112,7 +113,7 @@ categories:
       - { cantox: 40000 }
       - { cantox: 75000, key: MYTHIC }
       - { cantox: 125000, spawner: RARE }
-      - { cantox: 200000, lives: 1 }
+      - { cantox: 200000, key: MYTHIC }
       - { cantox: 350000, key: LEGENDARY, spawner: EPIC }
   playtime:
     label: Temps de jeu (heures)
@@ -129,5 +130,5 @@ categories:
       - { cantox: 20000 }
       - { cantox: 40000, key: MYTHIC }
       - { cantox: 70000, spawner: RARE }
-      - { cantox: 100000, lives: 1 }
+      - { cantox: 100000, key: MYTHIC }
       - { cantox: 150000, key: LEGENDARY, spawner: EPIC }

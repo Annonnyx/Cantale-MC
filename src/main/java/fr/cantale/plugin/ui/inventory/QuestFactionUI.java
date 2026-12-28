@@ -19,7 +19,7 @@ public class QuestFactionUI extends BaseUI {
     private List<GeneratedQuest> quests = List.of();
 
     public QuestFactionUI(CantalePlugin plugin, Player player, QuestPeriod period) {
-        super(plugin, player, "§8[§6Cantale§8] §7Quêtes fac (" + period.shortLabel() + ")", 6);
+        super(plugin, player, "§8[§6Cantale§8] §7Quêtes de royaume (" + period.shortLabel() + ")", 6);
         this.period = period;
     }
 
@@ -55,10 +55,9 @@ public class QuestFactionUI extends BaseUI {
             setItem(slot, icon, "§b" + q.title(),
                     "§7" + q.period().french(),
                     "§7Objectif : §f" + q.amount(),
-                    "§7Ta fac : §f" + ours + " §8(" + pct + "%)",
+                    "§7Ton royaume : §f" + ours + " §8(" + pct + "%)",
                     winnerLine,
-                    "§7Leader : " + lead,
-                    "§7Pouvoir : §b+" + engine.config().powerFor(q.period()));
+                    "§7Leader : " + lead);
             slot++;
         }
         addNavigationBar(true, true);

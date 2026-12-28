@@ -63,7 +63,7 @@ public class FactionBankHistoryUI extends BaseUI {
         if (page > maxPage) page = maxPage;
 
         setItem(4, Material.BOOK, "§e§lHistorique banque",
-                "§7Faction : §6" + faction.getName(),
+                "§7Royaume : §6" + faction.getName(),
                 "§7Solde actuel : §6" + FactionPowerShop.formatMoney(faction.getBalance()) + " §7Cantox",
                 "§7Entrées : §e" + total,
                 total > 0 ? "§7Page §e" + (page + 1) + "§7/§e" + (maxPage + 1) : "§8Aucune transaction");
@@ -73,8 +73,8 @@ public class FactionBankHistoryUI extends BaseUI {
 
         if (entries.isEmpty()) {
             setItem(22, Material.BARRIER, "§cAucune transaction",
-                    "§7Les dépôts, retraits et",
-                    "§7achats de pouvoir apparaîtront ici.");
+                    "§7Les dépôts et retraits",
+                    "§7apparaîtront ici.");
         } else {
             for (int i = 0; i < entries.size(); i++) {
                 setItem(GRID_START + i, buildEntryItem(entries.get(i)));

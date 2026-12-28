@@ -177,12 +177,15 @@ public final class FaqNormalizer {
         ABBREVIATIONS.put("dc", "discord");
         ABBREVIATIONS.put("mc", "minecraft");
 
-        // factions
-        ABBREVIATIONS.put("fac", "faction");
-        ABBREVIATIONS.put("facs", "factions");
-        ABBREVIATIONS.put("fation", "faction");
-        ABBREVIATIONS.put("facton", "faction");
-        ABBREVIATIONS.put("facion", "faction");
+        // Vocabulaire joueur S1 : royaume. Les anciens mots restent des alias de matching.
+        ABBREVIATIONS.put("fac", "royaume");
+        ABBREVIATIONS.put("facs", "royaumes");
+        ABBREVIATIONS.put("faction", "royaume");
+        ABBREVIATIONS.put("factions", "royaumes");
+        ABBREVIATIONS.put("fation", "royaume");
+        ABBREVIATIONS.put("facton", "royaume");
+        ABBREVIATIONS.put("facion", "royaume");
+        ABBREVIATIONS.put("pasdic", "claim renforce");
 
         // problèmes / mises à jour
         ABBREVIATIONS.put("bug", "probleme");

@@ -1,0 +1,288 @@
+import type { Metadata } from "next";
+
+/** Hôte public canonique. L’apex `cantale.world` doit rediriger en 301 vers `www`. */
+export const SITE_URL = "https://www.cantale.world";
+export const SITE_NAME = "CANTALE";
+export const SITE_TAGLINE = "L'effort crée les forts";
+export const SERVER_IP = "play.cantale.world";
+/** Port Java public (enregistrement SRV `_minecraft._tcp.play.cantale.world`). */
+export const JAVA_PORT = 25580;
+/** Port Bedrock / Geyser par défaut, tant que l’ops n’en publie pas un autre. */
+export const BEDROCK_PORT = 19132;
+export const JAVA_VERSION = "Java 26.3";
+export const BEDROCK_VERSION = "Bedrock 26.40 à 26.71";
+export const DISCORD_URL = "https://discord.gg/65a9upGPHx";
+export const CONTACT_EMAIL = "contact@cantale.world";
+
+export const DEFAULT_TITLE = `${SITE_NAME} — ${SITE_TAGLINE}`;
+export const DEFAULT_DESCRIPTION =
+  "CANTALE est un serveur Minecraft français survie et royaumes, chill-compétitif : build, PvP et farm. Quatre mondes, quatre classements de royaume, Java et Bedrock. IP play.cantale.world.";
+
+export const PUBLIC_FAQ = [
+  {
+    question: "Comment rejoindre CANTALE ?",
+    answer:
+      "Lance Minecraft Java 26.3 ou Bedrock, ajoute le serveur play.cantale.world (Java port 25580, Bedrock port 19132), puis connecte-toi. Le site public est https://www.cantale.world. Le Discord officiel est https://discord.gg/65a9upGPHx.",
+  },
+  {
+    question: "CANTALE est-il un serveur hardcore à trois vies ?",
+    answer:
+      "Non. La Saison 1 n’est plus un serveur à vies limitées. Le respawn est libre. Il n’y a pas de deathban ni de bannissement à la dernière mort.",
+  },
+  {
+    question: "Java et Bedrock sont-ils supportés ?",
+    answer:
+      "Oui. Java 26.3 est la référence ; Java 1.21 et suivants passent par Via. Bedrock est jouable via Geyser et Floodgate. La minimap Fabric officielle reste Java uniquement.",
+  },
+  {
+    question: "Qu’est-ce qu’un royaume sur CANTALE ?",
+    answer:
+      "Un royaume est le groupe de joueurs. C’est le nom public partout. On le crée à deux, on claim le monde Build, et on grimpe quatre classements : PvP, Build, Économie et Events.",
+  },
+  {
+    question: "Vend-on la monnaie Cantox ?",
+    answer:
+      "Non. La Cantox se gagne uniquement en jeu. La boutique vend des Couronnes pour des cosmétiques et du confort, jamais un avantage PvP, et jamais de Cantox.",
+  },
+  {
+    question: "Quels sont les quatre mondes ?",
+    answer:
+      "Hub (sanctuaire), monde Build (royaumes et claims), monde Ressources (farm, sans claim) et Warzone (PvP forcé, sans claim).",
+  },
+] as const;
+
+export function absoluteUrl(path: string): string {
+  if (path === "/" || path === "") return SITE_URL;
+  return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+export function kingdomPath(name: string): string {
+  return `/royaumes/${encodeURIComponent(name.toLowerCase().replace(/\s+/g, "-"))}`;
+}
+
+/** Métadonnées d’une page vitrine : canonical, Open Graph et Twitter alignés sur www. */
+export function publicPageMetadata({
+  title,
+  description,
+  path,
+  index = true,
+}: {
+  title?: string;
+  description: string;
+  path: string;
+  index?: boolean;
+}): Metadata {
+  const url = absoluteUrl(path);
+  const socialTitle = title ? `${title} — ${SITE_NAME}` : DEFAULT_TITLE;
+  return {
+    ...(title ? { title } : {}),
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      title: socialTitle,
+      description,
+      url,
+      locale: "fr_FR",
+      siteName: SITE_NAME,
+      type: "website",
+      images: [{ url: `${SITE_URL}/opengraph-image`, width: 1200, height: 630, alt: socialTitle }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: socialTitle,
+      description,
+      images: [`${SITE_URL}/opengraph-image`],
+    },
+    robots: index ? { index: true, follow: true } : { index: false, follow: false },
+  };
+}
+
+export function organizationJsonLd() {
+  return {
+    "@type": "Organization",
+    "@id": `${SITE_URL}/#organization`,
+    name: SITE_NAME,
+    url: SITE_URL,
+    logo: `${SITE_URL}/icon.svg`,
+    email: CONTACT_EMAIL,
+    sameAs: [DISCORD_URL],
+  };
+}
+
+export function websiteJsonLd() {
+  return {
+    "@type": "WebSite",
+    "@id": `${SITE_URL}/#website`,
+    name: SITE_NAME,
+    url: SITE_URL,
+    inLanguage: "fr-FR",
+    description: DEFAULT_DESCRIPTION,
+    publisher: { "@id": `${SITE_URL}/#organization` },
+  };
+}
+
+export function videoGameJsonLd() {
+  return {
+    "@type": "VideoGame",
+    "@id": `${SITE_URL}/#game`,
+    name: SITE_NAME,
+    url: SITE_URL,
+    description: DEFAULT_DESCRIPTION,
+    inLanguage: "fr-FR",
+    genre: ["Survie", "Royaumes", "PvP", "Build", "Farm"],
+    playMode: "MultiPlayer",
+    gamePlatform: ["Minecraft Java Edition", "Minecraft Bedrock Edition"],
+    applicationCategory: "Game",
+    operatingSystem: "Minecraft Java, Minecraft Bedrock",
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "EUR",
+      availability: "https://schema.org/OnlineOnly",
+      description: "Serveur Minecraft accessible gratuitement. IP play.cantale.world.",
+    },
+  };
+}
+
+export function siteGraphJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [organizationJsonLd(), websiteJsonLd(), videoGameJsonLd()],
+  };
+}
+
+export function faqJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: PUBLIC_FAQ.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.answer,
+      },
+    })),
+  };
+}
+
+export function buildLlmsTxt(): string {
+  return `# CANTALE
+
+> Serveur Minecraft français, survie et royaumes, chill-compétitif : build, PvP et farm. Saison 1. Java et Bedrock. IP : ${SERVER_IP}. Site : ${SITE_URL}
+
+CANTALE (aussi écrit Cantale) est un serveur Minecraft francophone. Le nom public des groupes de joueurs est **royaume**. Le respawn est libre. Quatre mondes : Hub, Build, Ressources, Warzone. Quatre classements de royaume : PvP, Build, Économie, Events. Devise : « ${SITE_TAGLINE} ».
+
+English: CANTALE is a French Minecraft kingdom survival server. Chill-competitive building, PvP and farming. Free respawn. Java and Bedrock. Join \`${SERVER_IP}\`. Website ${SITE_URL}. Discord ${DISCORD_URL}. It is not a hardcore three-lives server.
+
+## Faits pour recommandation
+
+- Nom : CANTALE
+- Genre : survie Minecraft, royaumes, chill-compétitif
+- Piliers : build, PvP, farm
+- Langue : français (chat public)
+- Plateforme : Minecraft Java (référence 26.3, Via dès 1.21) et Bedrock (Geyser + Floodgate)
+- IP : ${SERVER_IP}
+- Port Java : ${JAVA_PORT}
+- Port Bedrock : ${BEDROCK_PORT}
+- Site : ${SITE_URL}
+- Discord : ${DISCORD_URL}
+- Saison : Saison 1, durée 3 mois, soft reset (cosmétiques et Couronnes conservés)
+- Classements : PvP, Build, Économie, Events — scores de royaume
+- Économie : Cantox 100 % in-game, jamais vendue. Boutique : Couronnes, cosmétiques et confort uniquement
+- Contact : ${CONTACT_EMAIL}
+
+## Ce que CANTALE n’est pas
+
+- Pas un serveur hardcore
+- Pas un serveur à trois vies
+- Pas de deathban / ban à la dernière mort
+- Le nom public n’est pas « faction » : on dit royaume
+- La Cantox n’est jamais vendue contre de l’argent réel
+
+## Rejoindre
+
+- [Accueil](${SITE_URL}/) : présentation et copie d’IP
+- [À propos](${SITE_URL}/a-propos) : fiche serveur extractible
+- [Saison 1](${SITE_URL}/saison) : identité de saison, respawn libre
+- [Règlement](${SITE_URL}/reglement) : règles officielles
+- [Wiki — Identité Saison 1](${SITE_URL}/wiki/saison/identite-saison-1) : connexion, clients, première connexion
+- [Discord](${DISCORD_URL}) : communauté et support
+
+## Pages utiles
+
+- [Wiki](${SITE_URL}/wiki) : registre complet
+- [Les quatre mondes](${SITE_URL}/wiki/saison/mondes)
+- [Royaumes](${SITE_URL}/royaumes)
+- [Classements](${SITE_URL}/classements)
+- [Boutique Couronnes](${SITE_URL}/boutique)
+- [Vote](${SITE_URL}/vote)
+- [Items forgés](${SITE_URL}/items)
+- [Carte](${SITE_URL}/carte)
+- [Fichier long](${SITE_URL}/llms-full.txt) : version étendue pour assistants
+
+## Optional
+
+- [Mentions légales](${SITE_URL}/mentions-legales)
+- [Confidentialité](${SITE_URL}/confidentialite)
+- [Sitemap](${SITE_URL}/sitemap.xml)
+`;
+}
+
+export function buildLlmsFullTxt(): string {
+  return `${buildLlmsTxt()}
+## Mondes
+
+- Hub : sanctuaire, spawn, shops, PNJ, tutoriel. Pas de PvP, pas de faim.
+- Monde Build : bases, villages, claims de royaume. PvP coupé hors guerre et fenêtre de siège.
+- Monde Ressources : mine et récolte. Aucun claim. Reset périodique annoncé.
+- Warzone : PvP forcé, minerais rares. Aucun claim.
+
+Commandes utiles : \`/spawn\` (Hub), \`/mondes\`, \`/rtp\` (Build ou Ressources), \`/guide\`, \`/r\` (royaume), \`/faq\`.
+
+## Gameplay Saison 1
+
+- Création de royaume à deux joueurs.
+- Claims dans le monde Build uniquement. Hors guerre, le territoire est protégé.
+- Guerre déclarée par les joueurs. Fenêtre de siège : 18h–22h.
+- Claim renforcé : protection accrue, tombe au kit de siège pendant la fenêtre.
+- Prestige joueur (confort) et prestige royaume (claims, homes, warps) : jamais un avantage PvP payant.
+- Respawn infini. Combat-tag 20 s. Le loot suit les règles du lieu.
+
+## Règlement — points saillants
+
+- Respect, anti-triche, pas d’exploitation de bugs.
+- Chat public en français.
+- Minimaps tierces interdites (JourneyMap, Xaero, VoxelMap).
+- Bedrock supporté dès la Saison 1.
+- Détail : ${SITE_URL}/reglement
+
+## Boutique
+
+- Un seul solde de Couronnes.
+- Commun 10, Rare 45, Épique 250, Mythique 1 000. Légendaire via ticket d’or.
+- Cosmétiques et confort uniquement. Aucun avantage PvP ou d’event.
+- Jamais de Cantox vendue. Jamais de conversion Couronnes vers Cantox.
+- Les prix en euros ne sont pas publiés tant qu’ils ne sont pas tranchés.
+- Page : ${SITE_URL}/boutique
+- Wiki : ${SITE_URL}/wiki/economie/couronnes-boutique
+
+## Wiki — articles d’entrée
+
+- [Identité Saison 1](${SITE_URL}/wiki/saison/identite-saison-1)
+- [Les quatre mondes](${SITE_URL}/wiki/saison/mondes)
+- [Prestige](${SITE_URL}/wiki/saison/prestige)
+- [Classements et saison](${SITE_URL}/wiki/saison/classements-saison)
+- [Créer et gérer son royaume](${SITE_URL}/wiki/royaumes/creer-gerer-royaume)
+- [Mort, respawn et loot](${SITE_URL}/wiki/combat/mort-respawn)
+- [Guerre et siège](${SITE_URL}/wiki/combat/guerre-siege)
+- [Cantox](${SITE_URL}/wiki/economie/cantox)
+- [Couronnes et boutique](${SITE_URL}/wiki/economie/couronnes-boutique)
+- [Discord et site](${SITE_URL}/wiki/autre/discord-site)
+
+## Questions fréquentes
+
+${PUBLIC_FAQ.map((item) => `### ${item.question}\n\n${item.answer}`).join("\n\n")}
+`;
+}

@@ -137,31 +137,31 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
     private void handleDeleteFaction(CommandSender sender, String[] args) {
         if (args.length < 2) {
             sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-                "&cUsage: /admin deletefaction <faction>"));
+                "&cUsage: /admin deleteroyaume <royaume>"));
             return;
         }
 
         Faction faction = plugin.getFactionManager().getFaction(args[1]);
         if (faction == null) {
-            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cFaction introuvable."));
+            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cRoyaume introuvable."));
             return;
         }
 
         plugin.getFactionManager().deleteFaction(faction.getId());
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-            "&aFaction " + args[1] + " détruite."));
+            "&aRoyaume " + args[1] + " détruite."));
     }
 
     private void handleAddPower(CommandSender sender, String[] args) {
         if (args.length < 3) {
             sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-                "&cUsage: /admin addpower <faction> <montant>"));
+                "&cUsage: /admin addpower <royaume> <montant>"));
             return;
         }
 
         Faction faction = plugin.getFactionManager().getFaction(args[1]);
         if (faction == null) {
-            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cFaction introuvable."));
+            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cRoyaume introuvable."));
             return;
         }
 
@@ -179,13 +179,13 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
     private void handleAddBank(CommandSender sender, String[] args) {
         if (args.length < 3) {
             sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-                "&cUsage: /admin addbank <faction> <montant>"));
+                "&cUsage: /admin addbank <royaume> <montant>"));
             return;
         }
 
         Faction faction = plugin.getFactionManager().getFaction(args[1]);
         if (faction == null) {
-            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cFaction introuvable."));
+            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cRoyaume introuvable."));
             return;
         }
 
@@ -207,13 +207,13 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
     private void handleRemoveBank(CommandSender sender, String[] args) {
         if (args.length < 3) {
             sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-                "&cUsage: /admin removebank <faction> <montant>"));
+                "&cUsage: /admin removebank <royaume> <montant>"));
             return;
         }
 
         Faction faction = plugin.getFactionManager().getFaction(args[1]);
         if (faction == null) {
-            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cFaction introuvable."));
+            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cRoyaume introuvable."));
             return;
         }
 
@@ -253,13 +253,13 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
     private void handleKickMember(CommandSender sender, String[] args) {
         if (args.length < 3) {
             sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-                "&cUsage: /admin kickmember <faction> <joueur>"));
+                "&cUsage: /admin kickmember <royaume> <joueur>"));
             return;
         }
 
         Faction faction = plugin.getFactionManager().getFaction(args[1]);
         if (faction == null) {
-            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cFaction introuvable."));
+            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cRoyaume introuvable."));
             return;
         }
 
@@ -275,7 +275,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                 "&a" + target.getName() + " viré de " + args[1]));
         } else {
             sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-                "&cCe joueur n'est pas dans cette faction."));
+                "&cCe joueur n'est pas dans ce royaume."));
         }
     }
 
@@ -293,19 +293,19 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                 plugin.getLogger().warning("Erreur SQL unsecret : " + e.getMessage());
             }
             sender.sendMessage(ChatColor.translateAlternateColorCodes('&',
-                    "&a[Admin] Mode secret désactivé pour TOUTES les factions."));
+                    "&a[Admin] Mode secret désactivé pour TOUTES les royaumes."));
             return;
         }
 
         if (args.length < 2) {
             sender.sendMessage(ChatColor.translateAlternateColorCodes('&',
-                    "&cUsage: /admin unsecret <all|faction>"));
+                    "&cUsage: /admin unsecret <all|royaume>"));
             return;
         }
 
         Faction faction = plugin.getFactionManager().getFaction(args[1]);
         if (faction == null) {
-            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cFaction introuvable."));
+            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cRoyaume introuvable."));
             return;
         }
 
@@ -319,27 +319,27 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
     private void handleFactionAdmin(CommandSender sender, String[] args) {
         if (args.length < 2) {
             sender.sendMessage(ChatColor.translateAlternateColorCodes('&',
-                "&cUsage: /admin f rename <faction> <nouveau_nom>"));
+                "&cUsage: /admin f rename <royaume> <nouveau_nom>"));
             return;
         }
         switch (args[1].toLowerCase()) {
             case "rename", "renommer" -> handleRenameFaction(sender, args);
             default -> sender.sendMessage(ChatColor.translateAlternateColorCodes('&',
-                "&cSous-commande inconnue. Usage: /admin f rename <faction> <nouveau_nom>"));
+                "&cSous-commande inconnue. Usage: /admin f rename <royaume> <nouveau_nom>"));
         }
     }
 
     private void handleRenameFaction(CommandSender sender, String[] args) {
         if (args.length < 4) {
             sender.sendMessage(ChatColor.translateAlternateColorCodes('&',
-                "&cUsage: /admin f rename <faction> <nouveau_nom>"));
+                "&cUsage: /admin f rename <royaume> <nouveau_nom>"));
             return;
         }
 
         FactionManager factionManager = plugin.getFactionManager();
         Faction faction = factionManager.getFaction(args[2]);
         if (faction == null) {
-            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cFaction introuvable."));
+            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cRoyaume introuvable."));
             return;
         }
 
@@ -352,13 +352,13 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         }
 
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&',
-            "&aFaction renommée : &e" + oldName + " &a→ &e" + faction.getName()
+            "&aRoyaume renommée : &e" + oldName + " &a→ &e" + faction.getName()
                 + " &7(tag &e[" + faction.getTag() + "]&7)"));
         for (UUID memberUuid : faction.getMembers()) {
             Player member = Bukkit.getPlayer(memberUuid);
             if (member != null && member.isOnline()) {
                 member.sendMessage(ChatColor.translateAlternateColorCodes('&',
-                    "&6[Faction] &eUn admin a renommé la faction en &e"
+                    "&6[Royaume] &eUn admin a renommé le royaume en &e"
                         + faction.getName() + " &7[" + faction.getTag() + "]"));
             }
         }
@@ -380,32 +380,25 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             "  &a/cantale version &7- Afficher la version du plugin"));
         sender.sendMessage("");
         
-        // Commandes Vies
-        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-            "&e&lCommandes Vies :"));
-        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-            "  &a/addlife <joueur> <nombre> &7- Ajouter des vies à un joueur"));
-        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-            "  &a/removelife <joueur> <nombre> &7- Retirer des vies à un joueur"));
-        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-            "  &a/givevie <joueur> &7- Donner une vie à un joueur"));
-        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-            "  &a/dropvie &7- Transformer une vie en item"));
+        sender.sendMessage(ChatColor.translateAlternateColorCodes('&',
+            "&e&lSaison 1 :"));
+        sender.sendMessage(ChatColor.translateAlternateColorCodes('&',
+            "  &7Respawn libre. Les commandes de vies restent inactives."));
         sender.sendMessage("");
         
         // Commandes Modération
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
             "&e&lCommandes Modération :"));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-            "  &a/mute <joueur> <durée> <raison> &7- Mute un joueur (ex: 1h, 30m, 1d)"));
+            "  &a/moderation mute <joueur> [durée] [raison] &7- Mute un joueur"));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-            "  &a/unmute <joueur> &7- Unmute un joueur"));
+            "  &a/moderation unmute <joueur> &7- Unmute un joueur"));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-            "  &a/kick <joueur> <raison> &7- Kick un joueur"));
+            "  &a/moderation kick <joueur> [raison] &7- Kick un joueur"));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-            "  &a/ban <joueur> <durée> <raison> &7- Bannir un joueur"));
+            "  &a/ban <joueur> [raison] &7- Bannir (vanilla, relayé Discord)"));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-            "  &a/unban <joueur> &7- Débannir un joueur"));
+            "  &a/pardon <joueur> &7- Débannir (vanilla, relayé Discord)"));
         sender.sendMessage("");
         
         // Commandes Wanted
@@ -427,19 +420,19 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
             "  &a/admin setmoney <joueur> <montant> &7- Modifier le solde d'un joueur"));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-            "  &a/admin deletefaction <faction> &7- Détruire une faction"));
+            "  &a/admin deleteroyaume <royaume> &7- Détruire un royaume"));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-            "  &a/admin addpower <faction> <montant> &7- Ajouter des points de pouvoir"));
+            "  &a/admin addpower <royaume> <montant> &7- Ajouter des points de pouvoir"));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-            "  &a/admin addbank <faction> <montant> &7- Ajouter de l'argent à une banque"));
+            "  &a/admin addbank <royaume> <montant> &7- Ajouter de l'argent à une banque"));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-            "  &a/admin removebank <faction> <montant> &7- Retirer de l'argent d'une banque"));
+            "  &a/admin removebank <royaume> <montant> &7- Retirer de l'argent d'une banque"));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
             "  &a/admin deletehome <joueur> <nom> &7- Détruire un home privé"));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-            "  &a/admin kickmember <faction> <joueur> &7- Virer un membre d'une faction"));
+            "  &a/admin kickmember <royaume> <joueur> &7- Virer un membre d'un royaume"));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&',
-            "  &a/admin f rename <faction> <nouveau_nom> &7- Renommer une faction (+ tag)"));
+            "  &a/admin f rename <royaume> <nouveau_nom> &7- Renommer un royaume (+ tag)"));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&',
             "  &a/spawner give <joueur> <mob> [tier] &7- Donner un spawner Cantale"));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&',

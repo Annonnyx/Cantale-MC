@@ -29,6 +29,8 @@ public class ShopCategoryUI extends BaseUI {
     /** Mutable: pagination must stay on this same inventory/listener (see {@link #setPage}). */
     private int page;
     private List<ShopItem> items;
+    /** Clic simple Bedrock : le mode vente remplace l'achat au clic gauche. */
+    private boolean sellMode;
 
     public ShopCategoryUI(CantalePlugin plugin, Player player, String categoryId, int page) {
         super(plugin, player, buildTitle(plugin, categoryId), 6);
@@ -72,6 +74,10 @@ public class ShopCategoryUI extends BaseUI {
 
         double balance = plugin.getEconomyManager().getBalance(player);
         setItem(4, Material.GOLD_INGOT, "§6§lVotre solde", "§e" + (long) balance + " Cantox");
+        setItem(6, sellMode ? Material.HOPPER : Material.CHEST,
+                sellMode ? "§c§lMode vente" : "§a§lMode achat",
+                "§7Clic simple : bascule achat / vente",
+                "§7Bedrock : active la vente sans clic droit");
 
         int from = page * PAGE_SIZE;
         int to = Math.min(items.size(), from + PAGE_SIZE);
@@ -120,6 +126,8 @@ public class ShopCategoryUI extends BaseUI {
         lore.add("");
         if (item.isBuyEnabled()) lore.add("§7Clic gauche : acheter 1 §8| §7Shift+gauche : acheter 64");
         if (item.isSellEnabled()) lore.add("§7Clic droit : vendre 1 §8| §7Shift+droit : vendre tout");
+        if (sellMode && item.isSellEnabled()) lore.add("§cMode vente : clic simple = vendre 1");
+        lore.add("§7Ou §e/sell");
         return lore.toArray(new String[0]);
     }
 
@@ -170,12 +178,18 @@ public class ShopCategoryUI extends BaseUI {
             init();
             return;
         }
+        if (slot == 6) {
+            sellMode = !sellMode;
+            init();
+            return;
+        }
 
         int index = page * PAGE_SIZE + (slot - GRID_START);
         if (slot < GRID_START || index < 0 || index >= items.size()) return;
         ShopItem shopItem = items.get(index);
 
-        if (event.isRightClick()) {
+        boolean selling = sellMode || event.isRightClick();
+        if (selling) {
             int quantity = event.isShiftClick() ? Integer.MAX_VALUE : 1;
             ShopManager.ShopResult result = plugin.getShopManager().sell(player, shopItem.getMaterial(), quantity);
             handleResult(result, shopItem.getMaterial(), false);

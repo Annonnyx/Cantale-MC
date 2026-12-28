@@ -1,12 +1,11 @@
 /**
  * Contenu du wiki CANTALE — source de vérité typée.
- * Aligné sur le plugin : plugin.yml, package commands/, PlayerRank,
- * RankManager, PrivateChestService, AfkListener, Discord /link, site /connexion.
- * Les pages du wiki rendent ces données de façon générique.
+ * Aligné sur le cahier des charges Saison 1 (docs/CAHIER_DES_CHARGES_REFONTE.md v1.1),
+ * pas sur le plugin live actuel. Les pages du wiki rendent ces données de façon générique.
  */
 
 export interface WikiCommand {
-  /** Syntaxe exacte, ex. "/f create <nom>" */
+  /** Syntaxe exacte, ex. "/r create <nom>" */
   syntax: string;
   description: string;
   /** Alias, permission, cooldown… affiché en label technique. */
@@ -51,24 +50,368 @@ export interface WikiCategory {
 
 export const WIKI_CATEGORIES: WikiCategory[] = [
   {
+    slug: "saison",
+    name: "Saison 1",
+    tagline: "Survie, royaumes, quatre mondes",
+    description:
+      "Identité Saison 1 : accessible, trois piliers, Bedrock, Couronnes, prestige et quatre classements de royaume.",
+    articles: [
+      {
+        slug: "identite-saison-1",
+        title: "Identité Saison 1",
+        summary:
+          "Royaume, trois piliers, respawn libre. Java vanilla, Bedrock via Geyser, mod Fabric optionnel. IP play.cantale.world.",
+        featured: true,
+        related: ["mondes", "prestige", "commandes-joueur", "mort-respawn"],
+        sections: [
+          {
+            id: "connexion",
+            title: "Rejoindre",
+            paragraphs: [
+              "Le serveur Saison 1 tourne en Paper 26.3, Java 25. L'adresse de jeu est play.cantale.world. Le site public est cantale.world.",
+            ],
+            tables: [
+              {
+                headers: ["Client", "Statut Saison 1"],
+                rows: [
+                  ["Java 26.3", "Natif, référence"],
+                  ["Java 26.4 et 26.4.1", "Supporté via ViaVersion"],
+                  ["Java 26.0 à 26.2", "Supporté via ViaBackwards"],
+                  ["Java 1.21.11", "Supporté via ViaBackwards"],
+                  ["Java 1.21.0 à 1.21.10", "Connexion possible, affichage d'items custom au mieux"],
+                  ["Java antérieur à 1.21", "Non supporté"],
+                  ["Bedrock 26.40 à 26.71", "Supporté via Geyser et Floodgate"],
+                ],
+              },
+            ],
+            list: [
+              "Bedrock est jouable dès la Saison 1. Pas de minimap Fabric sur Bedrock : les claims restent lisibles via /r map et les messages d'entrée / sortie.",
+              "Le mod Fabric Cantale est optionnel. Minimap (touche N) et carte (touche M) : Java uniquement.",
+              "Minimaps tierces interdites : JourneyMap, Xaero, VoxelMap.",
+              "Le resource pack est proposé à la connexion. Le refuser laisse le joueur connecté ; les items custom restent identifiables par nom, lore et matériau.",
+            ],
+          },
+          {
+            id: "piliers",
+            title: "Trois piliers",
+            paragraphs: [
+              "Cantale est un serveur survie / royaumes, jouable entre amis. Un bâtisseur, un farmer, un commerçant et un combattant contribuent de façon comparable.",
+            ],
+            list: [
+              "Build — bases, villages, claims, patrimoine.",
+              "PvP — warzone, guerres, sièges, primes, events.",
+              "Farm — ressources, spawners, shop, HDV, collections.",
+            ],
+          },
+          {
+            id: "vocabulaire",
+            title: "Vocabulaire joueur",
+            tables: [
+              {
+                headers: ["Terme", "Sens"],
+                rows: [
+                  ["Royaume", "Groupe de joueurs. Nom officiel partout. /r est la commande principale, /f un alias."],
+                  ["Cantox", "Monnaie 100 % in-game. Jamais vendue contre de l'argent réel."],
+                  ["Couronnes", "Points boutique. Cosmétiques et confort uniquement. Un seul solde."],
+                  ["Prestige joueur", "Progression individuelle. Débloque du confort, jamais un avantage PvP."],
+                  ["Prestige royaume", "Progression collective. Fixe claims, homes, warps, shops et claims renforcés."],
+                  ["Claim renforcé", "Claim à protection accrue. Tombe uniquement au kit de siège, pendant une fenêtre."],
+                  ["Patrimoine", "Chunk de build exceptionnel protégé par le staff, indestructible même en guerre."],
+                  ["Cœur de royaume", "Nexus posé dans un claim du défenseur. Objectif de siège."],
+                ],
+              },
+            ],
+          },
+          {
+            id: "onboarding",
+            title: "Première connexion",
+            list: [
+              "Arrivée au spawn du Hub.",
+              "Kit de départ : outils pierre, 16 pains, 1 lit, 16 torches, 1 bateau, livre guide.",
+              "Solde de départ : 10 000 Cantox.",
+              "Resource pack proposé, jamais obligatoire.",
+              "Tutoriel via /guide. Langue via /lang fr|en.",
+            ],
+            commands: [
+              {
+                syntax: "/guide",
+                description: "Ouvre le guide et relance le tutoriel.",
+                note: "Alias : /tuto, /aide",
+              },
+              {
+                syntax: "/lang fr|en",
+                description: "Choisit la langue des messages.",
+              },
+              {
+                syntax: "/faq",
+                description: "FAQ joueur.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        slug: "mondes",
+        title: "Les quatre mondes",
+        summary:
+          "Hub, Monde Build, Monde Ressources, Warzone. /spawn ramène au Hub. /rtp uniquement Build ou Ressources. PvP coupé dans le Monde Build, même hors claim.",
+        featured: true,
+        related: ["identite-saison-1", "teleportation", "claims-territoire", "guerre-siege"],
+        sections: [
+          {
+            id: "tableau",
+            title: "Règles par monde",
+            tables: [
+              {
+                headers: ["Monde", "Rôle", "PvP", "Claims", "Faim"],
+                rows: [
+                  ["Hub", "Sanctuaire, spawn, shops, PNJ, tutoriel, warps, caisses", "Interdit", "Aucun", "Désactivée"],
+                  ["Monde Build", "Bases, fermes, villages, commerces de royaume", "Interdit hors guerre en fenêtre de siège, ou event PvP global", "Oui, royaumes uniquement", "Activée"],
+                  ["Monde Ressources", "Mine, récolte, exploration", "Interdit", "Aucun", "Activée"],
+                  ["Warzone", "PvP forcé, minerais rares, casus belli", "Forcé", "Aucun", "Activée"],
+                ],
+              },
+            ],
+            paragraphs: [
+              "Nether et End s'ouvrent depuis le Monde Build et le Monde Ressources, sans claims. Le Hub n'ouvre pas de portail.",
+              "Les instances de mini-jeux et de tournois sont des mondes temporaires, pas un cinquième monde de claims.",
+            ],
+          },
+          {
+            id: "hub",
+            title: "Hub",
+            list: [
+              "Pas de PvP, pas de faim. Construction joueur interdite hors zones staff.",
+              "/spawn ramène ici.",
+              "PNJ : shop, quêtes, collections, guide, HDV, events, primes, caisses, info Couronnes.",
+            ],
+          },
+          {
+            id: "build",
+            title: "Monde Build",
+            list: [
+              "Claims par chunk, uniquement dans ce monde.",
+              "Un étranger ne pose pas, ne casse pas, n'ouvre pas les conteneurs d'un claim.",
+              "Hors claim, le PvP reste désactivé. Un joueur n'est pas une cible libre dans le Monde Build.",
+              "/rtp autorisé hors claims.",
+            ],
+          },
+          {
+            id: "ressources",
+            title: "Monde Ressources",
+            list: [
+              "Pas de claims, pas de homes personnels.",
+              "Farm et mine. Reset périodique annoncé, timer visible dans /mondes.",
+              "Pas de Cœur, pas de siège.",
+            ],
+          },
+          {
+            id: "warzone",
+            title: "Warzone",
+            list: [
+              "PvP forcé dès l'entrée. Pas de claims.",
+              "Minerais plus rares et plus denses que le Monde Ressources.",
+              "Un kill peut ouvrir un casus belli.",
+              "Le KOTH n'existe que pendant un event annoncé.",
+            ],
+          },
+          {
+            id: "voyage",
+            title: "Voyager",
+            commands: [
+              {
+                syntax: "/mondes",
+                description: "Ouvre le GUI des quatre mondes : joueurs en ligne et règles PvP.",
+                note: "Alias : /worlds. /mondes build téléporte directement.",
+              },
+              {
+                syntax: "/spawn",
+                description: "Téléporte au Hub.",
+              },
+              {
+                syntax: "/rtp",
+                description: "Téléportation aléatoire dans le Monde Build ou le Monde Ressources.",
+                note: "Jamais Hub, jamais Warzone. La Warzone a un warp dédié.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        slug: "prestige",
+        title: "Prestige joueur et prestige royaume",
+        summary:
+          "Deux pistes séparées. P0 à P6 pour le confort personnel. R0 à R5 pour claims, homes, warps, shops et claims renforcés. Homes perso : 3 sans grade, 5 Aventurier, 8 VIP, 13 GOAT. Claims R0 = 40.",
+        featured: true,
+        related: ["identite-saison-1", "coffres-inventaires", "creer-gerer-royaume", "couronnes-boutique"],
+        sections: [
+          {
+            id: "deux-pistes",
+            title: "Deux pistes",
+            paragraphs: [
+              "Le prestige joueur et le prestige royaume sont indépendants. Aucune des deux pistes ne donne de dégâts, d'armure, de reach, de vitesse de minage PvP ou de bonus d'event.",
+            ],
+            commands: [
+              {
+                syntax: "/prestige",
+                description: "Ouvre le GUI du prestige joueur.",
+              },
+              {
+                syntax: "/r prestige",
+                description: "Ouvre le GUI du prestige du royaume.",
+                note: "Alias : /f prestige",
+              },
+              {
+                syntax: "/top",
+                description: "Classements de royaume. Le prestige brut n'est pas l'unique score.",
+              },
+            ],
+          },
+          {
+            id: "joueur",
+            title: "Prestige joueur",
+            paragraphs: [
+              "Sources : temps de jeu, quêtes solo, collections, votes (faible), events, succès. Les seuils ci-dessous sont indicatifs et recalibrables en bêta.",
+            ],
+            tables: [
+              {
+                caption: "Paliers P0–P6",
+                headers: ["Palier", "Prestige (indicatif)", "Déblocage"],
+                rows: [
+                  ["P0", "0", "PC 27 slots, /ec 27 slots, 3 annonces HDV, quota shop de base"],
+                  ["P1", "500", "Quota shop +25 %, 5 annonces HDV, 10 Couronnes"],
+                  ["P2", "1 500", "PC 36 slots, 8 annonces HDV, 20 Couronnes"],
+                  ["P3", "3 500", "EC 54 slots, /feed (cooldown 10 min, hors combat), 30 Couronnes"],
+                  ["P4", "7 000", "PC 54 slots, 2e PC 27 slots, 45 Couronnes"],
+                  ["P5", "12 000", "2e PC 54, 12 types HDV, 60 Couronnes"],
+                  ["P6", "20 000", "Vol dans les claims de son propre royaume, 3e PC, 22 types HDV, 100 Couronnes, achat de slots de homes"],
+                ],
+              },
+            ],
+            list: [
+              "P6 est volontairement long. Un joueur F2P peut atteindre le même confort que l'abonnement payant.",
+              "Un joueur payant n'obtient aucun avantage PvP.",
+              "Les plafonds de vente quotidienne au shop scalent avec le prestige joueur.",
+            ],
+          },
+          {
+            id: "royaume",
+            title: "Prestige royaume",
+            paragraphs: [
+              "Sources : quêtes de royaume, paliers de banque (plafonnés), events de royaume, contribution des membres (plafonnée par membre).",
+            ],
+            tables: [
+              {
+                caption: "Paliers R0–R5",
+                headers: ["Palier", "Effet"],
+                rows: [
+                  ["R0", "40 claims, 1 home de royaume, 1 /rw, 1 /rshop, 0 claim renforcé, coffre de royaume 27 (toujours protégé)"],
+                  ["R1", "60 claims, 2 homes, 2 /rw, 2 /rshop, 1 claim renforcé, coffre 27"],
+                  ["R2", "80 claims, 3 homes, 3 /rw, 3 /rshop, 2 claims renforcés, coffre 36"],
+                  ["R3", "100 claims, 4 homes, 4 /rw, 4 /rshop, 3 claims renforcés, coffre 45"],
+                  ["R4", "130 claims, 5 homes, 5 /rw, 6 /rshop, 4 claims renforcés, coffre 54"],
+                  ["R5", "160 claims, 6 homes, 6 /rw, 8 /rshop, 6 claims renforcés, coffre 54"],
+                ],
+              },
+            ],
+            list: [
+              "Le coffre de royaume est un inventaire virtuel, distinct des coffres posés. Il ne drop jamais et n'est jamais lootable en guerre.",
+              "Un royaume neuf commence à R0 : 40 claims.",
+              "À R5, un officier ou supérieur peut acheter des slots extra de homes, /rw et /rshop via /shop custom. Le paiement sort de la banque du royaume.",
+            ],
+          },
+        ],
+      },
+      {
+        slug: "classements-saison",
+        title: "Classements et saison",
+        summary:
+          "Quatre tableaux de royaume : PvP, Build, Économie, Events. Saison de 3 mois. Soft reset : cosmétiques et Couronnes conservés.",
+        related: ["prestige", "events-royaume", "cantox", "identite-saison-1"],
+        sections: [
+          {
+            id: "tableaux",
+            title: "Quatre classements de royaume",
+            paragraphs: [
+              "/top et le site affichent ces quatre tableaux de royaumes, plus un profil joueur secondaire. Les scores live ne sont pas figés dans ce wiki.",
+            ],
+            tables: [
+              {
+                headers: ["Classement", "Score", "Votes"],
+                rows: [
+                  ["PvP", "Kills warzone, victoires de siège, primes, victoires tournois PvP", "Bonus d'ambiance, plafonné à 5 %"],
+                  ["Build", "Grille staff : originalité, technique, taille, finition (chacun /25, total /100)", "Bonus d'ambiance, plafonné à 5 %"],
+                  ["Économie", "Cantox cumulés banque + membres, anti-transferts fictifs", "Bonus d'ambiance, plafonné à 5 %"],
+                  ["Events", "Mini-jeux du soir, events aléatoires, tournois week-end", "Bonus d'ambiance, plafonné à 5 %"],
+                ],
+              },
+            ],
+            commands: [
+              {
+                syntax: "/top",
+                description: "Ouvre les quatre classements de royaume.",
+              },
+              {
+                syntax: "/saison",
+                description: "Infos de la saison en cours.",
+              },
+              {
+                syntax: "/day",
+                description: "Affiche le jour de saison. L'heure Minecraft peut rester en lore.",
+              },
+            ],
+          },
+          {
+            id: "duree",
+            title: "Durée",
+            paragraphs: [
+              "Une saison dure 3 mois. À l'ouverture, les joueurs partent à zéro : nouveaux mondes, économie et prestige remis à plat.",
+            ],
+          },
+          {
+            id: "soft-reset",
+            title: "Soft reset",
+            list: [
+              "Claims et builds du Monde Build archivés.",
+              "Économie Cantox reset : soldes, banques, HDV.",
+              "Prestiges joueur et royaume reset.",
+              "Cosmétiques conservés : pass, titres, capes.",
+              "Couronnes conservées.",
+              "Nouveaux mondes pour la saison suivante.",
+              "Quêtes et collections de saison reset. Tout reset sauf cosmétiques.",
+            ],
+          },
+          {
+            id: "recompenses",
+            title: "Récompenses de fin de saison",
+            list: [
+              "En jeu : Cantox de départ de la saison suivante (léger), cosmétiques exclusifs, titres.",
+              "Les lots hors jeu restent optionnels et ne sont pas promis au lancement.",
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
     slug: "commandes",
     name: "Commandes",
     tagline: "Le réflexe du clavier",
     description:
-      "Commandes joueur (essentiels hors /f), téléportations avec cooldowns, grades VIP et permissions.",
+      "Commandes joueur Saison 1 : navigation, économie, prestige, téléportation. Les /r détaillés sont dans Royaumes.",
     articles: [
       {
         slug: "commandes-joueur",
         title: "Commandes joueur",
         summary:
-          "Répertoire pratique : qui peut utiliser quoi, à quoi ça sert, cooldowns connus. Les /f détaillés sont dans Factions.",
+          "Répertoire Saison 1 : /r, /rc, /rw, /rshop, /sell, /prestige, /top, /mondes, /guide, /lang. /boutique est distincte de /shop.",
         featured: true,
         related: [
           "teleportation",
           "grades-permissions",
           "discord-site",
-          "creer-gerer-faction",
-          "trois-vies",
+          "creer-gerer-royaume",
+          "mort-respawn",
           "coffres-inventaires",
           "quetes-collections",
         ],
@@ -77,277 +420,235 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "lecture",
             title: "Comment lire cette page",
             paragraphs: [
-              "Sauf note contraire, les commandes listées ici sont utilisables par tout joueur (pas de permission dans plugin.yml). Les grades VIP / Chèvre ouvrent des commandes (ex. /feed, coffres) — voir Grades & permissions. Les cooldowns de téléportation s'appliquent à tous sauf admin et mode trace.",
-              "Les sous-commandes de faction (/f …, /fc, /recolte) sont documentées dans la catégorie Factions : pas de doublon ici.",
+              "Les commandes listées ici sont utilisables par tout joueur, sauf note contraire. Les homes perso suivent le grade : 3 sans grade, 5 Aventurier, 8 VIP, 13 GOAT. Coffres, /feed et vol en claim suivent le prestige joueur ou l'abonnement Couronnes.",
+              "Les sous-commandes de royaume (/r …, alias /f) sont documentées dans la catégorie Royaumes.",
             ],
           },
           {
             id: "informations",
-            title: "Informations & profil",
+            title: "Informations, guide, langue",
             commands: [
               {
                 syntax: "/cantale",
-                description: "Ouvre le menu principal du serveur.",
-                note: "Tous les joueurs",
+                description: "Ouvre le menu principal.",
+                note: "Alias : /menu",
+              },
+              {
+                syntax: "/guide",
+                description: "Guide et tutoriel.",
+                note: "Alias : /tuto, /aide",
+              },
+              {
+                syntax: "/faq",
+                description: "FAQ joueur.",
+              },
+              {
+                syntax: "/lang fr|en",
+                description: "Langue des messages.",
               },
               {
                 syntax: "/profile [joueur]",
-                description:
-                  "Ouvre le profil (vies, tags, réglages, stats). Sans argument : le tien.",
-                note: "Tous les joueurs",
+                description: "Profil, tags, réglages, stats.",
               },
               {
                 syntax: "/day",
-                description: "Affiche le jour et l'heure Minecraft.",
-                note: "Tous les joueurs",
+                description: "Jour de saison.",
+              },
+              {
+                syntax: "/saison",
+                description: "Infos de saison.",
+              },
+              {
+                syntax: "/list",
+                description: "Joueurs en ligne.",
               },
               {
                 syntax: "/bvn <pseudo>",
-                description: "Souhaite la bienvenue à un nouveau joueur.",
-                note: "Tous les joueurs",
+                description: "Souhaite la bienvenue.",
+                note: "Alias : /welcome",
               },
               {
                 syntax: "/parrain <joueur>",
-                description:
-                  "Remercie le joueur qui t'a invité. Une seule fois ; le parrain gagne +1 vie.",
-                note: "Tous les joueurs · cible online ou offline si connue en BDD",
+                description: "Parrainage : Cantox et prestige pour les deux, une seule fois par filleul.",
               },
               {
-                syntax: "/lastdeath [joueur]",
-                description: "Date, total de morts et coords (monde + X/Y/Z) de la dernière mort.",
-                note: "Tous les joueurs · cible online ou offline si connue en BDD",
+                syntax: "/map",
+                description: "Lien vers la carte du site. Java + mod : rappel de la touche M.",
+              },
+            ],
+          },
+          {
+            id: "mondes-tp",
+            title: "Mondes et téléportation",
+            commands: [
+              {
+                syntax: "/mondes",
+                description: "GUI des quatre mondes, ou TP directe.",
+                note: "Alias : /worlds",
+              },
+              {
+                syntax: "/spawn",
+                description: "Retour au Hub.",
+              },
+              {
+                syntax: "/rtp",
+                description: "TP aléatoire Monde Build ou Monde Ressources.",
+                note: "Alias : /wild",
+              },
+              {
+                syntax: "/warp [nom]",
+                description: "Warps publics.",
+                note: "Alias : /warps",
+              },
+              {
+                syntax: "/home",
+                description: "Homes personnels. 3 sans grade, 5 Aventurier, 8 VIP, 13 GOAT.",
+                note: "Alias : /homes. Pose : /sethome. Suppression : /delhome.",
+              },
+              {
+                syntax: "/tpa <joueur>",
+                description: "Demande de téléportation.",
               },
             ],
           },
           {
             id: "economie-essentiel",
-            title: "Économie (essentiel)",
+            title: "Économie",
             paragraphs: [
-              "Détail des sources et de la boutique : catégorie Économie.",
+              "/shop vend et achète en Cantox. /boutique vend des cosmétiques et du confort en Couronnes. Les deux commandes sont distinctes.",
             ],
             commands: [
               {
                 syntax: "/balance",
-                description: "Affiche ton solde Cantox.",
-                note: "Alias : /bal, /money. /balance <joueur> : cantale.admin.balance",
+                description: "Soldes Cantox et Couronnes.",
+                note: "Alias : /bal, /money",
               },
               {
                 syntax: "/pay <joueur> <montant>",
-                description: "Transfère des Cantox à un joueur en ligne.",
-                note: "Tous les joueurs",
+                description: "Transfère des Cantox.",
               },
               {
-                syntax: "/daily",
-                description:
-                  "Récompense quotidienne : 1 000 Cantox de base + bonus de grade. Une fois par jour ; aussi sur Discord si compte lié.",
-                note: "Alias : /journalier — tous les joueurs",
+                syntax: "/shop",
+                description: "Shop Cantox.",
+                note: "Alias : /adminshop. `/shop custom` : items custom.",
+              },
+              {
+                syntax: "/sell hand|all",
+                description: "Vend au shop dans la limite du plafond quotidien restant.",
               },
               {
                 syntax: "/ah",
-                description: "Hôtel des ventes. Limite de ventes simultanées selon le grade.",
-                note: "Alias : /auction — tous les joueurs",
+                description: "Hôtel des ventes.",
+                note: "Alias : /hdv, /auction",
               },
               {
-                syntax: "/trade <joueur|accept|decline>",
-                description: "Échange sécurisé : demande → fenêtre d'échange (items + Cantox) → confirmation des deux côtés → 5 s de délai. Détails : catégorie Économie.",
-                note: "Alias : /trades — tous les joueurs",
+                syntax: "/trade <joueur>",
+                description: "Échange sécurisé.",
               },
               {
-                syntax: "/shop [buy|sell] <item> <quantité>",
-                description: "Boutique admin (Cantox).",
-                note: "Alias : /adminshop, /boutique — tous les joueurs",
+                syntax: "/daily",
+                description: "1 000 Cantox, une fois par jour. Aucun bonus de grade payant.",
+                note: "Alias : /journalier",
               },
               {
-                syntax: "/vote [claim|stats|top|help]",
+                syntax: "/boutique",
+                description: "Boutique Couronnes.",
+                note: "Alias : /store. `/boutique custom` : items custom.",
+              },
+              {
+                syntax: "/vote",
                 description: "Sites de vote et récompenses.",
-                note: "Tous les joueurs",
+              },
+            ],
+          },
+          {
+            id: "progression",
+            title: "Progression, PvP, events",
+            commands: [
+              {
+                syntax: "/prestige",
+                description: "Prestige joueur.",
+              },
+              {
+                syntax: "/quetes",
+                description: "Quêtes solo. /quetes fac pour les quêtes de royaume.",
+              },
+              {
+                syntax: "/collections",
+                description: "Collections et paliers.",
+              },
+              {
+                syntax: "/top",
+                description: "Quatre classements de royaume.",
+              },
+              {
+                syntax: "/wanted",
+                description: "Primes et rôle chasseur.",
+              },
+              {
+                syntax: "/events",
+                description: "Events, mini-jeux, tournois.",
+              },
+              {
+                syntax: "/pass",
+                description: "Pass cosmétique. Piste gratuite et piste Couronnes.",
+              },
+              {
+                syntax: "/crate",
+                description: "Aperçu des caisses.",
               },
             ],
           },
           {
             id: "inventaire",
-            title: "Coffres & inventaire",
-            paragraphs: [
-              "Détail des tailles : Coffres & inventaires. Accès : /pc pour tous ; /pc2 dès VIP ; /pc3 dès Chèvre ; /feed dès VIP.",
-            ],
+            title: "Coffres et confort",
             commands: [
               {
                 syntax: "/pc",
-                description: "Coffre privé #1 (27 slots Joueur, 54 dès Aventurier).",
-                note: "Tous les joueurs",
-              },
-              {
-                syntax: "/pc2",
-                description: "Coffre privé #2.",
-                note: "VIP+ (ou cantale.admin)",
-              },
-              {
-                syntax: "/pc3",
-                description: "Coffre privé #3.",
-                note: "Chèvre+ (ou cantale.admin)",
+                description: "Coffre privé virtuel. Taille selon prestige ou abonnement Couronnes.",
+                note: "/pc2 et /pc3 selon paliers",
               },
               {
                 syntax: "/ec",
-                description: "Ender Chest vanilla.",
-                note: "Tous les joueurs",
+                description: "Enderchest à distance. 27 slots dès P0, 54 dès P3 ou abonnement Couronnes.",
               },
               {
                 syntax: "/feed",
-                description: "Restaure faim et saturation.",
-                note: "VIP+ ou cantale.feed / cantale.admin. Cooldown : 3 min VIP, 1 min Chèvre+ ; aucun si cantale.admin",
+                description: "Restaure la faim. Débloqué à P3, cooldown 10 min, hors combat.",
+              },
+              {
+                syntax: "/fly",
+                description: "Vol dans les claims de son propre royaume, si débloqué (P6 ou abonnement Couronnes).",
               },
             ],
           },
           {
-            id: "teleport-rapide",
-            title: "Téléportation (aperçu)",
-            paragraphs: [
-              "Détails (warmup, cooldowns, homes) : article Téléportation.",
-            ],
+            id: "royaumes-renvoi",
+            title: "Royaumes",
             commands: [
               {
-                syntax: "/spawn",
-                description: "Téléporte au spawn.",
-                note: "Cooldown 30 s · warmup 3 s",
+                syntax: "/r",
+                description: "GUI et commandes de royaume.",
+                note: "Alias strict : /f",
               },
               {
-                syntax: "/rtp",
-                description: "Téléportation aléatoire (500–5000 blocs, dans la border).",
-                note: "Cooldown 5 min + 30 s global · warmup 3 s",
+                syntax: "/rc [message]",
+                description: "Chat de royaume.",
+                note: "Alias : /fc",
               },
               {
-                syntax: "/home …",
-                description: "Homes personnels (liste, set, delete, téléport).",
-                note: "Cooldown 30 s · warmup 3 s",
+                syntax: "/rw",
+                description: "Warps de royaume.",
+                note: "Alias : /fw",
               },
               {
-                syntax: "/warp [nom]",
-                description: "Warps publics.",
-                note: "Cooldown 30 s · warmup 3 s. set/delete/toggle : cantale.admin",
+                syntax: "/rshop",
+                description: "Coffres-shops de royaume.",
+                note: "Alias : /fshop",
               },
               {
-                syntax: "/tpa <joueur> · /tpahere <joueur>",
-                description: "Demande de TP joueur ↔ joueur.",
-                note: "Expire 60 s · cooldown 30 s · warmup 3 s. /tpyes (/tpaccept) · /tpno (/tpdeny)",
-              },
-              {
-                syntax: "/events",
-                description:
-                  "Liste les warps d'événement actifs (pas le calendrier faction auto).",
-                note: "TP : cooldown 30 s · warmup 3 s",
-              },
-            ],
-          },
-          {
-            id: "vies-combat",
-            title: "Vies & primes",
-            paragraphs: [
-              "Mécanique des trois vies : article dédié.",
-            ],
-            commands: [
-              {
-                syntax: "/dropvie",
-                description: "Sacrifie une vie hardcore.",
-                note: "Tous les joueurs",
-              },
-              {
-                syntax: "/givevie <joueur>",
-                description: "Donne une vie à un joueur.",
-                note: "Permission cantale.givevie (incluse dans cantale.admin)",
-              },
-              {
-                syntax: "/wanted [add|list]",
-                description: "Primes wanted.",
-                note: "Alias : /prime, /primes — tous les joueurs",
-              },
-            ],
-          },
-          {
-            id: "classements",
-            title: "Classements & listes",
-            commands: [
-              {
-                syntax: "/leaderboard <type> [limite]",
-                description:
-                  "Types : kills, deaths, richest, factions, chat_reactions. Limite 1–50 (défaut 10).",
-                note: "Alias : /top, /lb, /classement, /classements",
-              },
-              {
-                syntax: "/listemorts",
-                description: "Joueurs morts définitivement (La Liste).",
-                note: "Alias : /list, /morts, /bans",
-              },
-            ],
-          },
-          {
-            id: "quetes-collections",
-            title: "Quêtes & collections",
-            commands: [
-              {
-                syntax: "/quetes",
-                description:
-                  "GUI jour / semaine / saison. Une quête acceptée à la fois par période.",
-                note: "Alias : /quests — tous les joueurs",
-              },
-              {
-                syntax: "/quetes fac",
-                description: "Courses de faction partagées (première fac arrivée gagne).",
-                note: "Aussi depuis /f",
-              },
-              {
-                syntax: "/collections",
-                description: "Paliers long terme (cultures, minage, mobs, votes, quêtes, pic /bal…).",
-                note: "Alias : /collection — jamais reset",
-              },
-              {
-                syntax: "/saison",
-                description: "Saison en cours (75 jours, calendrier auto).",
-                note: "/saison start : cantale.admin",
-              },
-            ],
-          },
-          {
-            id: "liaison",
-            title: "Discord & site",
-            paragraphs: [
-              "Procédure complète : Discord & site.",
-            ],
-            commands: [
-              {
-                syntax: "/link",
-                description:
-                  "Génère un code Discord à 6 caractères (clic = copier), valable 10 minutes.",
-                note: "Finaliser avec /link sur Discord",
-              },
-              {
-                syntax: "/web",
-                description:
-                  "Obsolète : affiche le lien vers https://www.cantale.world/connexion (OAuth Discord).",
-                note: "Alias : /website, /site — plus de /web link",
-              },
-              {
-                syntax: "/discord <message>",
-                description: "Message vers le salon Discord chat.",
-                note: "/discord mp <joueur> <message> pour un MP Discord",
-              },
-            ],
-          },
-          {
-            id: "factions-renvoi",
-            title: "Factions",
-            paragraphs: [
-              "Tout le détail /f (création, claims, banque, homes de faction…) est dans la catégorie Factions.",
-            ],
-            commands: [
-              {
-                syntax: "/f",
-                description: "Hub des commandes de faction.",
-                note: "Alias : /faction — voir wiki Factions",
-              },
-              {
-                syntax: "/fc [message]",
-                description: "Chat de faction.",
-                note: "Voir Vie de faction",
+                syntax: "/r prestige",
+                description: "Prestige du royaume.",
               },
             ],
           },
@@ -357,250 +658,131 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "teleportation",
         title: "Téléportation",
         summary:
-          "Spawn, homes, warps, /rtp et /events : warmup 3 s, cooldown global 30 s, RTP 5 min.",
-        related: ["commandes-joueur", "grades-permissions", "vie-de-faction", "events-faction"],
+          "Warmup 3 s, cooldown global 30 s, /rtp 5 min. /spawn vers le Hub. /rtp Build ou Ressources. Homes perso : 3 sans grade, 5 Aventurier, 8 VIP, 13 GOAT.",
+        related: ["commandes-joueur", "mondes", "vie-de-royaume", "events-royaume"],
         sections: [
           {
             id: "fonctionnement",
-            title: "Comment ça marche",
-            paragraphs: [
-              "Toute téléportation joueur (spawn, warp, /events, home, /rtp, /tpa, /f spawn, /f go, /f warp, GUI claims) passe par un warmup de 3 secondes immobile. Si tu bouges d'un bloc ou subis des dégâts pendant le compte à rebours, la téléportation est annulée. Impossible de se téléporter pendant un tag de combat.",
-              "Cooldown global : 30 secondes entre deux téléportations, quel que soit le type. /rtp attend en plus 5 minutes (le plus long des deux). Le chunk de destination est préchargé pendant le warmup. /rtp cherche une position sûre de façon asynchrone.",
-              "Exemptés (TP instantanée, sans cooldown ni warmup) : permission cantale.admin, et staff en mode trace (/moderation). VIP, Chèvre et modos hors mode trace ne sont pas exemptés. Les TP staff (/moderation tp, /adminhome) restent hors de ce circuit.",
+            title: "Règles communes",
+            list: [
+              "Warmup 3 secondes immobile. Mouvement ou dégâts : téléportation annulée.",
+              "Cooldown global 30 secondes.",
+              "/rtp : 5 minutes, plus le cooldown global.",
+              "Le combat-tag bloque les téléportations de commande.",
+              "Exemptés : staff admin et mode trace. L'abonnement Couronnes n'exempte pas.",
             ],
           },
           {
-            id: "rtp",
-            title: "/rtp — téléportation aléatoire",
-            paragraphs: [
-              "La commande tire une position dans le même monde, entre environ 500 et 5 000 blocs de ta position actuelle (borné par la world border), sur un sol sûr (pas d'eau, lave, cactus, feu, neige poudreuse, etc.). Jusqu'à 16 tentatives ; si aucune position n'est trouvée, réessaie plus tard.",
-            ],
-            list: [
-              "Cooldown RTP : 5 minutes après une téléportation RTP réussie, en plus du cooldown global 30 s (tu attends le plus long des deux).",
-              "Warmup 3 s immobile pour tout le monde (sauf admin et mode trace /moderation).",
-              "VIP, Chèvre et cantale.cooldown.bypass n'annulent ni le warmup ni les cooldowns de téléportation.",
-            ],
-            commands: [
+            id: "destinations",
+            title: "Destinations",
+            tables: [
               {
-                syntax: "/rtp",
-                description:
-                  "Téléportation aléatoire dans ton monde actuel.",
-                note: "Cooldown 5 min + 30 s global",
-              },
-            ],
-          },
-          {
-            id: "warps",
-            title: "Warps publics & /events",
-            paragraphs: [
-              "Sans argument, /warp (ou /warp list) affiche la liste cliquable des warps. Un clic envoie /warp <nom>. Les warps marqués événement affichent [EVENT] s'ils sont actifs, ou [DÉSACTIVÉ] sinon ; un warp d'événement désactivé refuse la téléportation.",
-              "/events ne liste que les warps d'événement actuellement actifs (cliquables). Ce n'est pas le calendrier des événements de faction automatiques (récolte / minage / PvP).",
-            ],
-            list: [
-              "Cooldown global 30 s après une téléportation réussie (partagé avec spawn, home, rtp, tpa, f spawn…).",
-              "Warmup 3 s immobile (annulé si tu bouges ou prends des dégâts) et blocage en combat.",
-            ],
-            commands: [
-              {
-                syntax: "/warp [nom]",
-                description:
-                  "Sans nom : liste les warps. Avec nom : s'y téléporte.",
-                note: "Cooldown 30 s",
-              },
-              {
-                syntax: "/events",
-                description:
-                  "Liste les warps d'événement actifs et permet d'y aller en un clic.",
-                note: "Même cooldown 30 s / warmup 3 s que /warp",
+                headers: ["Commande", "Destination", "Notes"],
+                rows: [
+                  ["/spawn", "Hub", "Toujours"],
+                  ["/rtp", "Monde Build ou Monde Ressources", "Jamais Hub, jamais Warzone"],
+                  ["/mondes", "Hub, Build, Ressources, Warzone", "GUI ou argument"],
+                  ["/home", "Homes perso", "3 / 5 / 8 / 13 selon le grade"],
+                  ["/r home", "Homes de royaume", "Claim du royaume, Monde Build"],
+                  ["/rw", "Warps de royaume", "Publics si le warp l'est"],
+                  ["/events", "Instance d'event", "Join / spectate / leave"],
+                ],
               },
             ],
           },
           {
-            id: "commandes",
-            title: "Spawn, homes & TPA",
+            id: "tpa",
+            title: "/tpa",
             list: [
-              "/spawn, /home <nom>, /tpa : cooldown global 30 s après une TP réussie (partagé avec warp, rtp, f spawn…). Warmup 3 s.",
-              "Limite de homes personnels (PlayerRank) : Joueur 5 · Aventurier 8 · VIP 10 · Chèvre ∞ · Modo 5 (norme joueur) · Admin/Owner ∞. Pose interdite dans le claim d'une autre faction (sauf admin / /f bypass).",
-              "/tpa et /tpahere : demande valable 60 s ; /tpyes (alias /tpaccept) · /tpno (alias /tpdeny). Le joueur qui se déplace subit le cooldown et le warmup.",
+              "Demande valable 60 s. /tpaccept (alias /tpyes) et /tpdeny (alias /tpno).",
+              "Interdit vers un joueur en Warzone si le demandeur n'y est pas déjà.",
+              "Interdit pendant un siège si l'un des deux est dans un claim belligérant.",
             ],
             commands: [
-              {
-                syntax: "/spawn",
-                description: "Téléporte au spawn du monde world.",
-                note: "Cooldown 30 s · warmup 3 s",
-              },
-              {
-                syntax: "/home",
-                description: "Liste tes homes personnels.",
-              },
-              {
-                syntax: "/home set <nom>",
-                description: "Enregistre ta position actuelle comme home. Impossible dans le claim d'une autre faction (modos inclus ; seuls admin / /f bypass dérogent).",
-              },
-              {
-                syntax: "/home delete <nom>",
-                description: "Supprime un home.",
-                note: "Alias : /home del",
-              },
-              {
-                syntax: "/home <nom>",
-                description: "Téléporte au home nommé.",
-                note: "Cooldown 30 s · warmup 3 s",
-              },
               {
                 syntax: "/tpa <joueur>",
                 description: "Demande à te téléporter vers un joueur.",
-                note: "Expire 60 s · cooldown 30 s (celui qui se tp)",
               },
               {
                 syntax: "/tpahere <joueur>",
                 description: "Demande à un joueur de venir vers toi.",
-                note: "Expire 60 s · cooldown 30 s (celui qui se tp)",
               },
               {
-                syntax: "/tpyes",
-                description: "Accepte la demande en attente.",
-                note: "Alias : /tpaccept",
+                syntax: "/tpaccept",
+                description: "Accepte la demande.",
+                note: "Alias : /tpyes",
               },
               {
-                syntax: "/tpno",
-                description: "Refuse la demande en attente.",
-                note: "Alias : /tpdeny",
+                syntax: "/tpdeny",
+                description: "Refuse la demande.",
+                note: "Alias : /tpno",
               },
             ],
           },
           {
-            id: "bon-a-savoir",
-            title: "Bon à savoir",
-            list: [
-              "VIP / Chèvre : même warmup 3 s et mêmes cooldowns 30 s / 5 min RTP que les autres joueurs. Exemptés uniquement : cantale.admin et mode trace /moderation.",
-              "Homes de faction / f spawn : voir Vie de faction (même cooldown global 30 s).",
-              "Zones protégées (spawn, warps) : pas de claim.",
+            id: "homes",
+            title: "Homes personnels",
+            paragraphs: [
+              "Sans grade : 3 homes. Aventurier : 5. VIP : 8. GOAT : 13. Au prestige joueur max, un slot extra s'achète à /shop custom pour 1 000 000 Cantox.",
+            ],
+            commands: [
+              {
+                syntax: "/sethome <nom>",
+                description: "Pose un home perso.",
+              },
+              {
+                syntax: "/delhome <nom>",
+                description: "Supprime un home perso.",
+              },
+              {
+                syntax: "/home [nom]",
+                description: "Liste ou téléporte.",
+              },
             ],
           },
         ],
       },
       {
         slug: "grades-permissions",
-        title: "Grades & permissions",
+        title: "Confort, prestige et staff",
         summary:
-          "Avantages PlayerRank / RankManager : /daily, vies mensuelles, homes, AH, coffres, AFK, /feed, RTP, vol en claim.",
-        related: [
-          "coffres-inventaires",
-          "recompenses-regulieres",
-          "commandes-joueur",
-          "teleportation",
-          "afk-clearlag",
-        ],
+          "Homes perso selon le grade. Le reste du confort suit le prestige joueur ou l'abonnement Couronnes. Daily 1 000 sans bonus payant. Le staff n'a aucun avantage QoL de grade payant.",
+        related: ["prestige", "coffres-inventaires", "couronnes-boutique", "commandes-joueur"],
         sections: [
           {
-            id: "tableau",
-            title: "Avantages par grade (joueurs)",
+            id: "confort",
+            title: "D'où vient le confort",
             paragraphs: [
-              "Sources : PlayerRank, RankManager, PrivateChestService, AfkListener, FeedCommand, RtpCommand, TeleportDelayManager, AuctionManager, HomeManager. Grade de base = Joueur (NONE).",
+              "Homes perso : 3 sans grade, 5 Aventurier, 8 VIP, 13 GOAT. Coffres privés, enderchest, types HDV, /feed et vol en claim suivent le prestige joueur. Les abonnements ajoutent du confort. P6 atteint 22 types HDV. Jamais un avantage PvP.",
             ],
             tables: [
               {
-                caption: "Bonus et limites",
-                headers: [
-                  "Grade",
-                  "Bonus /daily",
-                  "Vies/mois",
-                  "Homes",
-                  "/ah",
-                  "Coffres",
-                  "Anti-AFK",
-                ],
+                headers: ["Confort", "Sans grade / P0", "Grade ou P6"],
                 rows: [
-                  ["Joueur", "+0 (base 1 000)", "0", "3", "3", "/pc 27", "10 min"],
-                  ["Aventurier", "+2 500", "1", "5", "5", "/pc 54", "15 min"],
-                  ["VIP", "+10 000", "2", "10", "12", "/pc + /pc2 (54)", "30 min"],
-                  ["Chèvre", "+100 000", "3", "999", "20", "/pc+/pc2+/pc3", "60 min"],
-                ],
-              },
-              {
-                caption: "Commandes & téléportation",
-                headers: ["Grade", "/feed", "/rtp", "Warmup TP", "Vol en claim"],
-                rows: [
-                  ["Joueur / Aventurier", "Non", "5 min + 30 s", "3 s", "Non"],
-                  ["VIP", "Oui (3 min)", "5 min + 30 s", "3 s", "Non"],
-                  ["Chèvre", "Oui (1 min)", "5 min + 30 s", "3 s", "Oui"],
+                  ["Homes perso", "3", "5 Aventurier, 8 VIP, 13 GOAT"],
+                  ["Annonces HDV", "3", "12"],
+                  ["PC", "27 slots", "PC 54 + 2e PC 54 + 3e PC"],
+                  ["EC", "27 slots", "54 slots"],
+                  ["/feed", "Non", "Oui dès P3"],
+                  ["Vol dans ses claims", "Non", "Oui"],
                 ],
               },
             ],
           },
           {
-            id: "details",
-            title: "Précisions",
-            list: [
-              "Vies mensuelles : items Vie à la connexion, une fois par mois calendaire (RankManager).",
-              "/daily (MC ou Discord lié) : 1 000 + dailyCantox. Staff (Modo/Admin/Owner) : bonus grade 0 → 1 000 seulement.",
-              "Vol en claim : uniquement grade Chèvre (`PlayerRank.CHEVRE`) — pas Modérateur / Admin / Owner (sauf s'ils ont aussi le grade Chèvre).",
-              "Deux effets : (1) vol créatif `hasUnlimitedFlight` — double-tap espace dans un claim de TA faction ; (2) fouille des conteneurs `canStealInClaims` dans un claim ÉTRANGER (allié ou ennemi). Les membres de la fac propriétaire ouvrent toujours leurs coffres.",
-              "Anti-AFK détaillé : article AFK & clear-lag.",
+            id: "daily",
+            title: "Daily",
+            paragraphs: [
+              "/daily verse 1 000 Cantox, une fois par jour, pour tout le monde. Aucun grade payant n'augmente ce montant.",
             ],
           },
           {
             id: "staff",
-            title: "Grades staff",
+            title: "Staff",
             list: [
-              "Modérateur — cantale.moderator : /moderation, /vanish, /tag, /modhelp, /adminhome, /adminec, /adminpc. Aucun avantage de grade payant : 1 coffre 27 slots, homes = la norme joueur, /ah 3, pas de /feed ni d'avantages VIP. AFK 60 min (outil de modération). Pas de vol en claim (ni vol créatif, ni fouille coffres étrangers).",
-              "Admin / Owner — cantale.admin (enfants : givevie, moderator, feed, anticheat…). Tous les avantages staff (coffres ×3 54 slots, homes illimités, /ah 20) ; jamais kick AFK. Pas de vol en claim via le grade. Bypass claim (op / cantale.admin) = outil de modération, pas un perk « vol ».",
-            ],
-            commands: [
-              {
-                syntax: "/adminhome check <joueur>",
-                description: "Liste les homes du joueur (coords + monde).",
-                note: "cantale.moderator / cantale.admin — aliases : list, ls",
-              },
-              {
-                syntax: "/adminhome tp <joueur> <nom>",
-                description: "Téléporte le staff vers ce home (immédiat, sans cooldown).",
-                note: "Forme courte : /adminhome <joueur> <nom> — aliases commande : /ahome, /seehome",
-              },
-              {
-                syntax: "/adminhome delete <joueur> <nom>",
-                description: "Supprime ce home du joueur (en ligne ou hors ligne, log console).",
-                note: "cantale.moderator / cantale.admin",
-              },
-              {
-                syntax: "/adminec <joueur>",
-                description: "Ouvre l'ender chest du joueur. Édition live si en ligne. Hors ligne : Paper n'expose pas OfflinePlayer#getEnderChest — legacy DB seulement si encore présent.",
-                note: "cantale.moderator — aliases : /aec, /seeec",
-              },
-              {
-                syntax: "/adminpc <joueur> [1|2|3]",
-                description: "Ouvre les coffres privés (PC) du joueur (DB/cache, éditable en ligne ou hors ligne). Navigation entre PC selon le grade de la cible.",
-                note: "cantale.moderator — aliases : /apc, /sepc",
-              },
-              {
-                syntax: "/rank <set|remove|info> <joueur> [grade]",
-                description: "Gère le grade en base (player_permissions).",
-                note: "cantale.admin — OWNER|ADMIN|MODERATOR|AVENTURIER|VIP|CHEVRE|NONE",
-              },
-              {
-                syntax: "/feed",
-                description: "Restaure faim + saturation.",
-                note: "VIP+ ou cantale.feed / cantale.admin",
-              },
-            ],
-          },
-          {
-            id: "chevre-par-le-jeu",
-            title: "Chèvre par les caisses",
-            paragraphs: [
-              "Le code prévoit l'attribution du grade Chèvre si un Cadeau du Roi aboutit en Légendaire. Ouverture normale d'un Ticket Légendaire → ticket Discord. Voir Caisses & clés (ascension).",
-            ],
-          },
-          {
-            id: "permissions",
-            title: "Permissions plugin.yml",
-            list: [
-              "cantale.admin (défaut op) — admin ; enfants givevie, moderator, feed, anticheat.alerts, anticheat.bypass.",
-              "cantale.moderator — modération.",
-              "cantale.givevie — /givevie.",
-              "cantale.feed — /feed sans être VIP+.",
-              "cantale.cooldown.bypass — ignore les cooldowns CooldownManager hors téléportation (ex. /feed). Les TP (30 s / 5 min RTP / warmup 3 s) ne sont pas bypassés.",
+              "Les modos n'ont aucun avantage QoL de grade payant.",
+              "Outils staff : modération, inspection d'inventaires, /lastdeath, /waradmin, /chunkprotect, /jury, /combattant.",
+              "/lastdeath est une commande staff : inventaire de la dernière mort, restitution.",
             ],
           },
         ],
@@ -608,229 +790,167 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
     ],
   },
   {
-    slug: "factions",
-    name: "Factions",
+    slug: "royaumes",
+    name: "Royaumes",
     tagline: "Le fer seul, la bannière ensemble",
     description:
-      "Création, claims, pouvoir, banque, homes/warps et permissions : règles exactes du plugin.",
+      "Création à deux, claims, claims renforcés, banque, homes, /rw, /rshop et permissions. /r est la commande principale ; /f reste un alias.",
     articles: [
       {
-        slug: "creer-gerer-faction",
-        title: "Créer & gérer sa faction",
+        slug: "creer-gerer-royaume",
+        title: "Créer et gérer son royaume",
         summary:
-          "Toutes les commandes /f, grades, permissions fixes et sources de pouvoir (création 65, membres, PvP, banque, events, admin).",
+          "Créer à deux joueurs, grades, permissions configurables, diplomatie. /r create, /r perms, /r ally. Claims R0 = 40.",
         featured: true,
-        related: ["claims-territoire", "vie-de-faction", "events-faction"],
+        related: ["claims-territoire", "vie-de-royaume", "prestige", "guerre-siege"],
         sections: [
-          {
-            id: "commandes",
-            title: "Toutes les commandes /f",
-            paragraphs: [
-              "Sans argument, /f ouvre le menu. Alias principal : /faction.",
-            ],
-            tables: [
-              {
-                caption: "Gestion & infos",
-                headers: ["Commande", "Effet", "Qui"],
-                rows: [
-                  ["/f", "Menu de faction", "Tous"],
-                  ["/f help", "Liste d'aide en chat", "Tous"],
-                  ["/f create <nom>", "Crée la fac, claim le chunk, pose le f-spawn", "Hors faction ; zone claimable"],
-                  ["/f rename <nouveau_nom>", "Renomme + régénère le tag (chat/TAB/nametag/Discord)", "Chef · alias /f name, /f renommer"],
-                  ["/f info [nom]", "Tag, chef, membres, claims, pouvoir, claims max", "Tous"],
-                  ["/f list", "Liste des factions", "Tous"],
-                  ["/f members", "Membres + rang + online", "Membre"],
-                  ["/f join …", "Message : il faut être invité (pas de join libre)", "Tous"],
-                  ["/f perms [grade]", "Permissions fixes du grade", "Membre"],
-                  ["/f disband", "Dissolution définitive", "Chef"],
-                ],
-              },
-              {
-                caption: "Membres",
-                headers: ["Commande", "Effet", "Qui"],
-                rows: [
-                  ["/f invite <pseudo>", "Invitation 5 min (cible online)", "FACCEPT (Officier+) ou chef"],
-                  ["/f accept", "Rejoint en Recrue", "Invité"],
-                  ["/f deny", "Refuse l'invitation", "Invité · alias /f refuse"],
-                  ["/f leave", "Quitte (−5 pouvoir). Chef seul → destruction ; chef avec membres → bloqué", "Membre"],
-                  ["/f kick <pseudo>", "Expulse (−5). Pas le chef ; pas rang ≥ soi", "FKICK (Officier+) ou chef"],
-                  ["/f ban <pseudo>", "Kick équivalent (liste ban non persistée)", "BAN (Officier+) ou chef"],
-                  ["/f promote <pseudo>", "Recrue→Membre→Vétéran→Officier", "Chef · alias /f promo"],
-                  ["/f demote <pseudo>", "Officier→Vétéran→Membre→Recrue", "Chef · alias /f demo"],
-                ],
-              },
-              {
-                caption: "Territoire & mobilité",
-                headers: ["Commande", "Effet", "Qui / notes"],
-                rows: [
-                  ["/f claim", "Claim chunk actuel", "ADD_CLAIMS (Membre+) · quota · contigu · distance 2"],
-                  ["/f unclaim", "Unclaim si claim de ta fac", "REMOVE_CLAIMS (Officier+)"],
-                  ["/f autoclaim on|off", "Claim auto en wilderness", "ADD_CLAIMS"],
-                  ["/f map", "GUI inventaire 9×5 : claim/unclaim au clic (gris/vert), couleurs diplomatie", "Sans cooldown"],
-                  ["/f map chat", "Ancienne grille chat 11×11 (+ # @ X = P -)", "Cooldown 30 s"],
-                  ["/f secret", "Cache claims/spawn 1 h", "SECRET (Officier+) · CD 24 h"],
-                  ["/f spawn", "TP f-spawn", "Cooldown global 30 s · warmup 3 s"],
-                  ["/f go", "Même TP f-spawn (même cooldown 30 s)", "Membre"],
-                  ["/f setspawn", "Pose f-spawn (dans un claim)", "Chef"],
-                  ["/f warp [nom]", "Liste / TP warp de fac", "FWARP (Membre+) · CD 30 s"],
-                  ["/f setwarp <nom>", "Crée warp (dans un claim)", "FWARP · quota warps"],
-                  ["/f delwarp <nom>", "Supprime un warp", "FWARP"],
-                ],
-              },
-              {
-                caption: "Banque & chat",
-                headers: ["Commande", "Effet", "Qui"],
-                rows: [
-                  ["/f bank", "Ouvre la GUI banque (dépôt / retrait / pouvoir / historique)", "INFO_BANK / BANK_ADD / chef"],
-                  ["/f bank add|deposit <n>", "Dépose Cantox perso → banque", "BANK_ADD (Recrue+) ou chef"],
-                  ["/f bank take|withdraw <n>", "Retire banque → perso", "BANK_TAKE (Officier+) ou chef"],
-                  ["/f power", "GUI pouvoir : quotas, paliers, achat", "Membres (achat : chef/officier)"],
-                  ["/f bank power", "Même GUI pouvoir", "Membres (achat : chef/officier)"],
-                  ["/f bank power <n>", "Achète n unités (+10 pouvoir/unité) en chat (1–50)", "Chef, Officier, ou BANK_TAKE"],
-                  ["/f c [msg]", "Toggle chat fac ou envoi direct", "Membre"],
-                  ["/fc [msg]", "Raccourci chat fac", "Membre"],
-                ],
-              },
-            ],
-            commands: [
-              {
-                syntax: "/f disband",
-                description: "Dissout la faction (claims retirés, rôles Discord sync).",
-                note: "Alias : /f delete, /f supprimer",
-              },
-              {
-                syntax: "/f perms [grade]",
-                description: "Affiche les permissions du grade (fixes, non configurables).",
-                note: "Alias : /f permissions",
-              },
-            ],
-          },
           {
             id: "creation",
             title: "Création",
             list: [
-              "Impossible si déjà en faction, nom invalide / déjà pris, zone protégée (spawn/warp), ou chunk déjà claim.",
-              "Nom : 3–16 caractères, lettres (accents OK), chiffres, _ et - (pas d'espaces) — mêmes règles pour /f rename et /admin f rename.",
-              "Tag auto : 4 premiers caractères du nom (majuscules), suffixe numérique si collision.",
-              "Effets immédiats : claim du chunk actuel + f-spawn à ta position + annonce Discord si salon configuré.",
-              "config factions.min-members-create (8) est lu mais non vérifié à la création (TODO dans le code).",
-            ],
-          },
-          {
-            id: "renommer",
-            title: "Renommer",
-            list: [
-              "Chef : /f rename <nouveau_nom> (alias /f name, /f renommer).",
-              "Staff : /admin f rename <faction> <nouveau_nom>.",
-              "Met à jour le nom et régénère le tag ; rafraîchit les préfixes (chat / TAB / nametag) des membres en ligne ; renomme le rôle Discord dédié s'il existe.",
-            ],
-          },
-          {
-            id: "grades-perms",
-            title: "Grades & permissions",
-            paragraphs: [
-              "Permissions fixes par grade (FactionPermissions). Le chef bypass tout. Le Vétéran n'a pas d'entrée dans la table → aucune permission de cette liste.",
-            ],
-            tables: [
-              {
-                caption: "Qui peut quoi",
-                headers: ["Permission", "Recrue", "Membre", "Vétéran", "Officier", "Chef"],
-                rows: [
-                  ["BANK_ADD (déposer)", "oui", "oui", "—", "oui", "oui"],
-                  ["ADD_CLAIMS / autoclaim", "—", "oui", "—", "oui", "oui"],
-                  ["INFO_BANK (voir banque)", "—", "oui", "—", "oui", "oui"],
-                  ["FWARP (warps)", "—", "oui", "—", "oui", "oui"],
-                  ["REMOVE_CLAIMS", "—", "—", "—", "oui", "oui"],
-                  ["FACCEPT (inviter)", "—", "—", "—", "oui", "oui"],
-                  ["FKICK / BAN / UNBAN", "—", "—", "—", "oui", "oui"],
-                  ["BANK_TAKE / power buy", "—", "—", "—", "oui", "oui"],
-                  ["SECRET", "—", "—", "—", "oui", "oui"],
-                  ["SET_PERMS / CULTURES (flags)", "—", "—", "—", "—", "oui"],
-                ],
-              },
-            ],
-            list: [
-              "Promouvoir : Recrue → Membre → Vétéran → Officier (chef seul).",
-              "CULTURES (fermes publiques) : activé seulement si Recrue a CULTURES — ce n'est pas le cas → récolte publique off.",
-              "Alliés (diplomatie) : build / portes comme membres ; conteneurs (coffres…) réservés aux membres + grade Chèvre (vol). Pose de stockage toujours réservée au claim de sa propre fac.",
-            ],
-          },
-          {
-            id: "pouvoir",
-            title: "Sources de pouvoir",
-            tables: [
-              {
-                caption: "Gains / pertes",
-                headers: ["Source", "Δ pouvoir", "Détail code"],
-                rows: [
-                  ["Création", "+65", "BASE 60 + POWER_PER_MEMBER 5 (chef)"],
-                  ["Join membre", "+5", "FactionManager#addMember"],
-                  ["Leave / kick", "−5", "Plancher 0 + retrait claims hors quota (plus récents d'abord)"],
-                  ["Kill PvP", "+5 tueur / −5 victime", "PlayerListener (si les deux ont une fac)"],
-                  ["Event faction top 5", "+50 / +35 / +25 / +15 / +10", "events.yml → FactionEventManager"],
-                  ["/f bank power", "+10 pouvoir / unité achetée", "Débit banque ; power_purchased += unités"],
-                  ["/f power", "—", "GUI quotas + paliers + achat"],
-                  ["/admin addpower <fac> <n>", "+n", "Staff"],
-                  ["/admin f rename <fac> <nom>", "—", "Staff : renomme + tag"],
-                ],
-              },
-              {
-                caption: "Quotas dérivés du pouvoir",
-                headers: ["Quota", "Formule"],
-                rows: [
-                  ["Claims max", "max(5, pouvoir / 10) — division entière"],
-                  ["Warps de fac", "si pouvoir < 60 → 1 ; sinon 1 + (pouvoir − 60) / 30"],
-                  [
-                    "Hoppers posables (claims de la fac)",
-                    "max(0, pouvoir / 20) — config `factions.hopper-limit` (divisor 20, min 0)",
-                  ],
-                ],
-              },
-              {
-                caption: "Achat banque — config actuelle",
-                headers: ["Paramètre", "Valeur"],
-                rows: [
-                  ["Formule prix", "cost(i) = floor(base × growth^(i × 10)) · i = power_purchased (unités)"],
-                  ["power-per-unit", "10 — Acheter 1 → +10 pouvoir ; n → +10×n"],
-                  ["base", "5 000 Cantox"],
-                  ["growth", "1,18"],
-                  ["max-per-purchase", "1 à 50 unités"],
-                  ["1re unité (i=0)", "5 000 Cantox → +10 pouvoir"],
-                  ["2e unité (i=1)", "floor(5000 × 1,18^10) ≈ 26 168 Cantox → +10 pouvoir"],
-                ],
-              },
-            ],
-            list: [
-              "Exemple fac neuve (pouvoir 65) : claims max 6, warps 1, hoppers 3.",
-              "PowerManager (gains/pertes quotidiens) existe mais n'est pas branché → pas une source active.",
+              "Minimum 2 joueurs sans royaume dans un rayon de 32 blocs.",
+              "Nom : 3 à 16 caractères, lettres, chiffres, _ et -.",
+              "Coût : 0 Cantox. Le premier claim du chunk courant est posé s'il est libre, dans le Monde Build uniquement.",
+              "Commande : /r create <nom>.",
             ],
             commands: [
               {
-                syntax: "/f power",
-                description:
-                  "GUI : pouvoir actuel, formules claims/warps/hoppers, paliers suivants, achat 1/2/3/5/max unités (1 → +10 pouvoir).",
-                note: "Tous les membres voient l'info ; achat réservé officiers / chef (ou BANK_TAKE). Alias : /f pouvoir",
+                syntax: "/r create <nom>",
+                description: "Crée le royaume.",
+                note: "Alias : /f create",
               },
               {
-                syntax: "/f bank power",
-                description:
-                  "Ouvre la même GUI pouvoir. Aussi accessible depuis /f et /f bank.",
+                syntax: "/r disband",
+                description: "Dissout le royaume, avec confirmation.",
               },
               {
-                syntax: "/f bank power <nombre>",
-                description:
-                  "Achète n unités en chat (+10 pouvoir/unité). Officiers / chef (ou BANK_TAKE). Max 50.",
+                syntax: "/r rename <nom>",
+                description: "Renomme le royaume. Coût en Cantox.",
               },
               {
-                syntax: "/admin addpower <faction> <montant>",
-                description: "Ajoute du pouvoir à une faction.",
-                note: "Staff",
+                syntax: "/r desc <texte>",
+                description: "Change la description.",
               },
               {
-                syntax: "/admin f rename <faction> <nouveau_nom>",
-                description:
-                  "Renomme une faction, régénère le tag, rafraîchit les nametags en ligne et le rôle Discord.",
-                note: "Staff (op) · alias sous-commande : renommer",
+                syntax: "/r info [royaume]",
+                description: "Fiche du royaume.",
+              },
+              {
+                syntax: "/r list",
+                description: "Liste des royaumes.",
+              },
+            ],
+          },
+          {
+            id: "grades",
+            title: "Grades internes",
+            tables: [
+              {
+                headers: ["Grade", "Niveau", "Rôle"],
+                rows: [
+                  ["Recrue", "1", "Nouveau membre"],
+                  ["Membre", "2", "Membre confirmé"],
+                  ["Vétéran", "3", "Membre de confiance"],
+                  ["Officier", "4", "Gestion quotidienne"],
+                  ["Chef", "5", "Propriétaire, toutes permissions"],
+                ],
+              },
+            ],
+            commands: [
+              {
+                syntax: "/r invite <joueur>",
+                description: "Invite un joueur.",
+              },
+              {
+                syntax: "/r join <royaume>",
+                description: "Rejoint après invitation.",
+              },
+              {
+                syntax: "/r leave",
+                description: "Quitte le royaume.",
+              },
+              {
+                syntax: "/r kick <joueur>",
+                description: "Expulse un grade inférieur.",
+              },
+              {
+                syntax: "/r promote <joueur>",
+                description: "Monte un grade.",
+              },
+              {
+                syntax: "/r demote <joueur>",
+                description: "Descend un grade.",
+              },
+              {
+                syntax: "/r leader <joueur>",
+                description: "Transfère le lead, double confirmation.",
+              },
+              {
+                syntax: "/r members",
+                description: "Liste des membres.",
+              },
+            ],
+          },
+          {
+            id: "perms",
+            title: "Permissions",
+            paragraphs: [
+              "/r perms ouvre un GUI d'interrupteurs par grade. Le Chef a toujours toutes les permissions. Un Vétéran a sa propre ligne dans la matrice.",
+            ],
+            tables: [
+              {
+                caption: "Défauts Saison 1",
+                headers: ["Clé", "Effet", "Recrue", "Membre", "Vétéran", "Officier", "Chef"],
+                rows: [
+                  ["BUILD", "Poser / casser dans les claims", "non", "oui", "oui", "oui", "oui"],
+                  ["CONTAINERS", "Ouvrir coffres / fours du royaume", "non", "oui", "oui", "oui", "oui"],
+                  ["SPAWNERS", "Poser / casser spawners", "non", "non", "oui", "oui", "oui"],
+                  ["CLAIM", "Claim / unclaim", "non", "oui", "oui", "oui", "oui"],
+                  ["INVITE", "Inviter", "non", "non", "non", "oui", "oui"],
+                  ["KICK", "Expulser un grade inférieur", "non", "non", "non", "oui", "oui"],
+                  ["BANK_ADD", "Déposer en banque", "oui", "oui", "oui", "oui", "oui"],
+                  ["BANK_TAKE", "Retirer de la banque", "non", "non", "non", "oui", "oui"],
+                  ["BANK_INFO", "Voir le solde", "non", "oui", "oui", "oui", "oui"],
+                  ["HOME_TP", "Utiliser les homes de royaume", "oui", "oui", "oui", "oui", "oui"],
+                  ["HOME_SET", "Poser / supprimer un home de royaume", "non", "non", "non", "oui", "oui"],
+                  ["WARP", "Créer / supprimer un /rw", "non", "non", "non", "oui", "oui"],
+                  ["SHOP", "Créer / prix / item d'un /rshop", "non", "non", "non", "oui", "oui"],
+                  ["REINFORCE", "Convertir un claim en claim renforcé", "non", "non", "non", "oui", "oui"],
+                  ["WAR", "Guerre, paix, capitulation, diplomatie", "non", "non", "non", "oui", "oui"],
+                  ["PERMS", "Modifier la matrice", "non", "non", "non", "non", "oui"],
+                ],
+              },
+            ],
+            list: [
+              "CULTURES : politique publique, défaut non. Le Chef active le toggle pour autoriser les étrangers à récolter.",
+              "Alliés : permissions séparées. Défaut : entrer, sans ouvrir les coffres, sans casser.",
+            ],
+            commands: [
+              {
+                syntax: "/r perms",
+                description: "Ouvre la matrice de permissions.",
+              },
+            ],
+          },
+          {
+            id: "diplomatie",
+            title: "Diplomatie",
+            list: [
+              "/r ally <royaume> propose une alliance. Elle n'existe que si l'autre accepte. Expiration 15 min.",
+              "/r unally <royaume> (alias /r neutral) rompt l'alliance, annonce aux deux royaumes.",
+              "Une guerre rompt l'alliance.",
+              "Alliés : claims bleus, pas de tir allié dans les claims alliés hors event.",
+              "La guerre a son propre flux. Voir Guerre et siège.",
+            ],
+            commands: [
+              {
+                syntax: "/r ally <royaume>",
+                description: "Propose ou accepte une alliance.",
+              },
+              {
+                syntax: "/r unally <royaume>",
+                description: "Rompt l'alliance.",
+                note: "Alias : /r neutral",
               },
             ],
           },
@@ -838,353 +958,185 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
       },
       {
         slug: "claims-territoire",
-        title: "Claims & territoire",
+        title: "Claims et territoire",
         summary:
-          "Quota claims, contiguïté, distance minimale, wilderness, PASDIC, PvP (safe chez soi), casse/pose (stockage & explosifs) et mode secret.",
-        related: ["creer-gerer-faction", "vie-de-faction", "trois-vies", "items-forges"],
+          "Claims uniquement dans le Monde Build. Quota selon le prestige royaume, R0 = 40. Claim renforcé, patrimoine, PvP coupé hors fenêtre de siège.",
+        related: ["creer-gerer-royaume", "guerre-siege", "prestige", "spawners"],
         sections: [
           {
-            id: "revendiquer",
-            title: "Claim / unclaim",
-            tables: [
-              {
-                headers: ["Règle", "Valeur"],
-                rows: [
-                  ["Quota", "max(5, pouvoir / 10)"],
-                  ["Contiguïté", "Doit toucher un claim existant (N/S/E/O) — sauf 1er claim du monde"],
-                  ["Distance min autres facs", "2 chunks (Chebyshev) — voisins diagonaux inclus"],
-                  ["Zones protégées", "SpawnProtection.canClaim = false → claim refusé"],
-                  ["Perte de pouvoir", "Claims en trop retirés (plus récents d'abord)"],
-                  ["/f autoclaim", "Mêmes règles que /f claim, silencieux si échec"],
-                ],
-              },
+            id: "regles",
+            title: "Règles de claim",
+            list: [
+              "Uniquement dans le Monde Build.",
+              "Protection par défaut : pas de vol, pas de grief, pas d'ouverture de conteneurs par un étranger.",
+              "PvP dans un claim : interdit hors fenêtre de siège en guerre, ou event PvP global.",
+              "Hors claim, dans le Monde Build, le PvP reste désactivé.",
+              "Nombre max de claims = prestige royaume. R0 = 40.",
+              "Taxe de territoire prélevée sur la banque, réduite par les Négociants.",
             ],
             commands: [
               {
-                syntax: "/f claim",
+                syntax: "/r claim",
                 description: "Revendique le chunk actuel.",
-                note: "ADD_CLAIMS (Membre+)",
               },
               {
-                syntax: "/f unclaim",
-                description: "Retire uniquement un claim de ta propre faction.",
-                note: "REMOVE_CLAIMS (Officier+)",
+                syntax: "/r unclaim",
+                description: "Retire le claim du chunk actuel.",
               },
               {
-                syntax: "/f autoclaim on|off",
-                description: "Claim auto en marchant en wilderness.",
+                syntax: "/r autoclaim",
+                description: "Claim automatique en se déplaçant.",
               },
               {
-                syntax: "/f map",
-                description:
-                  "Ouvre la carte inventaire (grille 9×5 chunks centrée sur toi). Vert = ta fac, lime = ta position, gris = claimable (clic gauche), rouge = interdit/ennemi, bleu = allié, orange = autre, violet = PASDIC. Clic droit sur un claim de ta fac = unclaim. Mêmes règles que /f claim et /f unclaim (quota, contiguïté N/S/E/O, distance 2, zone protégée). Fermer / actualiser en bas.",
-              },
-              {
-                syntax: "/f map chat",
-                description:
-                  "Ancienne carte chat 11×11 (N en haut) : + = toi, # ta fac, @ allié, X ennemi, = autre, P PASDIC, - wilderness. Claims en /f secret masqués aux non-membres.",
-                note: "Cooldown 30 s",
+                syntax: "/r map",
+                description: "Carte des claims. Utile aussi sur Bedrock, sans minimap.",
               },
             ],
           },
           {
-            id: "wilderness",
-            title: "Wilderness (hors claim)",
-            list: [
-              "Casse, pose et interactions libres (coffres/portes des structures inclus).",
-              "Exception : blocs de stockage (liste config) — pose interdite hors claim de ta propre faction, sauf CRAFTING_TABLE et fours (FURNACE, BLAST_FURNACE, SMOKER).",
-              "PvP libre (aucun ClaimListener).",
-              "Autoclaim ne s'applique qu'en wilderness.",
-            ],
-          },
-          {
-            id: "pvp-claims",
-            title: "PvP dans les claims",
+            id: "renforce",
+            title: "Claim renforcé",
             paragraphs: [
-              "ClaimListener#onEntityDamage (joueurs, projectiles, nuages de potion, pets). Position = claim sous la victime. Indépendant du tag combat.",
-            ],
-            tables: [
-              {
-                headers: ["Situation", "PvP"],
-                rows: [
-                  ["Wilderness (pas de claim)", "Libre"],
-                  ["Claim PASDIC (spawn/warp)", "Annulé — pas de PvP (impossible d'initier)"],
-                  ["Étranger → membre dans le claim de SA fac", "Toujours annulé (tag combat ou non)"],
-                  ["Membre / allié → étranger dans ce claim", "Autorisé (one-way)"],
-                  ["Victime dans un claim ennemi / sans fac / intrus chez toi", "Autorisé"],
-                  ["Attaquant op ou cantale.admin", "Pas de restriction claim"],
-                ],
-              },
+              "Le claim renforcé remplace l'ancienne protection spéciale. Nom joueur : claim renforcé.",
             ],
             list: [
-              "Être chez soi = safe : un étranger ne peut pas te frapper dans ton claim, même s'il (ou toi) est en tag combat.",
-              "Un intrus dans ton claim n'est pas safe : tu (et tes alliés) pouvez le tuer.",
-              "Friendly fire entre membres hors de leur claim : non géré ici (wilderness = libre).",
-              "Tag combat (20 s) : impossible d'entrer en zone no-PvP (PASDIC / ton claim) tant que tu es tagué — voir Combat & Vies. Le tag ne contourne jamais le PvP one-way.",
-            ],
-          },
-          {
-            id: "protection-claim",
-            title: "Protection d'un claim normal",
-            paragraphs: [
-              "Membres et cantale.admin/op : tout autorisé. Alliés : build/interact (portes…) mais pas les conteneurs sauf Chèvre. Étrangers : règles ci-dessous (ClaimListener).",
-            ],
-            tables: [
-              {
-                headers: ["Action (étranger)", "Autorisé ?"],
-                rows: [
-                  ["Casser stockage / cultures", "Non"],
-                  ["Casser autre bloc", "Oui"],
-                  ["Poser TNT, lodestone, obsidienne, cristal End, ancre, seaux, wither (têtes)", "Oui (explosive-place-blocks + défauts Java)"],
-                  ["Poser un lit", "Non — le wither est le seul moyen de casser l'obsidienne"],
-                  ["Allumer TNT / poser cristal / vider seau d'eau ou lave", "Oui (hors PASDIC)"],
-                  ["Poser tout autre bloc", "Non"],
-                  ["Ouvrir conteneurs lootables (coffres, fours, hoppers, shulkers…)", "Non — sauf grade Chèvre (vol)"],
-                  ["Ateliers (craft, enclume…)", "Non (étrangers) ; alliés oui"],
-                  ["Interagir portes / boutons…", "Non (étrangers) ; alliés oui"],
-                  ["Explosions", "Oui (sauf blocs en claim PASDIC, chunks fortifiés par rune, et le claim du f-spawn : aucune explosion, comme une rune)"],
-                ],
-              },
-              {
-                headers: ["Accès conteneurs lootables", "Qui ?"],
-                rows: [
-                  ["Membre de la fac propriétaire", "Toujours"],
-                  ["Allié / ennemi / sans fac", "Uniquement Chèvre (`canStealInClaims`)"],
-                  ["PASDIC", "Membres seulement (pas de vol)"],
-                  ["op / cantale.admin", "Bypass modération"],
-                ],
-              },
-              {
-                caption: "Stockage — pose réservée au claim de SA faction",
-                headers: ["Catégorie (config storage-blocks)", "Exemples"],
-                rows: [
-                  ["Conteneurs", "CHEST, TRAPPED_CHEST, BARREL, HOPPER, DISPENSER, DROPPER, ENDER_CHEST"],
-                  ["Shulkers", "SHULKER_BOX + toutes couleurs"],
-                  ["Fours", "FURNACE, BLAST_FURNACE, SMOKER"],
-                  ["Tables / ateliers", "CRAFTING_TABLE, SMITHING_TABLE, LOOM, STONECUTTER, GRINDSTONE, FLETCHING_TABLE, CARTOGRAPHY_TABLE, BREWING_STAND, ANVIL…"],
-                ],
-              },
-            ],
-            list: [
-              "Pose de stockage : refusée en wilderness, claim ennemi et claim allié — uniquement claim de ta fac (sauf op/admin).",
-              "Exception wilderness : CRAFTING_TABLE, FURNACE, BLAST_FURNACE, SMOKER posables hors claim (restent protégés à la casse dans les claims via storage-blocks). Autres ateliers (smithing, loom, etc.) et conteneurs (coffres, shulkers, hoppers…) : toujours réservés au claim de ta fac.",
-              "Hoppers (anti-lag) : craft vanilla interdit (hopper + wagonnet à hopper). Achat au /shop uniquement (150 000 Cantox, cap 4/j, pas de revente). Pose limitée par le pouvoir de fac : max(0, pouvoir / 20) hoppers dans les claims de la fac (comptage des hoppers déjà posés). Place-only : unclaim / dépassement ne retire pas les hoppers existants.",
-              "Spawners Cantale : pose uniquement dans tes claims, interdits en PASDIC. Empilement palier 1–8 (clic droit, même mob ; refuse si total > 8). Touché de soie (toute pioche, bois inclus) = 1 item du palier ; sans soie = rien. Vendables à l'/ah, pas au /shop.",
-            ],
-          },
-          {
-            id: "spawners",
-            title: "Spawners Cantale",
-            paragraphs: [
-              "Items custom (PDC : type, palier 1–8, rareté). Nom FR du type « Spawner à Cochon x3 ». Hologramme au-dessus du bloc. Cadence linéaire : N mobs toutes les (8/N) s. T1 : 1/8 s ≈ 7,5/min. T8 cheat : 8 mobs / 1 s (480/min). Golem de fer, ravageur, grand gardien, évocateurs et piglin brute : intervalle ×2. Spawn ignore lumière / biome / cap vanilla ; uniquement dans le chunk claimé d'origine. Pas de bosses, pas de ghast ni de shulker.",
-            ],
-            tables: [
-              {
-                caption: "Mobs",
-                headers: ["Rareté", "Mobs"],
-                rows: [
-                  ["Rare", "Vache, cochon, mouton, poulet, lapin, champimeuh, poulpe, abeille, zombie, squelette, araignée, creeper, husk, noyé, vagabond, araignée venimeuse, envasé, poisson d'argent, zombie-villageois"],
-                  ["Épique", "Enderman, blaze, sorcière, slime, gardien, ours polaire, piglin, piglin zombifié, hoglin, phantom, wither squelette, pilleur, vindicateur, arpenteur, endermite, breeze, poulpe lumineux, chèvre, panda"],
-                  ["Mythique", "Cube de magma, golem de fer, grand gardien, piglin brute, zoglin, ravageur, évocateurs"],
-                ],
-              },
-              {
-                caption: "Cadence linéaire (intervalle = 8 s / palier)",
-                headers: ["Palier", "Mobs / cycle", "Intervalle", "Débit"],
-                rows: [
-                  ["1", "1", "8 s", "7,5/min"],
-                  ["2", "2", "4 s", "30/min"],
-                  ["3", "3", "≈2,67 s", "67,5/min"],
-                  ["4", "4", "2 s", "120/min"],
-                  ["5", "5", "1,6 s", "187,5/min"],
-                  ["6", "6", "≈1,33 s", "270/min"],
-                  ["7", "7", "≈1,14 s", "367,5/min"],
-                  ["8", "8", "1 s", "480/min (8/s)"],
-                ],
-              },
-            ],
-            list: [
-              "Clic droit même mob : additionne les paliers, refuse si total > 8.",
-              "Caisses : Rare 5 %, Épique 3 %, Mythique/Légendaire 1,5 % (pas Vote).",
-              "Staff : /spawner give <joueur> <mob> [tier].",
-            ],
-          },
-          {
-            id: "pasdic",
-            title: "PASDIC",
-            list: [
-              "Flag par claim (admin : /pasdic set true|false).",
-              "Non-membres : aucune casse, aucune pose (TNT incluse), aucune interaction.",
-              "Pas de PvP (voir section PvP) — impossible d'initier un combat.",
-              "Entrée en Survival → Adventure forcé (sauf membres de la fac propriétaire, op, cantale.admin, créatif/spectateur).",
-              "Sortie → Survival rétabli si Adventure imposé par PASDIC.",
-              "Tag combat actif : entrée refusée (mouvement / pearl / portail) ; sortie libre.",
-              "Explosions : blocs PASDIC retirés de la liste de destruction.",
-              "Visible sur la carte site (layer PASDIC).",
-              "Impossible d'activer un PASDIC sur un claim qui contient des spawners ou du stockage (coffres, barrels, shulkers, hoppers, fours et autres tile entities à inventaire) — erreur, rien n'est détruit. Les autres chunks propres d'une sélection peuvent passer.",
-              "Direction / owner / admin site (allowlist Discord + rôles Direction/Admin + grade Minecraft OWNER/ADMIN) : sur /carte, bouton Mode admin → cliquer les claims (multi-sélection) → Définir PASDIC. Feedback : N ok, M refusés avec coords chunk. Le plugin charge le chunk, scanne, puis écrit claims.pasdic comme /pasdic. Pas les modos ni le reste du staff.",
+              "Conversion : /r reinforce (alias /r renforcer) dans un claim du royaume, confirmation, paiement banque. Coût de départ : 50 000 Cantox.",
+              "Quota selon prestige royaume : 0 à R0, jusqu'à 6 à R5.",
+              "Seuls les membres avec BUILD posent ou cassent.",
+              "Conteneurs de stockage interdits à la pose : coffres, trapped chest, barrels, ender chest, shulkers. Fours, fumoirs, hauts fourneaux, hoppers, droppers, dispensers autorisés.",
+              "Spawners Cantale autorisés.",
+              "En guerre, un claim renforcé reste protégé contre la casse à la main. Il ne cède qu'au kit de siège, et seulement pendant une fenêtre.",
+              "Un claim renforcé n'est pas un Patrimoine.",
             ],
             commands: [
               {
-                syntax: "/pasdic set <true|false>",
-                description: "Marque le claim sous le joueur comme PASDIC. Refusé si spawners ou stockage.",
-                note: "Admin",
+                syntax: "/r reinforce",
+                description: "Convertit le claim actuel en claim renforcé.",
+                note: "Alias : /r renforcer. Permission REINFORCE.",
               },
             ],
           },
           {
-            id: "secret",
-            title: "Mode secret",
+            id: "patrimoine",
+            title: "Patrimoine",
             list: [
-              "Durée 1 h : claims et spawn cachés aux autres (site : secret_until — la faction, elle, reste visible partout).",
-              "Annonce serveur à l'activation.",
-              "Cooldown 24 h par joueur (SecretCooldownDAO).",
-            ],
-            commands: [
-              {
-                syntax: "/f secret",
-                description: "Active le mode secret 1 h.",
-                note: "SECRET (Officier+) · cooldown 24 h",
-              },
-            ],
-          },
-          {
-            id: "carte-site",
-            title: "Carte site (/carte)",
-            paragraphs: [
-              "Sur cantale.world/carte : une seule vue — tuiles Squaremap (relief live) + overlays Cantale (claims, PASDIC, warps). Aucun joueur live n'est affiché (Leaflet n'ajoute pas la couche players ; le proxy /map-provider remplace tiles/players.json par un JSON vide). Rafraîchissement silencieux toutes les 30 s. Les claims des factions en /f secret sont exclus en SQL (secret_until) — la faction reste listée dans l'annuaire /factions et garde sa page publique.",
-              "Si MAP_PROVIDER_URL est en HTTP, les tuiles passent par le proxy same-origin /map-provider/* (évite le mixed content). Plein écran, lien externe Squaremap, recherche faction/tag/warp et champs X/Z (blocs). Centre par défaut : spawn /spawn (−67 · −144).",
-            ],
-            list: [
-              "En jeu : /f map = carte inventaire 9×5 (claim/unclaim au clic) ; /f map chat = grille ASCII 11×11 (cooldown 30 s). Secret masqué aux non-membres.",
-              "Admins : bouton Mode admin pour sélectionner des claims et les passer PASDIC (refus stockage / spawners, le reste passe).",
-              "Spawn serveur (−67 · −144) : injecté comme marqueur warp « Spawn » (API markers + recherche /carte), pas stocké en table warps.",
-              "Ops Squaremap : world-settings.default.player-tracker.enabled: false (recommandé) pour couper la source côté serveur.",
+              "Staff uniquement : /chunkprotect add|remove|list.",
+              "Chunk de claim, build jugé exceptionnel.",
+              "Aucun bloc de stockage dans le chunk. Le système refuse la protection si un stockage est présent.",
+              "Indestructible même en guerre, y compris kit de siège.",
+              "Le stockage est interdit pour empêcher d'y cacher le butin.",
             ],
           },
         ],
       },
       {
-        slug: "vie-de-faction",
-        title: "Vie de faction",
+        slug: "vie-de-royaume",
+        title: "Vie de royaume",
         summary:
-          "Chat, f-spawn, warps, banque Cantox et achat de pouvoir — quotas et rangs.",
-        related: ["creer-gerer-faction", "claims-territoire", "discord-site", "quetes-collections"],
+          "Chat /rc, homes, spawn, /rw, banque, coffre de royaume, /rshop. Quotas selon le prestige royaume.",
+        related: ["creer-gerer-royaume", "claims-territoire", "prestige", "boutique-admin"],
         sections: [
           {
             id: "chat",
-            title: "Chat de faction",
+            title: "Chat",
             commands: [
               {
-                syntax: "/f c [message]",
-                description:
-                  "Sans message : bascule le chat fac on/off. Avec message : envoi immédiat aux membres online.",
-              },
-              {
-                syntax: "/fc [message]",
-                description: "Raccourci du chat de faction.",
+                syntax: "/rc [message]",
+                description: "Chat de royaume. Sans message : bascule.",
+                note: "Alias : /fc",
               },
             ],
           },
           {
-            id: "spawn",
-            title: "Spawn de faction",
-            tables: [
-              {
-                headers: ["Commande", "Règle"],
-                rows: [
-                  ["/f spawn", "TP au f-spawn · cooldown 30 s · warmup 3 s"],
-                  ["/f go", "Même TP · même cooldown 30 s"],
-                  ["/f setspawn", "Chef seul · doit être dans un claim de la fac"],
-                ],
-              },
-            ],
+            id: "homes",
+            title: "Homes et spawn",
             list: [
-              "Posé automatiquement à la création sur le chunk claimé.",
-              "Le claim qui contient le f-spawn est immunisé aux explosions comme une Rune de fortification (casse/pose des membres inchangées ; PASDIC est distinct).",
+              "Pose uniquement dans un claim du royaume, Monde Build.",
+              "Tous les membres avec HOME_TP peuvent se téléporter. Défaut : tout le monde.",
+              "Nombre max de homes = prestige royaume. R0 = 1. Commandes : /r home, /r sethome, /r delhome, /r homes (alias /rhome, /fhome).",
+              "Tous les membres avec HOME_TP s'y téléportent. Au prestige royaume max, un officier peut acheter un slot extra via /shop custom, payé par la banque.",
+              "/r spawn est un home spécial, distinct des homes nommés.",
+            ],
+            commands: [
+              {
+                syntax: "/r sethome <nom>",
+                description: "Pose un home de royaume.",
+              },
+              {
+                syntax: "/r delhome <nom>",
+                description: "Supprime un home de royaume.",
+              },
+              {
+                syntax: "/r home [nom]",
+                description: "Téléporte vers un home de royaume.",
+                note: "Alias : /rhome, /fhome",
+              },
+              {
+                syntax: "/r spawn",
+                description: "Téléporte au spawn de royaume.",
+              },
+              {
+                syntax: "/r setspawn",
+                description: "Pose le spawn de royaume.",
+              },
             ],
           },
           {
             id: "warps",
-            title: "Warps de faction",
-            tables: [
-              {
-                headers: ["Règle", "Détail"],
-                rows: [
-                  ["Portée", "Partagés (faction_warps), permission FWARP"],
-                  ["Quota", "pouvoir < 60 → 1 ; sinon 1 + (pouvoir − 60) / 30"],
-                  ["setwarp / delwarp", "FWARP · setwarp dans un claim de la fac"],
-                ],
-              },
+            title: "Warps publics /rw",
+            list: [
+              "Création dans un claim, permission WARP.",
+              "Tout le serveur peut s'y téléporter si le warp est public.",
+              "Quota = prestige royaume. R0 = 1.",
             ],
             commands: [
               {
-                syntax: "/f warp [nom]",
-                description: "Sans nom : liste. Avec nom : TP.",
-                note: "FWARP (Membre+)",
+                syntax: "/rw [nom]",
+                description: "GUI ou téléportation vers un warp de royaume.",
+                note: "Alias : /fw",
               },
               {
-                syntax: "/f setwarp <nom>",
-                description: "Crée un warp dans un claim de la fac.",
+                syntax: "/r setwarp <nom>",
+                description: "Crée un warp dans un claim.",
               },
               {
-                syntax: "/f delwarp <nom>",
+                syntax: "/r delwarp <nom>",
                 description: "Supprime un warp.",
               },
             ],
           },
           {
             id: "banque",
-            title: "Banque",
-            tables: [
-              {
-                headers: ["Action", "Permission"],
-                rows: [
-                  ["Voir /f bank", "INFO_BANK ou BANK_ADD ou chef"],
-                  ["add / deposit", "BANK_ADD (Recrue+) ou chef"],
-                  ["take / withdraw", "BANK_TAKE (Officier+) ou chef"],
-                  ["/f power ou /f bank power", "Tous membres (GUI info)"],
-                  ["power <n> (achat chat)", "Chef, isOfficier, ou BANK_TAKE · 1–50"],
-                  ["Achat GUI (boutons)", "Chef, isOfficier, ou BANK_TAKE"],
-                ],
-              },
-            ],
+            title: "Banque et coffre",
             list: [
-              "Le solde banque paie l'achat de pouvoir (1 unité → +10 pouvoir ; formule prix ×10 dans l'exposant — voir article Créer & gérer).",
-              "/f bank ouvre la GUI banque (bouton pouvoir + historique). /f power montre quotas, paliers et achat.",
-              "Historique (bouton livre dans /f bank) : dépôts, retraits, achats de pouvoir et mouvements admin — qui, montant, solde après, date (paginé).",
+              "La banque sert aux claims renforcés, taxes, réparations de capitulation, stock /rshop et prestige.",
+              "Le coffre de royaume est virtuel, jamais lootable, taille selon prestige.",
             ],
             commands: [
               {
-                syntax: "/f bank",
-                description: "GUI banque : dépôt, retrait, accès pouvoir, historique des transactions.",
-              },
-              {
-                syntax: "/f bank add <montant>",
-                description: "Dépose des Cantox dans la banque.",
-                note: "Alias : deposit",
-              },
-              {
-                syntax: "/f bank take <montant>",
-                description: "Retire des Cantox de la banque.",
-                note: "Alias : withdraw",
-              },
-              {
-                syntax: "/f power",
-                description: "GUI pouvoir : quotas claims/warps/hoppers, paliers, achat 1/2/3/5/max (1 → +10 pouvoir).",
-              },
-              {
-                syntax: "/f bank power [nombre]",
-                description: "Sans n : GUI pouvoir. Avec n : achat n unités (+10 pouvoir/unité, max 50).",
+                syntax: "/r bank",
+                description: "Banque : dépôt, retrait selon permission, historique.",
               },
             ],
           },
           {
-            id: "discord",
-            title: "Discord",
+            id: "rshop",
+            title: "/rshop",
             list: [
-              "Création / dissolution annoncées si salon mc-factions configuré.",
-              "Joueurs liés : rôle Discord faction sync (join/leave/kick/disband).",
+              "/rshop create en regardant un coffre dans un claim du royaume.",
+              "Un seul type d'item par coffre-shop.",
+              "Clic : GUI d'achat x1, x16, x64.",
+              "Permission SHOP pour créer, changer l'item, changer le prix, retirer.",
+              "Quota = prestige royaume. R0 = 1.",
+              "Mode Saison 1 : le client achète au royaume.",
+              "Le stock est le contenu du coffre. Retirer le shop ne détruit pas le contenu.",
+            ],
+            commands: [
+              {
+                syntax: "/rshop",
+                description: "Coffres-shops de royaume.",
+                note: "Alias : /fshop",
+              },
             ],
           },
         ],
@@ -1194,312 +1146,291 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
   {
     slug: "economie",
     name: "Économie",
-    tagline: "La Cantox ne dort jamais",
+    tagline: "Cantox en jeu, Couronnes en boutique",
     description:
-      "Cantox, /shop (caps & sinks), /ah, /daily, votes et caisses — règles tirées du plugin.",
+      "Cantox jamais vendue. Shop, /sell, HDV, trade, daily 1 000. Boutique Couronnes distincte, sans avantage PvP.",
     articles: [
       {
         slug: "cantox",
         title: "La Cantox",
         summary:
-          "Monnaie du serveur : solde de départ, paiements, sources et sinks.",
+          "Monnaie in-game. Solde de départ 10 000. Daily 1 000 sans bonus payant. Jamais vendue contre de l'argent réel.",
         featured: true,
-        related: [
-          "hotel-des-ventes-echanges",
-          "boutique-admin",
-          "vote",
-          "recompenses-regulieres",
-        ],
+        related: ["boutique-admin", "hotel-des-ventes-echanges", "couronnes-boutique", "vote"],
         sections: [
           {
             id: "bases",
-            title: "Solde & paiements",
+            title: "Solde et paiements",
             paragraphs: [
-              "Nouveau joueur : 10 000 Cantox (economy.start-balance). Solde visible dans la bossbar d'infos (désactivable via /profile).",
+              "Nouveau joueur : 10 000 Cantox. /balance affiche Cantox et Couronnes. Les Couronnes ne se convertissent jamais en Cantox.",
             ],
             commands: [
               {
-                syntax: "/balance [joueur]",
-                description:
-                  "Affiche le solde Cantox, le tien ou celui d'un autre joueur.",
+                syntax: "/balance",
+                description: "Soldes Cantox et Couronnes.",
                 note: "Alias : /bal, /money",
               },
               {
                 syntax: "/pay <joueur> <montant>",
-                description: "Transfère des Cantox à un autre joueur.",
+                description: "Transfère des Cantox.",
               },
             ],
           },
           {
-            id: "gagner",
-            title: "Gagner des Cantox",
+            id: "sources",
+            title: "Sources",
             list: [
-              "Vendre au /shop (plancher serveur).",
-              "Vendre aux joueurs via /ah.",
-              "/daily : 1 000 de base + bonus de grade (aussi Discord si lié).",
-              "Réaction chat : 200 à 500 Cantox au premier.",
-              "Top 5 des événements de faction (pouvoir + Cantox).",
-              "Prime wanted : tuer la cible empoche la mise.",
-              "Caisses : certaines lignes de butin versent des Cantox.",
+              "Vente au shop, plafonnée par jour et par prestige.",
+              "HDV entre joueurs.",
+              "Votes, quêtes, events, daily, KOTH d'event, primes, collections.",
             ],
           },
           {
-            id: "depenser",
-            title: "Dépenser & circulation",
-            paragraphs: [
-              "/shop = sink (Cantox payées au serveur hors circulation). /ah, /pay, /trade et primes wanted font circuler entre joueurs. Banque de faction : /f bank.",
+            id: "puits",
+            title: "Puits",
+            list: [
+              "Achat shop, spawners, items custom, kit de siège, claims renforcés.",
+              "Taxes de territoire, taxe HDV 5 %, rename de royaume, changement de métier.",
+              "Réparations de capitulation, rerolls de quêtes.",
             ],
           },
-        ],
-      },
-      {
-        slug: "hotel-des-ventes-echanges",
-        title: "Hôtel des ventes & échanges",
-        summary:
-          "/ah entre joueurs (7 jours, limite de types selon le grade) et /trade face à face.",
-        related: ["cantox", "boutique-admin", "grades-permissions"],
-        sections: [
           {
-            id: "hotel-des-ventes",
-            title: "Hôtel des ventes (/ah)",
+            id: "daily",
+            title: "Daily",
             paragraphs: [
-              "Marché joueur contre joueur : prix unitaire en Cantox. Durée d'annonce : 7 jours ; à expiration, item rendu si le vendeur est en ligne. Limite = nombre de types de Material en vente (pas le nombre d'unités).",
-            ],
-            tables: [
-              {
-                caption: "Types max en vente (PlayerRank.maxAhListings)",
-                headers: ["Grade", "Types /ah"],
-                rows: [
-                  ["Joueur", "3"],
-                  ["Aventurier", "5"],
-                  ["VIP", "12"],
-                  ["Chèvre / Staff", "20"],
-                ],
-              },
+              "/daily verse 1 000 Cantox. Aucun bonus de grade payant.",
             ],
             commands: [
               {
-                syntax: "/ah",
-                description: "Ouvre le menu de l'hôtel des ventes.",
-                note: "Alias : /auction",
-              },
-              {
-                syntax: "/ah sell <quantité|all> <prix>",
-                description:
-                  "Met en vente l'item en main (prix = Cantox par unité). Les spawners Cantale sont autorisés.",
-              },
-              {
-                syntax: "/ah buy <id> [quantité]",
-                description: "Achète une annonce par id.",
-              },
-              {
-                syntax: "/ah cancel <id>",
-                description: "Annule une de tes annonces et rend l'item.",
-              },
-              {
-                syntax: "/ah list",
-                description: "Parcourt les annonces (même menu que /ah).",
-                note: "Alias : /ah browse",
-              },
-              {
-                syntax: "/ah my",
-                description: "Tes annonces actives.",
+                syntax: "/daily",
+                description: "Récompense quotidienne : 1 000 Cantox.",
+                note: "Alias : /journalier",
               },
             ],
           },
           {
-            id: "echanges",
-            title: "Échanges entre joueurs",
+            id: "cible",
+            title: "Ordre de grandeur",
             paragraphs: [
-              "/trade : échange direct sécurisé. /trade <joueur> envoie une demande (60 s) que l'autre accepte via les boutons cliquables du chat ; une fenêtre d'échange s'ouvre alors : dépose tes items (clic avec item en main ou shift-clic), propose des Cantox via le bouton lingot d'or (montant tapé dans le chat), puis confirme. Quand les deux joueurs ont confirmé, un compte à rebours de 5 s s'écoule avant l'échange final.",
-              "Sécurités : toute modification d'offre réinitialise les confirmations ; fermer la fenêtre, se déconnecter ou rester inactif 3 min annule l'échange et rend les items posés (restitués au prochain login si tu es hors ligne). L'argent n'est prélevé qu'à l'échange final, après re-vérification des soldes.",
-            ],
-            commands: [
-              {
-                syntax: "/trade <joueur>",
-                description: "Propose un échange (demande valable 60 s).",
-                note: "Alias : /trades",
-              },
-              {
-                syntax: "/trade accept",
-                description: "Accepte la demande reçue (ou confirme l'échange en cours).",
-              },
-              {
-                syntax: "/trade decline",
-                description: "Refuse la demande reçue (ou annule l'échange en cours).",
-              },
-              {
-                syntax: "/trade money <montant>",
-                description: "Définit directement le montant de Cantox proposé.",
-                note: "Équivalent du bouton lingot d'or dans la fenêtre d'échange",
-              },
-              {
-                syntax: "/trade",
-                description: "Rouvre la fenêtre d'échange en cours (ou le sélecteur de joueur).",
-              },
+              "En milieu ou fin de saison, un gros royaume vise environ 100 000 000 Cantox cumulés (banque + membres). Les prix d'achat shop, spawners, kit de siège et claims renforcés sont calés pour rester des puits.",
             ],
           },
         ],
       },
       {
         slug: "boutique-admin",
-        title: "Boutique admin",
+        title: "Shop Cantox et /sell",
         summary:
-          "/shop : achat/vente serveur, plafonds quotidiens, sinks endgame (shop.yml).",
-        related: ["cantox", "hotel-des-ventes-echanges"],
+          "/shop achète et vend en Cantox. /sell hand et /sell all respectent le plafond quotidien, multiplié par le prestige. Distinct de /boutique.",
+        related: ["cantox", "prestige", "hotel-des-ventes-echanges", "guerre-siege"],
         sections: [
           {
-            id: "utilisation",
-            title: "Ouvrir & acheter / vendre",
+            id: "roles",
+            title: "Rôle du shop",
             paragraphs: [
-              "Plancher de prix + sink anti-inflation — pas un marché équitable (/ah reste le marché joueur). Catégories : Blocs & Matériaux, Bois & Déco, Minerais & Métaux, Nether & End, Agriculture & Nourriture, Drops de Mobs, Redstone & Mécanismes, Guerre & PvP.",
+              "Le shop admin est un plancher de vente et un puits, pas un marché équitable. Le prix d'achat est toujours très supérieur au prix de vente. Le HDV reste le marché entre joueurs.",
+              "/shop et /boutique sont deux commandes distinctes. /boutique ouvre les Couronnes. `/shop custom` ouvre la catégorie Items custom.",
             ],
             commands: [
               {
                 syntax: "/shop",
-                description: "Ouvre la boutique (catégories → items paginés).",
-                note: "Alias : /adminshop, /boutique",
+                description: "Ouvre le shop Cantox.",
+                note: "Alias : /adminshop. `/shop custom` : items custom.",
               },
               {
-                syntax: "/shop buy <item> <quantité>",
-                description: "Achat sans UI.",
+                syntax: "/shop custom",
+                description: "Catégorie Items custom : slots, clés, outils, Cantalame, Statio-Lytras.",
+                note: "Alias : /boutique custom",
               },
               {
-                syntax: "/shop sell <item|hand> <quantité|all>",
-                description: "Vente sans UI.",
+                syntax: "/sell hand",
+                description: "Vend l'item en main au shop, dans la limite du plafond restant.",
               },
-            ],
-            list: [
-              "Clic gauche : acheter 1.",
-              "Shift + clic gauche : acheter 64.",
-              "Clic droit : vendre 1.",
-              "Shift + clic droit : vendre tout (plafond / stock).",
+              {
+                syntax: "/sell all",
+                description: "Vend le contenu vendable de l'inventaire, dans la limite du plafond restant.",
+              },
             ],
           },
           {
             id: "plafonds",
-            title: "Plafonds quotidiens",
+            title: "Plafonds de vente",
             paragraphs: [
-              "daily-buy-cap / daily-sell-cap = quantité max par joueur et par jour (0 = illimité). Reset à minuit. Message : « Limite quotidienne… (reset à minuit) ».",
-            ],
-            list: [
-              "Achat toujours > revente shop.",
-              "Ventes farm / drops basiques souvent à 1 Cantox.",
-              "Item absent du catalogue = non négociable. Blacklist code (bedrock, barrier, spawners, sable, poudre à canon…). Les spawners Cantale ne sont pas au /shop (uniquement /ah et caisses).",
-              "Hopper : craft bloqué ; /shop 150 000 Cantox, sell off, daily-buy-cap 4 (entre cristal End et coquille shulker). Pose plafonnée par pouvoir de fac.",
-            ],
-          },
-          {
-            id: "endgame",
-            title: "Sinks endgame & rares",
-            paragraphs: [
-              "Prix shop.yml (1 item). Élytra et cristal d'End : pas de revente shop.",
+              "Plafonds quotidiens par matériau. Reset à 00h00 Europe/Paris. /sell n'offre pas un meilleur prix que /shop.",
             ],
             tables: [
               {
-                caption: "Netherite & debris",
-                headers: [
-                  "Item",
-                  "Achat",
-                  "Vente",
-                  "Cap achat/j",
-                  "Cap vente/j",
-                ],
+                caption: "Multiplicateur de plafond selon le prestige joueur",
+                headers: ["Prestige", "Multiplicateur"],
                 rows: [
-                  ["Netherite scrap", "75 000", "500", "8", "8"],
-                  ["Ancient debris", "120 000", "900", "4", "16"],
-                  ["Lingot netherite", "250 000", "1 300", "2", "4"],
-                  ["Bloc netherite", "850 000", "8 500", "1", "—"],
-                ],
-              },
-              {
-                caption: "Nether & End rares",
-                headers: ["Item", "Achat", "Vente", "Cap achat/j"],
-                rows: [
-                  ["End crystal", "100 000", "non", "8"],
-                  ["Tête de wither skeleton (Guerre)", "50 000", "non", "6"],
-                  ["Hopper (Redstone)", "150 000", "non", "4"],
-                  ["Coquille de shulker", "350 000", "1 800", "4"],
-                  ["Boîte de shulker", "500 000", "3 200", "2"],
-                  ["Élytra", "2 000 000", "non", "1"],
+                  ["P0", "×1,0"],
+                  ["P1", "×1,25"],
+                  ["P2", "×1,5"],
+                  ["P3", "×1,75"],
+                  ["P4", "×2,0"],
+                  ["P5", "×2,5"],
+                  ["P6", "×3,0"],
                 ],
               },
             ],
+          },
+          {
+            id: "siege",
+            title: "Catégorie Siège",
+            paragraphs: [
+              "Le kit de siège s'achète au /shop, catégorie Siège, ou via un craft défini par le staff. Jamais en boutique Couronnes. Détail : article Guerre et siège.",
+            ],
+          },
+        ],
+      },
+      {
+        slug: "hotel-des-ventes-echanges",
+        title: "Hôtel des ventes et échanges",
+        summary:
+          "/ah : taxe 5 %, nombre d'annonces selon le prestige. /trade : demande 60 s, GUI, double confirmation.",
+        related: ["cantox", "boutique-admin", "prestige"],
+        sections: [
+          {
+            id: "hdv",
+            title: "Hôtel des ventes",
             list: [
-              "Guerre : TNT 1 320 (achat seul), obsidienne 5 040 / vente 40 (cap vente 128), tête de wither skeleton 50 000 (achat seul, cap 6/j, pas de drop vanilla), bouclier 3 480 (achat seul).",
-              "Repères : diamant 1 000 / 150 (cap vente 64), émeraude 1 500 / 220 (cap vente 32).",
+              "Taxe de vente : 5 %.",
+              "Le plafond HDV compte les types d'items distincts. P0 = 3, P5 = 12, P6 = 22. Aventurier +2, VIP +5, GOAT +10.",
+              "Items custom et spawners vendables.",
+              "Confirmation à l'achat. Impossible d'acheter sa propre annonce.",
+            ],
+            commands: [
+              {
+                syntax: "/ah",
+                description: "Ouvre l'hôtel des ventes.",
+                note: "Alias : /hdv, /auction",
+              },
+            ],
+          },
+          {
+            id: "trade",
+            title: "Trade",
+            list: [
+              "Demande valable 60 s.",
+              "GUI d'échange, Cantox possibles, double confirmation, compte à rebours.",
+              "Restitution hors ligne si l'échange est interrompu.",
+            ],
+            commands: [
+              {
+                syntax: "/trade <joueur>",
+                description: "Propose un échange.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        slug: "couronnes-boutique",
+        title: "Couronnes et boutique",
+        summary:
+          "Un seul solde de Couronnes. Commun 10, Rare 45, Épique 250, Mythique 1 000. Légendaire via ticket d'or. Cantox jamais vendue. Items custom, dont la Cantalame, au /shop custom.",
+        featured: true,
+        related: ["cantox", "prestige", "caisses-cles", "vote"],
+        sections: [
+          {
+            id: "principe",
+            title: "Principe",
+            paragraphs: [
+              "Les Couronnes s'achètent sur la boutique web, et se gagnent via votes, caisses épiques et plus, events, et paliers de prestige joueur. Elles servent aux cosmétiques, au confort, et à la catégorie Items custom. Le joueur a un seul solde, affiché en Couronnes.",
+              "Les packs de Couronnes n'ont pas encore de tarif euro. Les abonnements affichent 2,99 €, 5,99 € et 13,99 € par mois ; le paiement reste fermé.",
+            ],
+            list: [
+              "Jamais de Cantox vendue.",
+              "Jamais de conversion Couronnes vers Cantox.",
+              "Jamais d'avantage PvP ou d'event.",
+              "Jamais de spawners, kit de siège, claims ou prestige en boutique.",
+              "Items custom (`/shop custom`) : Cadeau du Roi, clés rare / épique / mythique, Cantaxe, Pickantaxe, Multi-Cantool, Cantalame, Statio-Lytras.",
+            ],
+            commands: [
+              {
+                syntax: "/boutique",
+                description: "Ouvre la boutique Couronnes.",
+                note: "Alias : /store. Distincte de /shop. `/boutique custom` ouvre Items custom.",
+              },
+            ],
+          },
+          {
+            id: "raretes",
+            title: "Raretés boutique",
+            paragraphs: [
+              "Les raretés sont des paliers d'articles, pas cinq monnaies. Un achat Commun, Rare, Épique ou Mythique débite le solde unique du montant du palier.",
+            ],
+            tables: [
+              {
+                headers: ["Rareté", "Valeur Saison 1", "Achat direct en Couronnes"],
+                rows: [
+                  ["Commun", "10 Couronnes", "Oui"],
+                  ["Rare", "45 Couronnes", "Oui"],
+                  ["Épique", "250 Couronnes", "Oui"],
+                  ["Mythique", "1 000 Couronnes", "Oui"],
+                  ["Légendaire", "Hors grille d'achat normal", "Non. Ticket d'or staff / Discord"],
+                ],
+              },
+            ],
+          },
+          {
+            id: "vendable",
+            title: "Ce qui se vend",
+            list: [
+              "Cosmétiques : titres, auras, capes, tags.",
+              "Piste premium du pass de saison, cosmétique uniquement.",
+              "Abonnements Aventurier, VIP, GOAT : coffres, HDV en types d'items, TP, file, roulette. GOAT vole dans ses claims.",
+              "Roulette hebdomadaire : 1 lancer gratuit si le compte site est lié. Mêmes chances pour tous. Jamais de Cantox.",
+              "Abonnement QoL Couronnes : stockage Aventurier et vol en claims, sans grade chat.",
+            ],
+          },
+          {
+            id: "abonnement",
+            title: "Abonnement confort",
+            list: [
+              "Résiliable. À l'expiration, le joueur retombe sur ses paliers de prestige.",
+              "Le contenu des PC au-delà de la taille F2P est inaccessible mais conservé 14 jours, puis déplacé vers le PC restant ou le mail interne.",
+              "QoL Couronnes : 250 Couronnes / 30 jours. Pass premium : 250 Couronnes. Abonnements euros : paiement bientôt.",
+            ],
+          },
+          {
+            id: "legendaire",
+            title: "Légendaire et ticket d'or",
+            list: [
+              "Un article Légendaire ne s'achète pas contre un solde de Couronnes.",
+              "Le joueur ouvre une demande de ticket d'or, staff / Discord.",
+              "Le staff n'accorde qu'un cosmétique ou un confort déjà autorisé.",
+              "Le ticket d'or boutique et le ticket Légendaire des caisses restent deux flux distincts.",
             ],
           },
         ],
       },
       {
         slug: "vote",
-        title: "Vote & récompenses",
+        title: "Vote et récompenses",
         summary:
-          "Sites, Cadeaux du Roi, /vote, Vote Party, paliers et top mensuel.",
-        related: ["caisses-cles", "cantox", "recompenses-regulieres"],
+          "/vote : sites, VoteParty, paliers. Cantox modéré, clé Vote, parfois quelques Couronnes. Les votes ne décident pas les classements.",
+        related: ["caisses-cles", "cantox", "couronnes-boutique", "classements-saison"],
         sections: [
           {
             id: "sites",
-            title: "Sites de vote",
-            paragraphs: [
-              "Récompense = uniquement Cadeaux du Roi (caisse Vote). Quantité selon cooldown site : ≥24 h → 3, ≥3 h → 2, sinon 1. Sites config.yml actuels :",
-            ],
-            tables: [
-              {
-                headers: ["Site", "Cooldown", "Cadeaux du Roi"],
-                rows: [
-                  ["Top-Serveurs.net", "3 h", "2"],
-                  ["Serveur-Prive.net", "1 h", "1"],
-                  ["ServeurListe.com", "1 h", "1"],
-                ],
-              },
-            ],
+            title: "Sites",
             list: [
-              "Top-Serveurs : https://top-serveurs.net/minecraft/vote/cantale",
-              "Serveur-Prive : https://serveur-prive.net/minecraft/cantale/vote",
-              "ServeurListe : https://www.serveurliste.com/fr/minecraft/cantale/vote",
-            ],
-          },
-          {
-            id: "commandes",
-            title: "Commandes",
-            paragraphs: [
-              "Hors-ligne : récompense en attente (reconnexion ou /vote claim). Inventaire plein → /pc, sinon drop au sol.",
+              "Top-Serveurs, Serveur-Prive et ServeurListe restent les sites de vote.",
+              "Récompense : Cantox modéré, clé Vote, éventuellement Couronnes en très faible quantité.",
             ],
             commands: [
               {
                 syntax: "/vote",
-                description: "Sites, liens, nombre de Cadeaux du Roi.",
-              },
-              {
-                syntax: "/vote claim",
-                description: "Récupère les récompenses en attente.",
-              },
-              {
-                syntax: "/vote stats [pseudo]",
-                description: "Total, votes du mois, streak (jours).",
-              },
-              {
-                syntax: "/vote top [n]",
-                description: "Classement (défaut 10, max 50).",
-              },
-              {
-                syntax: "/vote help",
-                description: "Aide vote.",
+                description: "Sites, VoteParty, paliers.",
               },
             ],
           },
           {
-            id: "party-paliers",
-            title: "Vote Party, paliers & mensuel",
-            list: [
-              "Anti-abus : cooldown IP 1 h par site.",
-              "Rappels toutes les 30 min.",
-              "Vote Party : 50 votes serveur / jour → 1 Cadeau du Roi à un online au hasard.",
-              "Paliers à vie : 10 → 2× Cadeau du Roi ; 50 → 1× Trésor Public ; 100 → 1× Médaille du Tournoi.",
-              "Top mensuel (1er du mois) : 1er Ticket Légendaire ; 2e Pièce Mythique ; 3e Médaille du Tournoi.",
-              "Ouverture Cadeau du Roi : boîte aux lettres (tonneau / métier à tisser) — article Caisses & clés.",
+            id: "classements",
+            title: "Votes et classements",
+            paragraphs: [
+              "Les votes ne déterminent pas les classements PvP, Économie ou Events. Pour le Build, les votes sont un bonus d'ambiance seulement, plafonné à 5 %.",
             ],
           },
         ],
@@ -1508,176 +1439,186 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
   },
   {
     slug: "combat",
-    name: "Combat & Vies",
-    tagline: "Trois vies, pas une de plus",
+    name: "Combat",
+    tagline: "Warzone, guerres, sièges",
     description:
-      "Vies hardcore (config 3 au départ), mort, ban UUID/IP, item Vie, /givevie, combat tag, primes wanted et PvP dans les claims.",
+      "Respawn libre, loot selon le lieu, guerres déclarées par les joueurs, fenêtre 18h–22h, kit de siège et Cœur.",
     articles: [
       {
-        slug: "trois-vies",
-        title: "Le système des trois vies",
+        slug: "mort-respawn",
+        title: "Mort, respawn et loot",
         summary:
-          "Départ à 3 vies, −1 à chaque mort, ban PROFILE+IP à 0, item Vie, grades mensuels, déco combat 20 s.",
+          "Respawn infini. Combat-tag 20 s. Keep inventory au Hub et en event. Transfert au tueur en Warzone et en guerre pendant la fenêtre.",
         featured: true,
-        related: ["primes-wanted", "claims-territoire", "grades-permissions", "caisses-cles"],
+        related: ["mondes", "guerre-siege", "primes-wanted", "claims-territoire"],
         sections: [
           {
-            id: "depart-mort",
-            title: "Départ & mort",
-            tables: [
-              {
-                caption: "config.yml → lives",
-                headers: ["Paramètre", "Valeur"],
-                rows: [
-                  ["default-lives", "3 (nouveau joueur via createOrUpdatePlayer)"],
-                  ["min-lives", "0"],
-                  ["ban-on-zero", "true"],
-                  ["buy-price", "10 000 Cantox — lu par ConfigManager, aucun achat in-game branché"],
-                  ["respawn-saturation-seconds", "150 (~2,5 min) — effet Saturation amp 0 au respawn"],
-                ],
-              },
-            ],
-            list: [
-              "Chaque mort (PvP ou PvE) : −1 vie (LifeManager#handleDeath).",
-              "Permission cantale.admin : mort sans perte de vie (message « vies illimitées ») — sauf déco combat (voir ci-dessous).",
-              "Après respawn : invulnérabilité 10 s (noDamageTicks) + Saturation amp 0 pendant lives.respawn-saturation-seconds (défaut 150). Durée rafraîchie à chaque respawn.",
-              "Kill PvP : +5 pouvoir à la fac du tueur, −5 à celle de la victime (si fac).",
-              "Items Vie custom dans l'inventaire à la mort : détruits (ne droppent pas).",
-              "Dernière vie hors combat : ban immédiat, pas de drop d'inventaire (le kick coupe le spawn vanilla).",
-              "Dernière vie en tag combat : inventaire (stockage + armure + offhand) droppé au sol avant le ban.",
-              "Totem vanilla : bloqué. L'item Vie custom n'est pas un totem de résurrection.",
-            ],
-          },
-          {
-            id: "zero-ban",
-            title: "À 0 vie — ban",
+            id: "respawn",
+            title: "Respawn",
             paragraphs: [
-              "Quand il reste ≤ 1 vie et que tu meurs (ou déco combat) : vies mises à 0, puis ban.",
+              "Le respawn est infini. Saturation courte au respawn, confort uniquement.",
             ],
             list: [
-              "Ban PROFILE (UUID) en priorité — résiste au changement de pseudo ; fallback BanList NAME si l'API profil échoue.",
-              "Ban IP (adresse du joueur) + enregistrement last_ip en BDD.",
-              "Kick avec le message config : « Vous n'avez plus de vies ! Achetez-en une ou attendez qu'un ami vous en donne une. »",
-              "Hors tag combat : inventaire non droppé (kick avant spawn vanilla) — voulu.",
-              "En tag combat : stockage + armure + offhand droppés au lieu de mort avant le ban (pas de double drop).",
-              "Gate AsyncPlayerPreLoginEvent : si lives ≤ 0 et ban-on-zero, connexion refusée (même message) — empêche le bypass NAME via nouveau pseudo.",
-              "Apparition sur La Liste (/listemorts) : joueurs avec lives ≤ 0 et last_death > 0.",
-              "Restauration : /addlife (ou /givevie console/admin) lève NAME + PROFILE + IP via pardonLifeBan (IP online ou last_ip).",
+              "PC et EC ne droppent jamais.",
+              "Le coffre de royaume ne drop jamais.",
             ],
           },
           {
-            id: "deco-combat",
-            title: "Tag combat & déco",
+            id: "tag",
+            title: "Combat-tag",
             tables: [
               {
                 headers: ["Règle", "Valeur"],
                 rows: [
-                  ["Durée du tag", "20 s (config combat-tag-seconds, rafraîchi à chaque coup joueur↔joueur)"],
-                  ["Déco pendant le tag", "−1 vie toujours (y compris cantale.admin / OP)"],
-                  ["À 0 après déco", "Même ban PROFILE + IP"],
-                  ["Téléport commandes", "Bloquées pendant le tag"],
-                  ["Exceptions TP", "Ender pearl, portail Nether, portail End autorisés — sauf destination no-PvP"],
-                  ["Entrée zone no-PvP", "Bloquée pendant le tag (PASDIC / claim de ta fac)"],
+                  ["Durée", "20 s"],
+                  ["Téléportation de commande", "Bloquée"],
+                  ["Fuite Hub", "Bloquée"],
+                  ["Déconnexion", "Compte comme une mort. Le loot suit les règles du lieu."],
                 ],
               },
             ],
-            list: [
-              "Broadcast serveur à la déco combat (pseudo + perte d'1 vie).",
-              "Créatif / spectateur : pas de tag combat.",
-              "Impossible d'initier du PvP en PASDIC. Dans un claim : un étranger ne peut jamais frapper un membre chez lui (tag combat ou non) ; le membre peut frapper l'étranger. Le tag ne s'applique que si le coup n'est pas annulé.",
-              "Pendant le tag : tu ne peux pas entrer en zone no-PvP (PASDIC spawn/warp, ou claim de ta propre faction). Sortie libre.",
-              "Cas limite : si tu es déjà dans une zone no-PvP pendant un tag (pearl admin, claim devenu PASDIC, etc.) — le tag continue ; les coups restent bloqués ; la sortie est libre ; la ré-entrée est refusée tant que le tag est actif.",
-            ],
           },
           {
-            id: "obtenir-vies",
-            title: "Obtenir des vies",
+            id: "loot",
+            title: "Loot à la mort",
             tables: [
               {
-                caption: "Sources codées",
-                headers: ["Source", "Effet"],
+                headers: ["Lieu / contexte", "Inventaire + armure + offhand"],
                 rows: [
-                  ["Item Vie (CustomItemType.VIE)", "Clic-droit main → +1 vie DB, item consommé (addLife, sans plafond)"],
-                  ["/dropvie", "−1 vie DB → reçoit 1 item Vie (min. 2 vies requises)"],
-                  ["/givevie <joueur> (joueur)", "Transfert 1 vie (émetteur ≥ 2 vies). Cible online."],
-                  ["Discord /givevie", "Compte lié : 1 à 5 vies, débit émetteur, crédit cible"],
-                  ["Grades mensuels", "Items Vie à la connexion (1×/mois calendaire) — voir tableau grades"],
-                  ["Caisses", "Loot tables Vote / Rare / Épique / Mythique peuvent donner 1–2 items Vie"],
-                  ["Boutique site", "Packs catalogue : 1 / 5 / 10 / 30 / 50 / 100 (EUR). Checkout si SHOP_ENABLED"],
-                  ["/parrain <joueur>", "Invité remercie son parrain (1×) → parrain +1 vie (DB)"],
-                  ["/addlife (admin/console)", "+N vies ; pardonne le ban vies si besoin"],
-                ],
-              },
-              {
-                caption: "Items Vie mensuels (PlayerRank)",
-                headers: ["Grade", "Items / mois"],
-                rows: [
-                  ["Joueur (NONE)", "0"],
-                  ["Aventurier", "1"],
-                  ["VIP", "2"],
-                  ["Chèvre (Héros)", "3"],
-                  ["Modo / Admin / Owner", "0 (pas de vies mensuelles staff)"],
+                  ["Event PvP (mini-jeu, tournoi, event global annoncé)", "Keep inventory"],
+                  ["Hub", "Keep inventory"],
+                  ["Warzone, kill PvP", "Transfert au tueur"],
+                  ["Guerre, kill PvP dans un claim d'un belligérant, pendant une fenêtre de siège", "Transfert au tueur"],
+                  ["Monde Build hors guerre", "Drop au sol. Propriétaire tout de suite ; les autres après 5 min"],
+                  ["Monde Ressources", "Drop au sol, protection 5 min"],
+                  ["Mort PvE, y compris en Warzone, hors events", "Drop au sol, protection 5 min"],
                 ],
               },
             ],
-            list: [
-              "Récompense mensuelle : items Vie dans l'inventaire (drop au sol si plein), pas un +vie DB direct — il faut clic-droit.",
-              "Bossbar : affiche « Vies restantes : X/10 ». Seul addLives() plafonne à 10 ; item Vie, /givevie et /addlife passent par addLife (pas de plafond).",
-              "Pas d'achat de vies en Cantox in-game malgré lives.buy-price dans la config.",
-              "Permission in-game /givevie : cantale.givevie (plugin.yml default: op ; aussi listée pour Modo/Owner dans PermissionManager).",
+            paragraphs: [
+              "Transfert au tueur : inventaire du tueur, puis PC, puis EC, puis surplus au sol. Si le tueur est un mob ou l'environnement, drop au sol.",
+              "Le keep inventory des events s'applique même si l'event a lieu en Warzone.",
             ],
           },
+        ],
+      },
+      {
+        slug: "guerre-siege",
+        title: "Guerre et siège",
+        summary:
+          "Déclaration mutuelle, casus belli, fenêtre 18h–22h. Pas de casse à la main. Kit de siège uniquement. Claims renforcés : kit de siège pendant la fenêtre. Cœur de royaume.",
+        featured: true,
+        related: ["claims-territoire", "mort-respawn", "metiers", "creer-gerer-royaume"],
+        sections: [
           {
-            id: "commandes",
-            title: "Commandes",
+            id: "declaration",
+            title: "Déclaration",
+            paragraphs: [
+              "Les joueurs déclarent. Le staff n'arbitre que les litiges. Une guerre mutuelle est requise hors casus belli.",
+            ],
+            list: [
+              "Officier+ de A : /r war <B>.",
+              "La déclaration reste en attente 15 min.",
+              "Officier+ de B : /r war <A> pour accepter.",
+              "Sans acceptation : expiration, pas de guerre.",
+              "Annonce serveur et Discord.",
+              "Coût : 25 000 Cantox banque, prélevé à l'acceptation des deux côtés.",
+            ],
             commands: [
               {
-                syntax: "/dropvie",
-                description: "Transforme 1 vie en item Vie (minimum 2 vies).",
-              },
-              {
-                syntax: "/givevie <joueur>",
-                description:
-                  "Joueur→joueur : transfert 1 vie (min. 2). Console / admin sans assez de vies : grant +1 sans coût + pardon ban.",
-                note: "Permission : cantale.givevie · cible online",
-              },
-              {
-                syntax: "/parrain <joueur>",
-                description:
-                  "Remercie ton parrain (une seule fois). Il gagne +1 vie ; pardon ban vies si il était à 0.",
-                note: "Permission cantale.parrain (défaut true) · cible online/offline BDD",
-              },
-              {
-                syntax: "/addlife <joueur> <nombre>",
-                description: "Ajoute N vies (online ou offline). Pardonne ban vies.",
-                note: "Admin / console / OP",
-              },
-              {
-                syntax: "/removelife <joueur> <nombre>",
-                description: "Retire N vies (cible online).",
-                note: "Admin / console / OP",
-              },
-              {
-                syntax: "/lastdeath [joueur]",
-                description:
-                  "Horodatage, total de morts et localisation (monde + X/Y/Z) de la dernière mort (BDD last_death + last_death_*).",
-                note: "Cible online ou offline si connue en BDD",
-              },
-              {
-                syntax: "/listemorts",
-                description: "La Liste : joueurs à 0 vie avec last_death > 0.",
-                note: "Alias : /list, /morts, /bans",
+                syntax: "/r war <royaume>",
+                description: "Déclare ou accepte une guerre.",
               },
             ],
           },
           {
-            id: "suivi",
-            title: "Suivi",
+            id: "casus",
+            title: "Casus belli",
+            paragraphs: [
+              "Nouveau : moins de 7 jours depuis la première connexion Saison 1, ou prestige joueur P0. Établi : ni l'un ni l'autre. Les grades internes et les Couronnes ne comptent pas.",
+            ],
             list: [
-              "Bossbar perso rotative : slide Vies (et Wanted si prime active) — toggle dans /profile.",
-              "/profile : vies restantes.",
-              "Menu Système de Vies (UI) : raccourcis /dropvie, /givevie, rappel usage item.",
-              "PvP dans les claims : article Claims & territoire (safe chez soi, PASDIC no-PvP, wilderness libre).",
+              "En Warzone, hors event, un casus s'ouvre si un joueur Établi tue un joueur Nouveau d'un autre royaume.",
+              "Il s'ouvre aussi si le même royaume tueur totalise 5 kills sur le même royaume victime en 24 h, victimes Établies comprises.",
+              "Un kill Nouveau contre Nouveau, ou Établi contre Établi isolé, n'ouvre pas de casus.",
+              "Le royaume victime a 24 h pour répondre.",
+            ],
+            commands: [
+              {
+                syntax: "/r war restitute",
+                description: "Le tueur ou son royaume rend le stuff looté. Casus annulé.",
+              },
+              {
+                syntax: "/r war accept-casus",
+                description: "La guerre démarre sans acceptation de l'agresseur.",
+              },
+            ],
+          },
+          {
+            id: "fenetre",
+            title: "Pendant la guerre",
+            list: [
+              "Les claims des deux belligérants deviennent vulnérables uniquement pendant la fenêtre 18h00–22h00 Europe/Paris.",
+              "Hors fenêtre : claims de nouveau protégés, PvP de claim coupé. La Warzone reste PvP 24h/24.",
+              "Casse à la main interdite sur les blocs de claim ennemi.",
+              "Pose de TNT vanilla, cristaux, wither, seaux pour grief : interdite.",
+              "Destruction uniquement par le kit de siège.",
+              "Claims renforcés : même règle, plus résistants. Ils ne tombent qu'au kit de siège, pendant la fenêtre.",
+              "Patrimoine : indestructible.",
+              "Coffre de royaume virtuel : intouchable.",
+              "Pas de friendly fire dans son claim.",
+              "Le fly de confort se coupe dès l'entrée en combat ou dès qu'une guerre est active dans le claim.",
+            ],
+          },
+          {
+            id: "kit",
+            title: "Kit de siège",
+            tables: [
+              {
+                headers: ["Item", "Coût indicatif", "Effet", "Contre"],
+                rows: [
+                  ["TNT sismique", "15 000 Cantox", "Explosion efficace contre pierre, obsidienne, eau. N'ouvre pas les coffres.", "Claim renforcé : 2 TNT sismiques pour le même volume qu'1 TNT sur claim normal"],
+                  ["TNT thermique", "25 000 Cantox", "Affaiblit armures / résistance dans la zone 8 s. Pas un one-shot.", "S'éloigner. Claim renforcé : durée 4 s"],
+                  ["Bélier de siège", "80 000 Cantox, réutilisable, 3 charges", "Canalisation 30 s sur un mur. Brèche 3×3. Destructible pendant la canalisation.", "Tuer le porteur. Claim renforcé : 45 s"],
+                  ["Cœur de royaume", "100 000 Cantox à poser", "Bloc unique dans un claim du défenseur. 200 PV. Visible. Un seul Cœur actif par royaume.", "Le défendre"],
+                ],
+              },
+            ],
+            paragraphs: [
+              "Achat : /shop catégorie Siège. Jamais en boutique Couronnes. Les Architectes ajoutent des PV au Cœur et des points de structure aux blocs de claim.",
+            ],
+          },
+          {
+            id: "deroulement",
+            title: "Déroulement d'un siège",
+            list: [
+              "Guerre active et fenêtre ouverte.",
+              "L'attaquant entre dans un claim ennemi.",
+              "Il endommage le Cœur avec le kit. Le Cœur n'est pas cassable à la main.",
+              "Cœur à 0 : brèche. Pendant 15 min, les coffres posés de ce claim et des claims adjacents du même royaume deviennent lootables. Les blocs restent soumis au kit.",
+              "Un Cœur détruit se repose après 30 min, pour 50 000 Cantox banque.",
+              "Un siège actif par couple attaquant / défenseur.",
+              "Victoire de guerre : Cœurs détruits, capitulation adverse, ou paix.",
+            ],
+          },
+          {
+            id: "fin",
+            title: "Fin de guerre",
+            list: [
+              "/r peace : mutuelle, 15 min.",
+              "/r surrender : unilatérale, réparations banque vers banque, 50 000 Cantox par défaut.",
+              "Après la guerre, les builds non protégés restent détruits. Le défenseur reconstruit. Pas de rollback automatique des claims ordinaires.",
+              "Les chunks Patrimoine ne sont pas détruits.",
+            ],
+            commands: [
+              {
+                syntax: "/r peace <royaume>",
+                description: "Propose ou accepte la paix.",
+              },
+              {
+                syntax: "/r surrender <royaume>",
+                description: "Capitule. Réparations prélevées en banque.",
+              },
             ],
           },
         ],
@@ -1686,69 +1627,55 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "primes-wanted",
         title: "Primes wanted",
         summary:
-          "Primes Cantox cumulables, paliers 100K / 1M / 5M, tracker 5 min, Serial Killer 10 kills = 500.",
-        related: ["trois-vies", "cantox", "claims-territoire"],
+          "Primes en Cantox, rôle chasseur, alertes de connexion, pings hors claim. Pas de ping dans le Hub ni dans un claim du royaume de la cible.",
+        related: ["mort-respawn", "cantox", "guerre-siege"],
         sections: [
           {
             id: "fonctionnement",
             title: "Fonctionnement",
             list: [
-              "/wanted add : débite le poseur, crée une entrée active (raison libre).",
-              "Plusieurs primes peuvent s'empiler sur la même cible ; total = somme des reward actives.",
-              "Kill de la cible : le tueur reçoit le total, toutes les primes sont clôturées (broadcast).",
-              "Aucun minimum de prix dans le code.",
-              "/wanted remove : retire toutes les primes actives de la cible et rembourse chaque émetteur. Pas de check permission staff.",
-              "Bossbar : slide Wanted si le joueur a une prime.",
+              "Un joueur ou un officier pose une prime en Cantox, montant séquestré.",
+              "Le staff peut poser une prime système.",
+              "Rôle chasseur de primes : /wanted join et /wanted leave.",
+              "Alertes connexion / déconnexion de la cible aux chasseurs inscrits.",
+              "Si la cible n'est pas dans un claim de son royaume : ping de position périodique.",
+              "Tuer la cible hors event verse la prime. En event keep-inventory, pas de prime.",
             ],
-          },
-          {
-            id: "paliers",
-            title: "Paliers (total cumulé)",
-            tables: [
-              {
-                headers: ["Palier", "Seuil total", "Effets codés"],
-                rows: [
-                  ["1", "< 100 000", "Pas d'annonce Discord à la pose"],
-                  ["2", "≥ 100 000", "Annonce Discord à la pose ; embed co/déco Discord"],
-                  ["3", "≥ 1 000 000", "Comme 2 + localisation Discord à la co (coords si hors claim ; « Dans un claim (caché) » sinon)"],
-                  ["4", "≥ 5 000 000", "Comme 3 + broadcast MC co/déco + tracker toutes les 5 min (coords ou claim caché)"],
-                ],
-              },
-            ],
-            list: [
-              "Labels code : NIVEAU 1 / 2 (100K+) / 3 (1M+) / 4 (5M+).",
-            ],
-          },
-          {
-            id: "serial-killer",
-            title: "Serial Killer",
-            list: [
-              "Seuil : 10 kills sans mourir (kill_streak).",
-              "Prime système : 500 Cantox, raison « Serial Killer (N kills sans morts) » — pas de débit Cantox au poseur.",
-              "Broadcast serveur à l'obtention du statut et à la mort du Serial Killer.",
-            ],
-          },
-          {
-            id: "commandes",
-            title: "Commandes",
             commands: [
               {
                 syntax: "/wanted",
-                description: "Ouvre l'UI des primes actives.",
-                note: "Alias : /prime, /primes",
+                description: "Liste des primes.",
               },
               {
-                syntax: "/wanted list",
-                description: "Même UI liste.",
+                syntax: "/wanted add",
+                description: "Pose une prime.",
               },
               {
-                syntax: "/wanted add <joueur> <prix> <raison…>",
-                description: "Pose une prime (Cantox débités immédiatement). Cible online.",
+                syntax: "/wanted join",
+                description: "Rejoint le rôle chasseur.",
               },
               {
-                syntax: "/wanted remove <joueur> [raison…]",
-                description: "Annule toutes les primes de la cible + remboursement des émetteurs.",
+                syntax: "/wanted leave",
+                description: "Quitte le rôle chasseur.",
               },
+            ],
+          },
+          {
+            id: "pings",
+            title: "Intervalle des pings",
+            tables: [
+              {
+                headers: ["Prime", "Intervalle"],
+                rows: [
+                  ["Moins de 10 000", "10 min"],
+                  ["10 000 – 49 999", "5 min"],
+                  ["50 000 – 199 999", "2 min"],
+                  ["200 000 et plus", "1 min"],
+                ],
+              },
+            ],
+            paragraphs: [
+              "Pas de ping dans le Hub ni dans un claim du royaume de la cible.",
             ],
           },
         ],
@@ -1758,124 +1685,73 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
   {
     slug: "evenements",
     name: "Événements",
-    tagline: "Le serveur s'embrase",
+    tagline: "Le soir, le week-end, le chat",
     description:
-      "Événements de faction, réactions chat, clé hebdomadaire et récompenses — valeurs issues de events.yml.",
+      "Mini-jeux du soir, tournois, events aléatoires, KOTH d'event, quêtes, collections et métiers.",
     articles: [
       {
-        slug: "events-faction",
-        title: "Événements de faction",
+        slug: "events-royaume",
+        title: "Events de royaume",
         summary:
-          "Récolte, minage et PvP : 2–3 rendez-vous d'1 h/jour (10 h–minuit), top 5 pouvoir + Cantox (events.yml).",
+          "Mini-jeux du soir, tournois du week-end, events aléatoires, KOTH uniquement en event. Keep inventory. Cantalame interdite.",
         featured: true,
-        related: [
-          "reactions-chat",
-          "recompenses-regulieres",
-          "quetes-collections",
-          "creer-gerer-faction",
-          "teleportation",
-        ],
+        related: ["reactions-chat", "quetes-collections", "classements-saison", "cantalame"],
         sections: [
           {
-            id: "calendrier",
-            title: "Calendrier (events.yml)",
-            tables: [
-              {
-                caption: "faction-events",
-                headers: ["Paramètre", "Valeur"],
-                rows: [
-                  ["Par semaine", "14 à 21 (≈ 2–3 / jour)"],
-                  ["Durée", "60 minutes"],
-                  ["Fenêtre de démarrage", "10 h–minuit Europe/Paris (créneaux 10 h–23 h)"],
-                  ["Max par jour civil", "3"],
-                  ["Gap fin → début suivant", "2 heures minimum"],
-                  ["Types", "HARVEST / MINING / PVP (poids égaux)"],
-                ],
-              },
-            ],
-            paragraphs: [
-              "Annonce serveur au démarrage ; scoreboard latéral en direct ; bossbar d'infos tant que l'event est actif.",
-              "/events liste seulement les warps d'événement staff (lieux cliquables), pas ce calendrier automatique.",
-            ],
-          },
-          {
-            id: "types",
-            title: "Comment marquer des points",
+            id: "moteur",
+            title: "Participer",
             list: [
-              "Récolte — une ressource tirée au sort. Dépose via /recolte (UI). Faction obligatoire.",
-              "Minage — un minerai tiré au sort (+ variante deepslate = même type). +1 point par minerai à la casse.",
-              "PvP — +10 points par kill d'un joueur d'une autre faction (pas de points entre alliés).",
-            ],
-            tables: [
-              {
-                caption: "Points (events.yml → points)",
-                headers: ["Action", "Points"],
-                rows: [
-                  ["Récolte / item déposé", "1 × multiplicateur item (voir ci-dessous)"],
-                  ["Minerai cassé (cible)", "1"],
-                  ["Kill PvP (autre fac)", "10"],
-                ],
-              },
-            ],
-          },
-          {
-            id: "participer-recolte",
-            title: "Participer — Récolte (/recolte)",
-            paragraphs: [
-              "Ouvre une UI (3 lignes de dépôt). Place la ressource cible, clique Déposer (vert) pour convertir en points. Annuler ou fermer rend les items. Seule la ressource annoncée compte.",
-            ],
-            tables: [
-              {
-                caption: "Pool harvest-items (un seul tiré par event)",
-                headers: ["Item", "Multiplicateur"],
-                rows: [
-                  ["Blé, carotte, pomme de terre, betterave", "×1"],
-                  ["Canne à sucre, tranche de pastèque, baies, cacao", "×1"],
-                  ["Verrues du Nether, citrouille", "×2"],
-                ],
-              },
-            ],
-            commands: [
-              {
-                syntax: "/recolte",
-                description: "Ouvre l'UI de dépôt si une récolte est en cours.",
-                note: "Alias : /harvest, /depositrecolte",
-              },
-            ],
-          },
-          {
-            id: "participer-minage-pvp",
-            title: "Participer — Minage & PvP",
-            list: [
-              "Minage possible : charbon, fer, cuivre, or, redstone, lapis, diamant, émeraude, or du Nether, quartz, débris antiques (deepslate inclus).",
-              "Faction requise pour marquer ; pas de points sans fac.",
-            ],
-          },
-          {
-            id: "recompenses",
-            title: "Récompenses top 5",
-            tables: [
-              {
-                caption: "events.yml — faction-events.rewards",
-                headers: ["Place", "Pouvoir (faction)", "Cantox / participant"],
-                rows: [
-                  ["#1", "+50", "2 000"],
-                  ["#2", "+35", "1 500"],
-                  ["#3", "+25", "1 000"],
-                  ["#4", "+15", "750"],
-                  ["#5", "+10", "500"],
-                ],
-              },
-            ],
-            list: [
-              "Pouvoir → faction. Cantox → chaque membre qui a marqué au moins 1 point (online ou offline).",
+              "Planning, join, spectate, leave via /events.",
+              "Keep inventory pendant les events PvP.",
+              "Cantalame interdite : retirée à l'entrée, rendue à la sortie.",
+              "Récompenses : Cantox, points Events, clés.",
             ],
             commands: [
               {
                 syntax: "/events",
-                description:
-                  "Warps d'événement actifs (staff) uniquement — pas le score faction.",
+                description: "Liste, rejoint ou quitte un event.",
               },
+            ],
+          },
+          {
+            id: "soir",
+            title: "Mini-jeux du soir",
+            paragraphs: [
+              "Créneau cible : 20h30–22h30 Europe/Paris, au moins 3 soirs par semaine. Types : arène PvP, parkour, dropper, KOTH d'event.",
+            ],
+          },
+          {
+            id: "weekend",
+            title: "Tournois du week-end",
+            paragraphs: [
+              "Inscription via /events. Types : PvP, parkour, manhunt, LG UHC. Bracket ou points. Récompense classement Events.",
+            ],
+          },
+          {
+            id: "aleatoires",
+            title: "Events aléatoires",
+            list: [
+              "Récolte via /recolte, minage, PvP global.",
+              "PvP global : keep inventory, Cantalame interdite.",
+              "Fenêtre de base : 10h–22h, max 9 par jour.",
+            ],
+            commands: [
+              {
+                syntax: "/recolte",
+                description: "Dépose les ressources d'un event récolte.",
+              },
+            ],
+          },
+          {
+            id: "koth",
+            title: "KOTH",
+            list: [
+              "Le KOTH est un event / mini-jeu du soir, plus une farm permanente.",
+              "Annonce, /events join, bossbar de progression.",
+              "Majorité stricte : une égalité laisse le KOTH contesté.",
+              "Durée d'event : 15 à 20 min, plusieurs captures possibles.",
+              "Récompense : Cantox banque et points Events.",
+              "Cantalame interdite.",
             ],
           },
         ],
@@ -1884,52 +1760,27 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "reactions-chat",
         title: "Réactions chat",
         summary:
-          "Mot mélangé ou premier bloc : max 9/jour, 200–500 Cantox, fenêtre 90 s (events.yml).",
-        related: ["events-faction", "cantox", "profil-tags"],
+          "Mot mélangé ou premier à casser. Fenêtre de base 10h–22h, max 9 par jour. Vocabulaire royaume.",
+        related: ["events-royaume", "cantox", "profil-tags"],
         sections: [
           {
             id: "types",
             title: "Les deux épreuves",
             list: [
-              "Mot mélangé (scramble-chance 0,55) — mot français brouillé : premier à l'écrire correctement (exact, minuscules) gagne.",
-              "Premier à casser — bloc annoncé : premier à en casser un gagne.",
-            ],
-            paragraphs: [
-              "Sans gagnant en 90 s (timeout-seconds) : annulation et message serveur.",
+              "Mot mélangé : premier à écrire le mot correctement.",
+              "Premier à casser : premier à casser le bloc annoncé.",
             ],
           },
           {
             id: "calendrier",
-            title: "Calendrier (chat-reactions)",
+            title: "Calendrier",
             tables: [
               {
-                headers: ["Paramètre", "Valeur"],
+                headers: ["Paramètre", "Valeur de base"],
                 rows: [
-                  ["Max / jour", "9 (Europe/Paris)"],
-                  ["Fenêtre", "10 h → 22 h Europe/Paris"],
-                  ["Intervalle entre deux", "45–120 minutes (aléatoire)"],
-                  ["Récompense Cantox", "200–500 (inclusif)"],
-                  ["Timeout", "90 secondes"],
+                  ["Fenêtre", "10h–22h Europe/Paris"],
+                  ["Max / jour", "9"],
                 ],
-              },
-            ],
-            list: [
-              "Aucun joueur en ligne → report au prochain créneau.",
-            ],
-          },
-          {
-            id: "classement",
-            title: "Classement",
-            list: [
-              "Chaque victoire incrémente le compteur réactions chat.",
-              "En jeu : /leaderboard chat (aussi chat_reactions, reactions).",
-              "Bossbar d'infos signale une réaction en cours.",
-            ],
-            commands: [
-              {
-                syntax: "/leaderboard chat",
-                description: "Top des victoires de réactions chat.",
-                note: "Alias : /top, /lb, /classement",
               },
             ],
           },
@@ -1939,168 +1790,110 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "recompenses-regulieres",
         title: "Récompenses régulières",
         summary:
-          "/daily par grade et drop de clé hebdomadaire Rare / Épique / Mythique.",
-        related: ["vote", "caisses-cles", "grades-permissions", "cantox", "reactions-chat", "quetes-collections"],
+          "/daily : 1 000 Cantox, sans bonus payant. Votes, quêtes et events complètent le quotidien.",
+        related: ["cantox", "vote", "quetes-collections", "prestige"],
         sections: [
           {
             id: "daily",
-            title: "Récompense quotidienne (/daily)",
+            title: "Daily",
             paragraphs: [
-              "Une fois par jour civil (LocalDate). Base 1 000 + bonus PlayerRank. Staff (Modo/Admin/Owner) : base seule. Même montant via Discord (compte lié).",
-            ],
-            tables: [
-              {
-                caption: "Montants /daily (DailyCommand + PlayerRank)",
-                headers: ["Grade", "Base", "Bonus", "Total"],
-                rows: [
-                  ["Joueur", "1 000", "0", "1 000"],
-                  ["Aventurier", "1 000", "2 500", "3 500"],
-                  ["VIP", "1 000", "10 000", "11 000"],
-                  ["Chèvre", "1 000", "100 000", "101 000"],
-                  ["Modo / Admin / Owner", "1 000", "0", "1 000"],
-                ],
-              },
+              "Une fois par jour : 1 000 Cantox pour tout joueur. Aucun grade payant n'augmente ce montant. Le confort payant passe par les Couronnes ou le prestige.",
             ],
             commands: [
               {
                 syntax: "/daily",
-                description: "Réclame la récompense du jour.",
-                note: "Alias : /journalier",
+                description: "Réclame 1 000 Cantox.",
+                note: "Alias : /journalier. Aussi en Discord si le compte est lié.",
               },
             ],
           },
           {
-            id: "drop-cle",
-            title: "Drop de clé hebdomadaire",
-            paragraphs: [
-              "Une fois par semaine, un joueur connecté reçoit une clé. Annonce serveur ; message privé (ouvrir au spawn). Inventaire plein → drop au sol.",
-            ],
-            tables: [
-              {
-                caption: "weekly-key-drop (events.yml)",
-                headers: ["Paramètre", "Valeur"],
-                rows: [
-                  ["Jour", "Aléatoire (lundi–dimanche)"],
-                  ["Heure", "Aléatoire 14 h–21 h Europe/Paris (pas de 15 min)"],
-                  ["Types (poids égaux)", "RARE, EPIC, MYTHIC"],
-                  ["Exclus", "LEGENDARY et VOTE"],
-                  ["Personne online", "Nouvel essai ~30 min plus tard"],
-                ],
-              },
+            id: "autres",
+            title: "Autres rendez-vous",
+            list: [
+              "/vote : Cantox, clé Vote, parfois quelques Couronnes.",
+              "Quêtes journalières, hebdomadaires, mensuelles.",
+              "Events du soir et VoteParty.",
             ],
           },
         ],
       },
       {
         slug: "quetes-collections",
-        title: "Quêtes & collections",
+        title: "Quêtes et collections",
         summary:
-          "Quêtes solo et courses de faction (quests.yml), collections long terme (collections.yml), saison 75 jours.",
-        related: [
-          "events-faction",
-          "recompenses-regulieres",
-          "caisses-cles",
-          "vie-de-faction",
-          "cantox",
-        ],
+          "Quêtes journalières, hebdomadaires, mensuelles, plus saisonnières optionnelles. Solo et royaume. Collections : agriculture, minage, mobs, distance, temps de jeu, commerce.",
+        related: ["prestige", "events-royaume", "metiers", "vie-de-royaume"],
         sections: [
           {
-            id: "solo",
-            title: "Quêtes solo (/quetes)",
-            paragraphs: [
-              "Chaque reset tire un pool identique pour tout le serveur. Tu acceptes une quête dans l'UI : 1 seule par période (jour, semaine et saison peuvent tourner en parallèle).",
-              "Reset : minuit Europe/Paris (jour), lundi 00:00 (hebdo), début de saison (saison). Progression abandonnée si non finie.",
-            ],
-            tables: [
-              {
-                caption: "Pools et récompenses (défauts quests.yml)",
-                headers: ["Période", "Pool", "Temps cible", "Clef", "Set complet"],
-                rows: [
-                  ["Journalière", "5", "~30–40 min", "Rare", "Épique"],
-                  ["Hebdomadaire", "3", "~3–4 h", "Épique", "Mythique"],
-                  ["Saisonnière", "2", "~5–6 j IG", "Mythique", "Ticket légendaire"],
-                ],
-              },
-            ],
+            id: "quetes",
+            title: "Quêtes",
             list: [
-              "Objectifs (pool large, 5/3/2 solo) : cultures mûres (blé, nether wart, kelp, bambou, cactus, chorus, champignons, baies lumineuses…), minerais sans soie (dont or du Nether et débris), cuisson four (lingots, verre, charbon de bois, kelp séché…), kills joueurs, mobs passifs et hostiles (ghasts naturels OK, pas de spawner ghast), distance depuis l'accept.",
-              "Bonus rare (pas une 2e clef) : Cantox ou +1 vie.",
-              "Grant des clefs via CrateManager (comme votes /crate give).",
+              "Journalières, hebdomadaires, mensuelles. Saisonnières conservées en plus, optionnelles.",
+              "Solo et royaume.",
+              "Récompenses : Cantox, clés, prestige. Pas d'item PvP exclusif.",
             ],
             commands: [
               {
                 syntax: "/quetes",
-                description: "GUI 3 onglets Jour / Semaine / Saison.",
-                note: "Alias : /quests",
+                description: "Quêtes solo.",
               },
-            ],
-          },
-          {
-            id: "faction",
-            title: "Courses de faction",
-            paragraphs: [
-              "Toutes les factions voient les mêmes courses. Plusieurs en même temps (jour / hebdo / saison). Première faction à l'objectif gagne ; les autres rien.",
-            ],
-            tables: [
-              {
-                caption: "Récompenses faction (quests.yml)",
-                headers: ["Période", "Pool", "Pouvoir"],
-                rows: [
-                  ["Journalière", "12", "+1"],
-                  ["Hebdomadaire", "6", "+7"],
-                  ["Saisonnière", "3", "+200"],
-                ],
-              },
-            ],
-            list: [
-              "Gros lot : uniquement les membres de la fac gagnante qui ont contribué.",
-              "Tous les contributeurs de la fac gagnante : un peu de Cantox.",
-              "Top contributeurs : Cantox + clefs (paliers en config).",
-              "Hebdo : 15 % de chance d'un spawner (roll rareté existante) pour le meilleur contributeur en ligne.",
-            ],
-            commands: [
               {
                 syntax: "/quetes fac",
-                description: "Classement live (qui mène, %).",
-                note: "Aussi bouton dans /f",
-              },
-            ],
-          },
-          {
-            id: "saison",
-            title: "Saison",
-            paragraphs: [
-              "Calendrier auto : durée season.duration-days (défaut 75). Les quêtes saisonnières sont tirées au début de saison.",
-            ],
-            commands: [
-              {
-                syntax: "/saison",
-                description: "Numéro et date de fin (Europe/Paris).",
-              },
-              {
-                syntax: "/saison start",
-                description: "Force une nouvelle saison.",
-                note: "cantale.admin",
+                description: "Quêtes de royaume.",
               },
             ],
           },
           {
             id: "collections",
-            title: "Collections (/collections)",
+            title: "Collections",
             paragraphs: [
-              "Compteurs persistants inter-saisons, jamais reset. Mêmes hooks que les quêtes (cultures mûres / baies / fungi, minerais sans soie dont or du Nether, kills) + réactions chat, caisses ouvertes, votes, pic /bal, temps de jeu, quêtes complétées (solo + contributeurs de la fac gagnante). Les kills de mobs s'alignent aussi sur les stats vanilla (`KILL_ENTITY`) à l'ouverture de /collections : un coup sur un stack (entité conservée) crédite collections, quêtes et stats, comme une vraie mort.",
-            ],
-            list: [
-              "Paliers exponentiels par catégorie (ex. cultures : 1k → 5k → 25k → 100k → 500k → 2,5M → 10M).",
-              "Récompenses modestes au début (Cantox / clefs / vies / spawner), de mieux en mieux.",
-              "Pic d'argent = plus haut /bal jamais atteint (colonne balance_peak).",
-              "Catégorie Events masquée jusqu'aux events perso.",
+              "Catégories : agriculture, minage, mobs, distance, temps de jeu, commerce. Paliers réclamables. Prestige joueur et clés.",
             ],
             commands: [
               {
                 syntax: "/collections",
-                description: "Catégories → sous-catégories → paliers à réclamer.",
-                note: "Alias : /collection",
+                description: "Ouvre les collections.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        slug: "metiers",
+        title: "Métiers",
+        summary:
+          "Trois métiers : Architecte, Négociant, Chevalier. Premier choix gratuit. Changement 2 500 Cantox et 6 h. Plafond 5 membres pour le bonus de royaume.",
+        related: ["guerre-siege", "claims-territoire", "creer-gerer-royaume", "quetes-collections"],
+        sections: [
+          {
+            id: "choix",
+            title: "Choisir un métier",
+            list: [
+              "Exactement trois métiers.",
+              "Premier choix gratuit.",
+              "Changement : 2 500 Cantox et 6 h, interdit en combat.",
+              "Plafond : 5 membres comptent pour le bonus de royaume. Un 6e n'ajoute rien.",
+            ],
+            commands: [
+              {
+                syntax: "/r metier",
+                description: "Choisit ou consulte le métier.",
+                note: "Alias : /f metier",
+              },
+            ],
+          },
+          {
+            id: "effets",
+            title: "Effets",
+            tables: [
+              {
+                headers: ["Métier", "Effet Saison 1"],
+                rows: [
+                  ["Architecte", "Siège : le Cœur gagne +20 PV par Architecte (max +100). Blocs de claim : +1 coup de kit requis par Architecte, max +3. Hors siège : aucun bonus."],
+                  ["Négociant", "−4 % par Négociant, max −20 %, sur : taxe de territoire, coût de claim renforcé, taxe HDV des membres. Aucune création de monnaie."],
+                  ["Chevalier", "Uniquement Warzone et events PvP : +3 % dégâts / −2 % dégâts reçus par Chevalier, max +15 % / −10 %. Jamais en Monde Build, jamais vendu, jamais lié aux Couronnes."],
+                ],
               },
             ],
           },
@@ -2111,252 +1904,36 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
   {
     slug: "items",
     name: "Items",
-    tagline: "Outils, armes, armure, consommables",
+    tagline: "Outils, lame, armure, spawners, caisses",
     description:
-      "Catalogue pratique des items custom : obtention, effets, durabilité, CMD resource pack.",
+      "Items custom Saison 1, spawners à cadence 8 s, caisses et clés. Le shop Items custom vend outils, Cantalame, Statio-Lytras et clés en Couronnes.",
     articles: [
       {
         slug: "items-forges",
         title: "Outils forgés",
         summary:
-          "Pickantaxe, Cantaxe, Multi-Cantool : matériaux, zones, enchantements, caisses et commandes.",
+          "Cantaxe, Pickantaxe, Multi-Cantool. Shift + clic droit change le mode de Pickantaxe. Non désenchantables, non modifiables à l'enclume.",
         featured: true,
-        related: [
-          "cantalame",
-          "armure-du-garde",
-          "item-vie",
-          "rune-de-fortification",
-          "caisses-cles",
-          "claims-territoire",
-        ],
+        related: ["cantalame", "armure-du-garde", "spawners", "caisses-cles"],
         sections: [
           {
             id: "catalogue",
-            title: "Familles (enum CustomItemType)",
-            paragraphs: [
-              "Tous les types ci-dessous sont non craftables (lore plugin). Absents de shop.yml. Resource pack requis pour les modèles CMD.",
-            ],
+            title: "Familles conservées",
             tables: [
               {
-                caption: "Vue d'ensemble",
-                headers: ["Famille", "Matériaux de base", "Variantes", "Effet principal"],
+                headers: ["Item", "Règle Saison 1"],
                 rows: [
-                  [
-                    "Pickantaxe",
-                    "Pioche fer / diamant / netherite",
-                    "1×1, 3×3, 5×5, 7×7 (12 types)",
-                    "Minage de zone orientée au regard",
-                  ],
-                  [
-                    "Cantaxe",
-                    "Hache fer / diamant / netherite",
-                    "3 types",
-                    "Abattage LOG/WOOD/STEM (BFS, max 100 bûches)",
-                  ],
-                  [
-                    "Multi-Cantool",
-                    "Pioche fer / diamant / netherite",
-                    "1×1 + variante sans suffixe (6 types)",
-                    "Adaptation pioche/hache/pelle/cisailles + insta-break",
-                  ],
-                  [
-                    "Autres",
-                    "Voir articles liés",
-                    "Cantalame, Vie, Rune, Armure du Garde",
-                    "—",
-                  ],
+                  ["Cantaxe Fer / Diamant / Netherite", "Coupe un arbre entier, bois, melons, pastèques"],
+                  ["Pickantaxe 1x1 / 3x3 / 5x5 / 7x7, trois matériaux", "Shift + clic droit change le mode. One-shot pierre et blocs de pioche hors minerais"],
+                  ["Multi-Cantool", "Outil polyvalent, bascule visuelle"],
+                  ["Armure du Garde", "Set 4 pièces, confort et lisibilité. Bonus de combat éventuels désactivés en Warzone, guerre et events s'ils donnent un avantage PvP"],
+                  ["Cantalame", "Voir l'article dédié"],
+                  ["Statio-Lytras", "Consommable : clic droit, vol libre 15 min. Non équipable. Très rare en Cadeau du Roi, aussi au /shop custom"],
                 ],
               },
             ],
-          },
-          {
-            id: "pickantaxe",
-            title: "Pickantaxe",
             paragraphs: [
-              "Zone : si pitch > 45° ou < −45°, surface horizontale (X,Z) ; sinon surface verticale selon le yaw. Blocs hors centre via breakExtraBlock (respect claims / PASDIC / stockages protégés). 1×1 = pas d'extra.",
-              "Enchantable (lore) : Fortune, Silk Touch, Unbreaking. Anvil : pas de blocage spécifique Pickantaxe.",
-            ],
-            tables: [
-              {
-                caption: "Stats à la création (CustomItemManager)",
-                headers: [
-                  "Variante",
-                  "Enchantements",
-                  "Durabilité",
-                  "CMD",
-                  "Obtention caisses",
-                ],
-                rows: [
-                  [
-                    "Fer 1×1 … 7×7",
-                    "Unbreaking V · Efficiency V",
-                    "Usure vanilla (Unbreaking V)",
-                    "1001–1004",
-                    "Rare « Pic du Mineur » → Fer 1×1 (poids 15)",
-                  ],
-                  [
-                    "Diamant 1×1 … 7×7",
-                    "Unbreaking VII · Efficiency VII",
-                    "Usure vanilla (Unbreaking VII)",
-                    "1011–1014",
-                    "Épique « Pic de Maître » → Diamant 1×1 (18) ; Mythique « Vœu de Puissance » → Diamant 3×3 (18)",
-                  ],
-                  [
-                    "Netherite 1×1 … 7×7",
-                    "Efficiency X (pas d'Unbreaking)",
-                    "Commentaire code « infini » sans setUnbreakable — usure vanilla non désactivée dans le listener",
-                    "1021–1024",
-                    "Mythique « Vœu Suprême » → Netherite 5×5 (poids 10, pack)",
-                  ],
-                ],
-              },
-            ],
-            list: [
-              "Variantes 3×3 / 5×5 / 7×7 (sauf caisses ci-dessus) : /customitem, giveaway Discord, Ticket Légendaire (choix staff).",
-              "Non vendues en boutique admin.",
-            ],
-          },
-          {
-            id: "cantaxe",
-            title: "Cantaxe",
-            paragraphs: [
-              "Sur LOG / WOOD / STEM : BFS voisinage 3×3×3, plafond 100 bûches ; les extras passent par canBreakExtraBlock (claims).",
-              "Lore : « One-shot tous les arbres » + « Mine comme une efficacité max ». Enchantable : Silk Touch, Unbreaking.",
-            ],
-            tables: [
-              {
-                headers: [
-                  "Type",
-                  "Enchantements",
-                  "Durabilité",
-                  "CMD",
-                  "Obtention caisses",
-                ],
-                rows: [
-                  [
-                    "Cantaxe Fer",
-                    "Efficiency V",
-                    "Usure vanilla (pas d'Unbreaking à la création)",
-                    "2001",
-                    "Rare « Bénédiction Rare » (10) ; Épique « Mérite du Combattant » (20)",
-                  ],
-                  [
-                    "Cantaxe Diamant",
-                    "Efficiency VII",
-                    "Usure vanilla",
-                    "2002",
-                    "Épique « Bénédiction Épique » (12) ; Mythique « Vœu de Vol » (17, pack)",
-                  ],
-                  [
-                    "Cantaxe Netherite",
-                    "Efficiency X",
-                    "Commentaire « infini » sans setUnbreakable",
-                    "2003",
-                    "Mythique « Vœu Légendaire » (15, pack)",
-                  ],
-                ],
-              },
-            ],
-          },
-          {
-            id: "multi-cantool",
-            title: "Multi-Cantool",
-            paragraphs: [
-              "Listener : insta-break sur blocs minables (sauf AIR/BEDROCK, hors spawn protégé) ; drops via outil virtuel (pioche/hache/pelle/cisailles + Efficiency selon tier + Fortune III sur virtuel) ; damageItem(+1) à chaque casse gérée.",
-              "Lore toujours « Mode 1x1 (un seul bloc) ». miningRadius = 1 pour les types …_1X1, = 0 pour la variante sans suffixe — aucune casse de zone ni abattage d'arbre dans handleMultiCantool. Différence de gameplay 1×1 vs sans suffixe : non documentée dans le code (CMD / display name distincts).",
-            ],
-            tables: [
-              {
-                headers: [
-                  "Type",
-                  "Enchantements item",
-                  "Durabilité",
-                  "CMD",
-                  "Obtention caisses",
-                ],
-                rows: [
-                  [
-                    "Fer 1×1 / Fer",
-                    "Unbreaking V · Efficiency V",
-                    "Usure via damageItem (+ Unbreaking)",
-                    "3001 / 3002",
-                    "Vote « Coffre de Lames » → Fer 1×1 (poids 5) ; Rare idem (18)",
-                  ],
-                  [
-                    "Diamant 1×1 / Diamant",
-                    "Unbreaking VII · Efficiency VII",
-                    "Usure via damageItem",
-                    "3011 / 3012",
-                    "Rare « Légende Rapprochée » → Diamant 1×1 (1) ; Épique « Multi-Outil Épique » → Diamant 1×1 (15)",
-                  ],
-                  [
-                    "Netherite 1×1 / Netherite",
-                    "Efficiency X",
-                    "Commentaire « pas de durabilité » sans setUnbreakable ; damageItem reste appelé",
-                    "3021 / 3022",
-                    "Épique « Victoire Épique » → Netherite 1×1 (2) ; Mythique « Vœu de Vol » / « Vœu Suprême » → Netherite 1×1",
-                  ],
-                ],
-              },
-            ],
-            list: [
-              "Adaptateur visuel client (MultiCantoolVisualAdapter) : option config ; faux outil selon le bloc visé, même CMD.",
-              "Variantes sans suffixe : staff / giveaway / Ticket Légendaire uniquement (absentes des tables de caisses).",
-            ],
-          },
-          {
-            id: "obtention",
-            title: "Obtention (hors boutique)",
-            tables: [
-              {
-                caption: "Sources confirmées dans le code",
-                headers: ["Source", "Détail"],
-                rows: [
-                  [
-                    "Caisses",
-                    "CrateRewardTable — poids = chance relative dans la table (totaux Vote 98,5 ; Rare/Épique/Mythique 100). Voir aussi article Caisses.",
-                  ],
-                  [
-                    "Ticket Légendaire",
-                    "Audience Royale (poids 100) : ticket Discord → item au choix (staff).",
-                  ],
-                  [
-                    "Vote",
-                    "Donne des caisses Vote (Cadeau du Roi), pas d'outil custom direct.",
-                  ],
-                  [
-                    "Giveaway Discord",
-                    "Catégories Pickantaxe / Cantaxe / Multi-Cantool / Autres.",
-                  ],
-                  [
-                    "/customitem <type> [joueur]",
-                    "Permission cantale.admin (console : type + joueur).",
-                  ],
-                  [
-                    "Shop Cantox",
-                    "Aucun item custom listé dans shop.yml.",
-                  ],
-                ],
-              },
-            ],
-          },
-          {
-            id: "apparence",
-            title: "Apparence (resource pack)",
-            paragraphs: [
-              "CustomModelData posé à la création. Dispatch 1.21+ dans assets/minecraft/items/*.json → modèles cantale:item/…. Textures : PNG custom pour outils (pickantaxe_*, cantaxe_*, multicantool_*) selon docs/RESOURCE_PACK_GUIDE.md ; stubs garde/caisses en fallback vanilla tant que PNG manquants.",
-            ],
-          },
-          {
-            id: "commandes",
-            title: "Commandes",
-            commands: [
-              {
-                syntax: "/customitem <type> [joueur]",
-                description:
-                  "Donne n'importe quel CustomItemType (noms enum en minuscules, ex. pickantaxe_iron_3x3).",
-                note: "Permission : cantale.admin",
-              },
+              "Les items custom restent non désenchantables et non modifiables à l'enclume. Le kit de départ ne contient ni Pickantaxe, ni spawner, ni Cantalame. Cantaxe, Pickantaxe, Multi-Cantool, Cantalame et Statio-Lytras s'achètent aussi au /shop custom.",
             ],
           },
         ],
@@ -2365,181 +1942,19 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "cantalame",
         title: "Cantalame",
         summary:
-          "Épée netherite évolutive : kills uniques, paliers d'enchantements, drop de tête.",
-        related: ["items-forges", "caisses-cles", "trois-vies"],
+          "Kills de joueurs uniques, jusqu'à 100. −1 kill si le porteur meurt avec la lame. Interdite dans tous les events. Autorisée en Warzone et en guerre, hors events.",
+        related: ["items-forges", "events-royaume", "mort-respawn"],
         sections: [
           {
-            id: "base",
-            title: "Base",
-            tables: [
-              {
-                headers: ["Propriété", "Valeur (code)"],
-                rows: [
-                  ["Matériau", "NETHERITE_SWORD"],
-                  ["CMD", "5001 → cantale:item/cantalame"],
-                  ["Craft", "Non-craftable (lore)"],
-                  [
-                    "Durabilité",
-                    "setUnbreakable(true) via CantalameManager.createCantalame()",
-                  ],
-                  [
-                    "Progression",
-                    "Kills de joueurs uniques (UUID), plafond 100 ; re-tuer le même UUID n'ajoute pas",
-                  ],
-                  [
-                    "Trophée",
-                    "À chaque kill compté : tête du vaincu droppée au sol (« Tête de <pseudo> »)",
-                  ],
-                  [
-                    "Enchantements",
-                    "Automatiques via les paliers de kills. Table d'enchantement et enclume refusent la Cantalame (composant enchantable retiré + PrepareItemEnchant / PrepareAnvil).",
-                  ],
-                ],
-              },
-            ],
-            paragraphs: [
-              "/customitem cantalame utilise CantalameManager (PDC cantalame + Unbreakable). Les caisses appellent createCustomItem(CANTALAME) : PDC custom_item + lore évolutive, sans clé cantalame ni Unbreakable — chemins distincts dans le code.",
-            ],
-          },
-          {
-            id: "paliers",
-            title: "Paliers (CantalameManager.applyUpgrades)",
-            tables: [
-              {
-                caption: "Seuils de kills uniques → enchantements cumulés (dernier seuil gagne)",
-                headers: ["Kills", "Nom affiché", "Enchantements appliqués"],
-                rows: [
-                  ["0–4", "Débutant", "Aucun"],
-                  ["5–9", "Novice", "Sharpness I"],
-                  ["10–14", "Apprenti", "Sharpness II"],
-                  ["15–19", "Compétent", "Sharpness III · Looting I"],
-                  ["20–24", "Expérimenté", "Sharpness IV · Looting II"],
-                  ["25–34", "Expert", "Sharpness V · Looting III · Fire Aspect I"],
-                  ["35–44", "Maître", "+ Sweeping Edge III"],
-                  ["45–54", "Grand Maître", "Fire Aspect II · Mending"],
-                  ["55–64", "Légende", "Unbreaking III"],
-                  ["65–74", "Mythique", "Knockback II"],
-                  ["75–84", "Divin", "Sharpness X"],
-                  ["85–94", "Démoniaque", "Smite V · Bane of Arthropods V"],
-                  ["95–99", "Infernal", "Sweeping Edge V"],
-                  [
-                    "100",
-                    "SURPUISSANT",
-                    "Sharpness X · Looting V · Fire Aspect III · Sweeping Edge X · Unbreaking X",
-                  ],
-                ],
-              },
-            ],
-          },
-          {
-            id: "obtention",
-            title: "Obtention",
-            tables: [
-              {
-                headers: ["Source", "Récompense", "Poids"],
-                rows: [
-                  ["Vote", "Chance Légendaire (+ 2500 Cantox)", "0,5 / 98,5"],
-                  ["Rare", "Fortune Oubliée (+ 12000 Cantox)", "3"],
-                  ["Épique", "Gloire du Tournoi (+ pommes + 30000)", "5"],
-                  ["Épique", "Victoire Épique (pack + Multi Netherite 1×1 + Vie)", "2"],
-                  ["Mythique", "Vœu Légendaire / Vœu Suprême (packs)", "15 / 10"],
-                  ["Ticket Légendaire", "Item au choix via Discord", "100"],
-                  ["/customitem / giveaway", "Staff", "—"],
-                ],
-              },
-            ],
-          },
-        ],
-      },
-      {
-        slug: "item-vie",
-        title: "Item Vie",
-        summary:
-          "Totem consommable : +1 vie au clic-droit. Grades mensuels et caisses.",
-        related: ["trois-vies", "items-forges", "caisses-cles", "grades-permissions"],
-        sections: [
-          {
-            id: "effet",
-            title: "Effet",
-            tables: [
-              {
-                headers: ["Propriété", "Valeur (code)"],
-                rows: [
-                  ["Matériau", "TOTEM_OF_UNDYING"],
-                  ["CMD", "7001"],
-                  ["Usage", "Clic-droit air/bloc → LifeManager.addLife(+1), stack −1"],
-                  ["Craft", "Non-craftable"],
-                  [
-                    "Plafond à l'usage",
-                    "addLife n'applique pas de cap — plafond éventuel non documenté dans ce listener",
-                  ],
-                ],
-              },
-            ],
-          },
-          {
-            id: "obtention",
-            title: "Obtention",
-            tables: [
-              {
-                headers: ["Source", "Détail"],
-                rows: [
-                  [
-                    "Grades (mensuel)",
-                    "Aventurier 1 · VIP 2 · Chèvre 3 items Vie / mois (PlayerRank.monthlyLives)",
-                  ],
-                  ["Vote", "Cadeau Exceptionnel (poids 1) : item + +1 vie directe + 1000 Cantox"],
-                  ["Rare", "Trésor du Peuple (6) ; Légende Rapprochée (1, pack)"],
-                  ["Épique", "Trophée du Champion (8) ; Victoire Épique (2, pack)"],
-                  ["Mythique", "Vœu Légendaire (15, 1 Vie) ; Vœu Suprême (10, 2 Vies)"],
-                  ["Ticket Légendaire / /customitem / giveaway", "Staff"],
-                ],
-              },
-            ],
-          },
-        ],
-      },
-      {
-        slug: "rune-de-fortification",
-        title: "Rune de Fortification",
-        summary:
-          "1 rune = 1 chunk fortifié : casse réservée aux membres, aucune explosion, taxe 50 Cantox/jour.",
-        related: ["claims-territoire", "vie-de-faction", "items-forges"],
-        sections: [
-          {
-            id: "effet",
-            title: "Effet",
-            tables: [
-              {
-                headers: ["Propriété", "Valeur (code)"],
-                rows: [
-                  ["Matériau", "PAPER"],
-                  ["CMD", "6001"],
-                  ["Pose", "Clic-droit dans un claim de ta faction → consomme 1 rune, fortifie le chunk"],
-                  [
-                    "Retrait",
-                    "Sneak + clic-droit (rune en main ou main vide) → défait + rend une rune",
-                  ],
-                  [
-                    "Protection",
-                    "Casse blocs : membres faction seulement ; aucune explosion (TNT, cristaux, wither, lits, ancres, minecarts, creepers…) — origine dans le chunk = explosion annulée ; blocs fortifiés immunisés même si l'explosion part d'à côté ; dégâts d'explosion aux entités annulés",
-                  ],
-                  [
-                    "Interactions",
-                    "Coffres / inventaires non bloqués par la rune (commentaire listener)",
-                  ],
-                  ["Taxe", "50 Cantox / jour / chunk fortifié (TerritoryTaxManager)"],
-                  [
-                    "Impayé",
-                    "Runes de la faction retirées en premier si solde insuffisant pour la taxe",
-                  ],
-                ],
-              },
-            ],
+            id: "regles",
+            title: "Règles Saison 1",
             list: [
-              "Caisses (tirage extra, comme les spawners) : Rare ~2 %, Épique ~4 %, Mythique ~6,5 % (`runes.crate.*-chance-percent` dans config.yml). Vote et Légendaire : 0.",
-              "Obtention aussi : staff (/customitem, giveaway catégorie Autres).",
-              "Le claim du f-spawn a la même immunité explosions (sans taxe rune ni restriction de casse).",
+              "Chaque UUID victime compte une seule fois sur toute la durée de vie de la lame. Récidive sur la même victime : aucun incrément.",
+              "Monte jusqu'à 100 kills uniques, paliers d'enchants.",
+              "Si le porteur meurt avec la Cantalame dans l'inventaire : −1 kill.",
+              "Interdite dans tous les events : mini-jeux, tournois, events PvP, KOTH d'event. Confiscation temporaire à l'entrée, rendue à la sortie.",
+              "Autorisée en Warzone et en guerre, hors events.",
+              "Vendue au shop Items custom pour 1 000 Couronnes (`/shop custom`).",
             ],
           },
         ],
@@ -2548,250 +1963,119 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "armure-du-garde",
         title: "Armure du Garde",
         summary:
-          "4 pièces netherite : enchantements, bonus de set par pièce, obtention staff, CMD 9001–9004.",
-        related: ["items-forges", "events-faction", "caisses-cles"],
+          "Set 4 pièces. Effets de confort et de lisibilité. Tout bonus qui donnerait un avantage PvP est désactivé en Warzone, guerre et events.",
+        related: ["items-forges", "guerre-siege", "events-royaume"],
         sections: [
           {
-            id: "pieces",
-            title: "Pièces",
-            tables: [
-              {
-                headers: [
-                  "Pièce",
-                  "Matériau",
-                  "CMD",
-                  "Enchantements communs",
-                  "Extras",
-                ],
-                rows: [
-                  [
-                    "Casque du Garde",
-                    "NETHERITE_HELMET",
-                    "9001",
-                    "Protection IX · Thorns V · Unbreaking X · Mending",
-                    "Respiration III · Aqua Affinity",
-                  ],
-                  [
-                    "Plastron du Garde",
-                    "NETHERITE_CHESTPLATE",
-                    "9002",
-                    "Protection IX · Thorns V · Unbreaking X · Mending",
-                    "Aucun extra code",
-                  ],
-                  [
-                    "Jambières du Garde",
-                    "NETHERITE_LEGGINGS",
-                    "9003",
-                    "Protection IX · Thorns V · Unbreaking X · Mending",
-                    "Swift Sneak III",
-                  ],
-                  [
-                    "Bottes du Garde",
-                    "NETHERITE_BOOTS",
-                    "9004",
-                    "Protection IX · Thorns V · Unbreaking X · Mending",
-                    "Feather Falling IV · Depth Strider III · Soul Speed III",
-                  ],
-                ],
-              },
-            ],
+            id: "regle",
+            title: "Règle Saison 1",
             paragraphs: [
-              "Durabilité : Unbreaking X + Mending (pas de setUnbreakable). Craft : non (lore).",
-            ],
-          },
-          {
-            id: "bonus",
-            title: "Bonus de set (GardeArmorListener)",
-            paragraphs: [
-              "Chaque pièce Garde authentique équipée = 25 % du set. Modifiers NamespacedKey cantale:garde_health|speed|jump. Refresh join / respawn / changement d'armure / clic inventaire.",
-            ],
-            tables: [
-              {
-                headers: ["Pièces", "MAX_HEALTH", "MOVEMENT_SPEED", "JUMP_STRENGTH"],
-                rows: [
-                  ["1", "+3 HP (+1,5 cœur)", "+7,5 % (ADD_SCALAR)", "+6,25 %"],
-                  ["2", "+6 HP", "+15 %", "+12,5 %"],
-                  ["3", "+9 HP", "+22,5 %", "+18,75 %"],
-                  ["4 (set)", "+12 HP (+6 cœurs)", "+30 %", "+25 %"],
-                ],
-              },
-            ],
-          },
-          {
-            id: "apparence",
-            title: "Apparence",
-            paragraphs: [
-              "Modèles cantale:item/garde_* dispatchés sur netherite_* .json. Placeholders actuels : layer0 = texture vanilla netherite (PNG custom prévus dans docs/BlockbenchArtGuide.md, non livrés tant que checklist art ouverte).",
-            ],
-          },
-          {
-            id: "obtention",
-            title: "Obtention",
-            tables: [
-              {
-                headers: ["Source", "Statut"],
-                rows: [
-                  ["Caisses (CrateRewardTable)", "Absente"],
-                  ["shop.yml", "Absente"],
-                  ["/customitem garde_helmet|chestplate|leggings|boots", "Oui (cantale.admin)"],
-                  ["Giveaway Discord → Autres", "Oui"],
-                  ["Events faction / drop clé", "Non documenté comme drop d'armure dans le code"],
-                ],
-              },
+              "L'Armure du Garde reste un set 4 pièces. Les effets visent le confort et la lisibilité. Si un bonus augmente les dégâts ou un autre avantage de combat, il est retiré en Warzone, guerre et events.",
             ],
           },
         ],
       },
       {
-        slug: "caisses-cles",
-        title: "Caisses & clés",
+        slug: "spawners",
+        title: "Spawners Cantale",
         summary:
-          "Cinq types, interactions, sources de clés, ascension et butin custom.",
-        featured: true,
-        related: [
-          "vote",
-          "items-forges",
-          "cantalame",
-          "item-vie",
-          "coffres-inventaires",
-          "recompenses-regulieres",
-        ],
+          "Palier N spawn N mobs toutes les 8 secondes. T8 = 8 mobs / 8 s = 1 mob par seconde. Silk Touch récupère le stack. Explosion : destruction sans drop.",
+        related: ["claims-territoire", "cantox", "caisses-cles", "items-forges"],
         sections: [
           {
-            id: "types",
-            title: "Types & interactions",
+            id: "cadence",
+            title: "Cadence",
             paragraphs: [
-              "Tenir l'item + action au bon endroit (emplacements crate.yml).",
+              "Formule Saison 1 : palier N spawn N mobs toutes les 8 secondes. T8 atteint 1 mob par seconde.",
             ],
             tables: [
               {
-                headers: ["Type", "Item", "Interaction"],
+                headers: ["Palier", "Mobs / cycle", "Intervalle", "Débit"],
                 rows: [
-                  [
-                    "Vote",
-                    "Cadeau du Roi",
-                    "Clic droit sur boîte aux lettres (BARREL / LOOM)",
-                  ],
-                  [
-                    "Rare",
-                    "Trésor Public (clef)",
-                    "Clic droit sur le coffre spawn configuré",
-                  ],
-                  [
-                    "Épique",
-                    "Médaille du Tournoi",
-                    "Clic droit sur balise ou table d'enchantement",
-                  ],
-                  [
-                    "Mythique",
-                    "Pièce Mythique",
-                    "Jeter (Q) dans l'eau / zone fontaine",
-                  ],
-                  [
-                    "Légendaire",
-                    "Ticket Légendaire",
-                    "Clic droit → ticket Discord numéroté (choix staff)",
-                  ],
+                  ["T1", "1", "8 s", "7,5 / min"],
+                  ["T2", "2", "8 s", "15 / min"],
+                  ["T3", "3", "8 s", "22,5 / min"],
+                  ["T4", "4", "8 s", "30 / min"],
+                  ["T5", "5", "8 s", "37,5 / min"],
+                  ["T6", "6", "8 s", "45 / min"],
+                  ["T7", "7", "8 s", "52,5 / min"],
+                  ["T8", "8", "8 s", "60 / min = 1 mob / s"],
                 ],
               },
-            ],
-          },
-          {
-            id: "sources",
-            title: "Sources de clés",
-            list: [
-              "Vote : 1–2 Cadeaux du Roi selon le site ; Vote Party (50 votes/jour) → 1 Cadeau à un online.",
-              "Paliers votes : 10 → 2× Vote ; 50 → 1× Rare ; 100 → 1× Épique.",
-              "Top mensuel votes : 1er Légendaire, 2e Mythique, 3e Épique.",
-              "Drop hebdo : 1 online → Rare / Épique / Mythique (1/3).",
-              "Staff : /crate give …",
-            ],
-          },
-          {
-            id: "butin-custom",
-            title: "Butin items custom (poids)",
-            paragraphs: [
-              "Poids relatifs dans CrateRewardTable. Ascension d'un cran à l'ouverture : Vote→Rare 4 % ; Rare→Épique 5 % ; Épique→Mythique 5 % ; Mythique→Légendaire 4 % (nouvel item à rouvrir avec le rituel correspondant).",
-            ],
-            tables: [
-              {
-                caption: "Récompenses qui donnent un item custom",
-                headers: ["Caisse", "Nom", "Poids", "Items custom"],
-                rows: [
-                  ["Vote", "Coffre de Lames", "5", "Multi-Cantool Fer 1×1"],
-                  ["Vote", "Cadeau Exceptionnel", "1", "Vie (+1 vie directe)"],
-                  ["Vote", "Chance Légendaire", "0,5", "Cantalame*"],
-                  ["Rare", "Coffre de Lames", "18", "Multi-Cantool Fer 1×1"],
-                  ["Rare", "Pic du Mineur", "15", "Pickantaxe Fer 1×1"],
-                  ["Rare", "Bénédiction Rare", "10", "Cantaxe Fer"],
-                  ["Rare", "Trésor du Peuple", "6", "Vie"],
-                  ["Rare", "Fortune Oubliée", "3", "Cantalame*"],
-                  ["Rare", "Légende Rapprochée", "1", "Multi-Cantool Diamant 1×1 + Vie"],
-                  ["Épique", "Mérite du Combattant", "20", "Cantaxe Fer"],
-                  ["Épique", "Pic de Maître", "18", "Pickantaxe Diamant 1×1"],
-                  ["Épique", "Multi-Outil Épique", "15", "Multi-Cantool Diamant 1×1"],
-                  ["Épique", "Bénédiction Épique", "12", "Cantaxe Diamant"],
-                  ["Épique", "Trophée du Champion", "8", "Vie"],
-                  ["Épique", "Gloire du Tournoi", "5", "Cantalame*"],
-                  [
-                    "Épique",
-                    "Victoire Épique",
-                    "2",
-                    "Cantalame* + Multi Netherite 1×1 + Vie",
-                  ],
-                  ["Mythique", "Vœu de Puissance", "18", "Pickantaxe Diamant 3×3"],
-                  [
-                    "Mythique",
-                    "Vœu de Vol",
-                    "17",
-                    "Multi Netherite 1×1 + Cantaxe Diamant",
-                  ],
-                  [
-                    "Mythique",
-                    "Vœu Légendaire",
-                    "15",
-                    "Cantalame* + Cantaxe Netherite + Vie",
-                  ],
-                  [
-                    "Mythique",
-                    "Vœu Suprême",
-                    "10",
-                    "Cantalame* + Multi Netherite 1×1 + Pickantaxe Netherite 5×5 + 2× Vie",
-                  ],
-                  ["Légendaire", "Audience Royale", "100", "Choix Discord (staff)"],
-                ],
-              },
-            ],
-            list: [
-              "* Cantalame caisses : createCustomItem (voir article Cantalame).",
-              "Armure du Garde : absente de ces tables.",
-              "Spawners (en plus des tables, sans les remplacer) : Rare ~5 % (mobs rares) ; Épique ~3 % (surtout épiques) ; Mythique / Légendaire ~1,5 % (surtout mythiques). Palier 1. Vote : pas de spawner.",
-              "Rune de Fortification (tirage extra, sans remplacer la table) : Rare ~2 % ; Épique ~4 % ; Mythique ~6,5 %. Vote et Légendaire : 0. Config : `runes.crate.*-chance-percent`.",
             ],
           },
           {
             id: "regles",
             title: "Règles",
             list: [
-              "Inventaire plein → surplus vers /pc.",
-              "Annonce publique : Mythique et Légendaire seulement.",
-              "Ticket Légendaire (ouverture normale) → ticket Discord. Le code prévoit aussi le grade Chèvre si un Cadeau du Roi aboutit en Légendaire.",
+              "Prix shop / HDV élevés : puits majeur. T1 : ordre 250 000 Cantox et plus, recalibrable.",
+              "Stack jusqu'au palier 8.",
+              "Silk Touch : récupère le stack au palier actuel. Shift + casser avec Silk Touch : même récupération.",
+              "Sans Silk Touch : aucun drop.",
+              "Explosion, y compris TNT de siège : destruction sans drop.",
+              "Golem de fer : intervalle ×2.",
+              "Pose dans les claims du royaume, y compris claims renforcés. Permission SPAWNERS.",
+              "Jamais vendus en boutique Couronnes.",
+            ],
+          },
+        ],
+      },
+      {
+        slug: "caisses-cles",
+        title: "Caisses et clés",
+        summary:
+          "Cinq raretés : Vote, Rare, Épique, Mythique, Légendaire. Distinctes des raretés boutique Couronnes. Ticket Discord pour la caisse Légendaire.",
+        featured: true,
+        related: ["vote", "items-forges", "couronnes-boutique", "spawners"],
+        sections: [
+          {
+            id: "types",
+            title: "Types",
+            paragraphs: [
+              "Les raretés de caisses sont distinctes des raretés boutique Couronnes. La caisse Vote n'est pas un palier Commun.",
+            ],
+            tables: [
+              {
+                headers: ["Caisse", "Obtention typique"],
+                rows: [
+                  ["Vote", "Votes, tutoriel"],
+                  ["Rare", "Quêtes, paliers, events"],
+                  ["Épique", "Quêtes, events, collections"],
+                  ["Mythique", "Paliers hauts, events"],
+                  ["Légendaire", "Ticket Discord, choix staff"],
+                ],
+              },
             ],
           },
           {
-            id: "admin",
-            title: "Côté staff",
+            id: "sources",
+            title: "Clés",
+            list: [
+              "Votes, quêtes, classement PvP, events, collections.",
+              "Jamais d'achat de clé contre argent réel si le contenu peut donner un avantage de jeu.",
+              "Cadeau du Roi, clef rare, clef épique et clef mythique s'achètent en Couronnes au /shop custom.",
+            ],
+          },
+          {
+            id: "butin",
+            title: "Butin",
+            list: [
+              "Cantox, items vanilla, spawners à faibles chances, cosmétiques.",
+              "Le Cadeau du Roi peut donner une Statio-Lytras, très rarement.",
+              "À partir de l'Épique, une caisse crédite des Couronnes sur le solde unique : Rare 1, Épique 2, Mythique 3, Légendaire 5. Elle ne donne pas de jetons de rareté Couronne.",
+            ],
+          },
+          {
+            id: "legendaire",
+            title: "Caisse Légendaire",
+            paragraphs: [
+              "La caisse Légendaire conserve le ticket Discord. Ce ticket n'est pas un achat boutique. La récompense suit les tables de caisses autorisées, jamais un avantage PvP ou d'event. Un article boutique Légendaire passe par le ticket d'or.",
+            ],
             commands: [
               {
-                syntax:
-                  "/crate give <joueur> <vote|rare|epic|mythic|legendary> [quantité]",
-                description: "Donne une caisse à un joueur.",
-                note: "Permission : cantale.admin",
-              },
-              {
-                syntax: "/crate reload",
-                description: "Recharge crate.yml (emplacements).",
-                note: "Permission : cantale.admin",
+                syntax: "/crate",
+                description: "Aperçu des caisses. Stations physiques au Hub.",
+                note: "/crate preview",
               },
             ],
           },
@@ -2802,55 +2086,47 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
   {
     slug: "autre",
     name: "Autre",
-    tagline: "Tout le reste du registre",
+    tagline: "Coffres, Discord, profil",
     description:
-      "Coffres, Discord, site, AFK, clear-lag, profil et tags : les systèmes transverses.",
+      "Coffres privés, AFK, clear-lag, liaison Discord, site cantale.world, profil et pass cosmétique.",
     articles: [
       {
         slug: "coffres-inventaires",
-        title: "Coffres & inventaires",
+        title: "Coffres et inventaires",
         summary:
-          "Coffres privés virtuels (/pc, /pc2, /pc3) : tailles et accès selon PrivateChestService et le grade.",
-        related: ["caisses-cles", "grades-permissions", "commandes-joueur"],
+          "/pc virtuel, /ec à distance. Tailles selon prestige joueur ou abonnement Couronnes, le plus élevé des deux. PC et EC ne droppent jamais.",
+        related: ["prestige", "grades-permissions", "couronnes-boutique", "mort-respawn"],
         sections: [
           {
-            id: "coffres",
-            title: "Coffres privés",
-            paragraphs: [
-              "Contenu sauvegardé en base et mis en cache. Nombre de coffres : Joueur/Aventurier = 1 · VIP = 2 · Chèvre/staff = 3. Taille : 27 slots pour Joueur, 54 pour tous les autres grades.",
+            id: "pc-ec",
+            title: "/pc et /ec",
+            tables: [
+              {
+                headers: ["Palier", "/pc", "/ec"],
+                rows: [
+                  ["P0", "27 slots", "27 slots"],
+                  ["P2", "36 slots", "27 slots"],
+                  ["P3", "36 slots", "54 slots"],
+                  ["P4", "54 slots + 2e PC 27", "54 slots"],
+                  ["P5", "2e PC 54", "54 slots"],
+                  ["P6", "3e PC", "54 slots"],
+                ],
+              },
+            ],
+            list: [
+              "/pc ne drop jamais.",
+              "Tailles : prestige joueur ou abonnement Couronnes, le plus élevé des deux.",
+              "À l'expiration de l'abonnement, le surplus de PC est inaccessible 14 jours puis déplacé, jamais détruit tout de suite.",
             ],
             commands: [
               {
                 syntax: "/pc",
-                description: "Ouvre le coffre privé #1.",
-                note: "Tous les joueurs",
-              },
-              {
-                syntax: "/pc2",
-                description: "Ouvre le coffre privé #2.",
-                note: "VIP, Chèvre, staff (cantale.admin traité comme Chèvre pour l'accès)",
-              },
-              {
-                syntax: "/pc3",
-                description: "Ouvre le coffre privé #3.",
-                note: "Chèvre / staff",
+                description: "Coffre privé virtuel.",
+                note: "/pc2, /pc3 selon paliers",
               },
               {
                 syntax: "/ec",
-                description:
-                  "Ouvre l'Ender Chest vanilla Minecraft (migration éventuelle depuis l'ancien stockage virtuel).",
-                note: "Tous les joueurs",
-              },
-              {
-                syntax: "/adminpc <joueur> [1|2|3]",
-                description: "Staff : ouvre/édite les PC d'un joueur (DB, online ou offline).",
-                note: "cantale.moderator — aliases /apc, /sepc",
-              },
-              {
-                syntax: "/adminec <joueur>",
-                description:
-                  "Staff : ouvre l'EC (live si online ; hors ligne = legacy DB seulement, Paper n'expose pas OfflinePlayer#getEnderChest).",
-                note: "cantale.moderator — aliases /aec, /seeec",
+                description: "Enderchest à distance.",
               },
             ],
           },
@@ -2858,197 +2134,123 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
       },
       {
         slug: "afk-clearlag",
-        title: "AFK & clear-lag",
+        title: "AFK et clear-lag",
         summary:
-          "Délais de kick AFK par grade, clear-lag des items au sol, plafond d'entités par chunk, et empilement des animaux passifs.",
-        related: ["grades-permissions", "teleportation", "claims-territoire"],
+          "Kick AFK selon le grade. Clear-lag 180 s. Items de mort protégés 5 min.",
+        related: ["mort-respawn", "grades-permissions"],
         sections: [
           {
             id: "afk",
-            title: "Kick AFK",
+            title: "AFK",
             paragraphs: [
-              "Sans activité (changement de bloc ou de regard, message chat, commande, clic / interaction), le serveur te déconnecte. Message de kick : inactivité avec le nombre de minutes du palier.",
-            ],
-            list: [
-              "Joueur — 10 minutes.",
-              "Aventurier — 15 minutes.",
-              "VIP — 30 minutes.",
-              "Chèvre — 60 minutes.",
-              "Modérateur — 60 minutes (vanish : pas de kick).",
-              "Admin / Owner / permission cantale.admin — pas de kick AFK.",
+              "Le kick AFK reste actif. Les timeouts suivent le grade.",
             ],
           },
           {
             id: "clearlag",
-            title: "Clear-lag (items au sol)",
-            paragraphs: [
-              "Toutes les 3 minutes (180 s par défaut), le serveur supprime les items au sol dans tous les mondes. Ce n'est pas une commande joueur : tu vois seulement les annonces et le bilan.",
-            ],
+            title: "Clear-lag",
             list: [
-              "Avertissements dans le chat à 30 s, puis 10, 5, 3, 2 et 1 seconde avant le clear.",
-              "À l'instant T : annonce du nombre d'items supprimés (items récents / loot de mort protégés quelques minutes).",
-              "Le clear annoncé concerne les items au sol — pas l'inventaire.",
-              "Au même moment (et aussi ~toutes les 60 s via l'optimiseur) : plafond de 15 entités par chunk pour hostiles, armor stands, bateaux, etc. — pas les animaux passifs (voir empilement).",
-              "Toujours protégés du plafond : joueurs, villageois, items, Animals, mobs nommés (hors stacks Cantale), bêtes apprivoisées (Tameable), NPCs Cantale, mobs issus d'un spawner Cantale (flag PDC) et hologrammes de spawners.",
-            ],
-          },
-          {
-            id: "mob-stacking",
-            title: "Empilement des animaux passifs",
-            paragraphs: [
-              "Les animaux de ferme d'un même type (et même variante) proches sont empilés en une seule entité simulée, avec un libellé au-dessus du type « Mouton ×12 ». Cela remplace le cull des Animals : les fermes denses ne sont plus réduites à 15 têtes par chunk.",
-            ],
-            list: [
-              "Types empilés : mouton, vache, poulet, cochon, lapin, champimeuh, chèvre — plus les mobs issus d'un spawner Cantale (passifs et hostiles, flag PDC, libellé du type « Zombie ×12 »).",
-              "Moutons : même couleur et même état tondu/laine (un stack « tondu » reste séparé d'un stack « laine »).",
-              "Non empilés (défaut) : bébés, mobs nommés par un joueur, Tameable apprivoisés, entités en laisse ou avec passager.",
-              "Kill / dégâts létaux : le stack diminue de 1, loot + XP d'une mort vanilla ; l'entité reste jusqu'au dernier. Collections, quêtes et stats vanilla (`KILL_ENTITY`) sont créditées à chaque coup absorbé (pas seulement sur la vraie mort du dernier).",
-              "Tonte / reproduction : comportement vanilla sur l'entité visible (le stack entier peut apparaître tondu ; la reproduction spawn un bébé non empilé).",
-              "Config : optimization.mob-stacking (enabled, max-stack, radius, interval-seconds, stack-babies / named / tamed).",
+              "Clear-lag : 180 s.",
+              "Items de mort protégés 5 min hors Warzone et hors guerre.",
+              "Gouverneur TPS conservé.",
             ],
           },
         ],
       },
       {
         slug: "discord-site",
-        title: "Discord & site",
+        title: "Discord et site",
         summary:
-          "Liaison Discord (/link + slash Discord), /linkforce admin, compte site (OAuth Discord sur /connexion), salon compteur.",
-        related: ["profil-tags", "commandes-joueur", "vie-de-faction"],
+          "Liaison /link. Site cantale.world via Discord. Vocabulaire Royaume. Bedrock supporté. Relais guerres, casus belli, wanted, events.",
+        related: ["profil-tags", "commandes-joueur", "vie-de-royaume", "identite-saison-1"],
         sections: [
           {
-            id: "liaison-discord",
-            title: "Liaison Discord ↔ Minecraft",
-            paragraphs: [
-              "Un seul flux joueur : le code est créé en jeu, validé sur Discord.",
-            ],
+            id: "liaison",
+            title: "Liaison Discord",
             list: [
-              "1. En jeu : /link — si tu n'es pas déjà lié, le serveur génère un code à 6 caractères (alphabet sans I/O/0/1), valable 10 minutes. Clique sur le code pour le copier (hover « Clique pour copier »).",
-              "2. Sur Discord (invite discord.gg/eDTfYWtuYp) : slash /link avec le code et ton pseudo Minecraft exact (majuscules).",
-              "3. Succès : entrée dans discord_links, rôle Joueur Discord attribué, sync du rôle de faction si tu en as une.",
-              "Si un code actif existe déjà, /link le réaffiche au lieu d'en créer un nouveau. Compte déjà lié : message d'erreur (changement via admin).",
+              "En jeu : /link génère un code.",
+              "Sur Discord : /link avec le code et le pseudo Minecraft.",
+              "Bedrock : UUID Floodgate distinct, liaison /link comme Java.",
+              "/unlink pour délier.",
             ],
             commands: [
               {
                 syntax: "/link",
-                description: "Génère ou réaffiche le code de liaison Discord (Minecraft).",
-                note: "Tous les joueurs",
+                description: "Génère le code de liaison.",
               },
               {
-                syntax: "/link <code> <pseudo>",
-                description: "Slash Discord : valide le code et le pseudo Minecraft.",
-                note: "Bot Discord CANTALE",
+                syntax: "/unlink",
+                description: "Délie le compte Discord.",
               },
             ],
           },
           {
-            id: "linkforce",
-            title: "Liaison forcée (admin)",
-            paragraphs: [
-              "Pour corriger un compte sans passer par le code joueur.",
-            ],
-            commands: [
-              {
-                syntax: "/linkforce <Pseudo MC> <ID Discord>",
-                description:
-                  "Force la liaison Discord ↔ Minecraft (upsert discord_links, gère les conflits, invalide les codes en attente).",
-                note: "Minecraft : cantale.admin · Discord slash : permission ADMINISTRATOR",
-              },
-            ],
-          },
-          {
-            id: "compte-site",
-            title: "Compte sur le site (cantale.world)",
-            paragraphs: [
-              "Le site Next.js se connecte via Discord OAuth (page /connexion), pas un mot de passe. Paliers : anonymous → discord (OAuth OK) → linked (présence dans discord_links) → leader (rôle leader Discord).",
-            ],
+            id: "relais",
+            title: "Ce que Discord relaie",
             list: [
-              "Visiteur : « Se connecter avec Discord » sur /connexion.",
-              "Discord connecté mais pas de ligne discord_links : le site demande de faire /link en jeu puis /link sur Discord, puis de recharger la page.",
-              "Compte lié : profil (skin, vies, stats, faction) et capacités selon les rôles Discord.",
+              "Chat, guerres, casus belli, wanted, events, sanctions, VoteParty.",
+              "Tickets support, ticket Légendaire des caisses, ticket d'or boutique.",
             ],
           },
           {
-            id: "web-link",
-            title: "Ancienne commande /web link (obsolète)",
-            paragraphs: [
-              "L'ancien flux « code 6 chiffres sur le site → /web link en jeu » n'existe plus. Le site se connecte uniquement via Discord OAuth sur https://www.cantale.world/connexion. La commande /web (alias /website, /site) affiche encore ce lien en jeu. La liaison Discord ↔ Minecraft reste /link (Minecraft) puis /link (slash Discord).",
-            ],
-          },
-          {
-            id: "apres-liaison",
-            title: "Après liaison Discord",
-            commands: [
-              {
-                syntax: "/discord <message>",
-                description: "Envoie un message sur le salon Discord chat depuis Minecraft.",
-                note: "Tous les joueurs",
-              },
-              {
-                syntax: "/discord mp <joueur> <message>",
-                description:
-                  "MP Discord au compte lié (pseudo MC ou nom Discord stocké).",
-                note: "Tous les joueurs",
-              },
-              {
-                syntax: "/daily",
-                description:
-                  "Aussi disponible en slash Discord une fois le compte lié (même quota journalier).",
-                note: "Alias Discord : /journalier",
-              },
-            ],
+            id: "site",
+            title: "Site cantale.world",
             list: [
-              "Tickets support et Ticket Légendaire : côté Discord.",
-              "Rôle de faction Discord synchronisé quand tu rejoins / quittes une faction.",
-            ],
-          },
-          {
-            id: "salon-compteur",
-            title: "Salon compteur",
-            paragraphs: [
-              "Un salon Discord dédié fait progresser un compteur partagé. Le bot vérifie le nombre et laisse le chat libre quand il n'y a aucun chiffre.",
-            ],
-            list: [
-              "Avec un chiffre : le nombre du compteur doit être le précédent + 1 (souvent en début de message, ou seul nombre du message). Sinon le message est supprimé et un court avertissement s'affiche.",
-              "Sans aucun chiffre : tu peux écrire librement ; le compteur n'avance pas.",
-              "Le compteur est sauvegardé côté serveur (reprise après redémarrage du bot).",
+              "Connexion Discord sur /connexion.",
+              "Classements des 4 tableaux de royaumes.",
+              "Fiches royaume : prestige, claims, diplomatie.",
+              "Boutique Couronnes : cosmétiques et confort, raretés Commun à Mythique, Légendaire via ticket d'or.",
+              "Votes, wiki, règlement.",
+              "Bedrock supporté. Minimap officielle : Java uniquement.",
             ],
           },
         ],
       },
       {
         slug: "profil-tags",
-        title: "Profil, tags & bossbar",
+        title: "Profil, tags et pass",
         summary:
-          "/profile : statistiques, tags cosmétiques et réglage de la bossbar d'infos.",
-        related: ["discord-site", "commandes-joueur", "events-faction", "reactions-chat"],
+          "/profile : stats, tags cosmétiques, scoreboard. /pass : piste gratuite et piste Couronnes, aucun avantage de jeu.",
+        related: ["discord-site", "commandes-joueur", "couronnes-boutique", "events-royaume"],
         sections: [
           {
             id: "profil",
-            title: "Le profil",
+            title: "Profil",
             paragraphs: [
-              "Le profil rassemble tout ce qui te définit sur le serveur : vies, tags, réglages, et un onglet statistiques complet — kills, morts, ratio, kill streak, temps de jeu.",
+              "Le profil rassemble tags, réglages et statistiques. Le scoreboard affiche Cantox, royaume, prestige, event actif. Il est désactivable.",
             ],
             commands: [
               {
                 syntax: "/profile [joueur]",
-                description:
-                  "Ouvre ton profil, ou celui d'un autre joueur avec son pseudo.",
+                description: "Ouvre le profil.",
               },
             ],
           },
           {
-            id: "bossbar",
-            title: "La bossbar d'infos",
-            paragraphs: [
-              "Une barre personnelle tourne toutes les 5 secondes (réglable serveur) : Cantox → vies → faction (si tu en as une) → prime wanted (si > 0) → événement de faction (si actif) → réaction chat (si active) → tag de combat (si tagué). Tu peux la désactiver depuis /profile.",
+            id: "pass",
+            title: "Pass cosmétique",
+            list: [
+              "Piste gratuite et piste Couronnes.",
+              "Aucun avantage de jeu.",
+              "Cosmétiques conservés au soft reset.",
+            ],
+            commands: [
+              {
+                syntax: "/pass",
+                description: "Ouvre le pass de saison.",
+              },
+              {
+                syntax: "/tag",
+                description: "Tag cosmétique.",
+              },
             ],
           },
           {
-            id: "tags",
-            title: "Les tags",
-            paragraphs: [
-              "Les tags sont des distinctions cosmétiques affichées à côté du pseudo. Quand tu en obtiens un, un message t'invite à l'activer dans /profile. Le staff les gère avec /tag.",
+            id: "hud",
+            title: "Bossbar et actionbar",
+            list: [
+              "Bossbar : combat-tag, event, guerre, KOTH, VoteParty.",
+              "Actionbar : entrée / sortie de claim, claim renforcé, Warzone.",
             ],
           },
         ],

@@ -49,7 +49,7 @@ public class FactionDAO {
                 return id;
             }
         } catch (SQLException e) {
-            plugin.getLogger().severe("Erreur createFaction : " + e.getMessage());
+            plugin.getLogger().severe("Erreur createRoyaume : " + e.getMessage());
         }
         return -1;
     }
@@ -141,7 +141,7 @@ public class FactionDAO {
                 factions.add(faction);
             }
         } catch (SQLException e) {
-            plugin.getLogger().severe("Erreur getAllFactions : " + e.getMessage());
+            plugin.getLogger().severe("Erreur getAllRoyaumes : " + e.getMessage());
         }
         return factions;
     }
@@ -153,7 +153,7 @@ public class FactionDAO {
             stmt.setInt(1, id);
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
-            plugin.getLogger().severe("Erreur deleteFaction : " + e.getMessage());
+            plugin.getLogger().severe("Erreur deleteRoyaume : " + e.getMessage());
         }
         return false;
     }
@@ -197,7 +197,8 @@ public class FactionDAO {
     public void updateFaction(Faction faction) {
         String sql = "UPDATE factions SET name = ?, tag = ?, description = ?, leader_uuid = ?, " +
                 "balance = ?, power = ?, type = ?, spawn_x = ?, spawn_y = ?, spawn_z = ?, spawn_world = ?, " +
-                "secret_until = ?, secret_free_until = ?, last_raid_at = ?, power_purchased = ? WHERE id = ?";
+                "secret_until = ?, secret_free_until = ?, last_raid_at = ?, power_purchased = ?, prestige = ?, " +
+                "extra_homes = ?, extra_warps = ?, extra_rshops = ? WHERE id = ?";
         try (Connection conn = databaseManager.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, faction.getName());
@@ -215,10 +216,14 @@ public class FactionDAO {
             stmt.setLong(13, faction.getSecretFreeUntil());
             stmt.setLong(14, faction.getLastRaidAt());
             stmt.setInt(15, faction.getPowerPurchased());
-            stmt.setInt(16, faction.getId());
+            stmt.setInt(16, faction.getPrestige());
+            stmt.setInt(17, faction.getExtraHomes());
+            stmt.setInt(18, faction.getExtraWarps());
+            stmt.setInt(19, faction.getExtraRshops());
+            stmt.setInt(20, faction.getId());
             stmt.executeUpdate();
         } catch (SQLException e) {
-            plugin.getLogger().severe("Erreur updateFaction : " + e.getMessage());
+            plugin.getLogger().severe("Erreur updateRoyaume : " + e.getMessage());
         }
     }
 
@@ -286,6 +291,32 @@ public class FactionDAO {
             if (rs.wasNull()) faction.setPowerPurchased(0);
         } catch (SQLException e) {
             faction.setPowerPurchased(0);
+        }
+
+        try {
+            faction.setPrestige(rs.getInt("prestige"));
+            if (rs.wasNull()) faction.setPrestige(0);
+        } catch (SQLException e) {
+            faction.setPrestige(0);
+        }
+
+        try {
+            faction.setExtraHomes(rs.getInt("extra_homes"));
+            if (rs.wasNull()) faction.setExtraHomes(0);
+        } catch (SQLException e) {
+            faction.setExtraHomes(0);
+        }
+        try {
+            faction.setExtraWarps(rs.getInt("extra_warps"));
+            if (rs.wasNull()) faction.setExtraWarps(0);
+        } catch (SQLException e) {
+            faction.setExtraWarps(0);
+        }
+        try {
+            faction.setExtraRshops(rs.getInt("extra_rshops"));
+            if (rs.wasNull()) faction.setExtraRshops(0);
+        } catch (SQLException e) {
+            faction.setExtraRshops(0);
         }
 
         int vulnStart = plugin.getConfigManager().getSiegeVulnStartMinute();

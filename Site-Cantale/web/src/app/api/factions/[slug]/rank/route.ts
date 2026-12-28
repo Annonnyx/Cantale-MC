@@ -50,13 +50,13 @@ export async function POST(
     const target = roster.find((member) => member.uuid === playerUuid);
     if (!target) {
       return Response.json(
-        { error: "Ce joueur n'est pas membre de ta faction." },
+        { error: "Ce joueur n'est pas membre de ton royaume." },
         { status: 404 },
       );
     }
     if (target.rank === "LEADER" || target.uuid === faction.leaderUuid) {
       return Response.json(
-        { error: "Le grade du leader ne se change que en jeu." },
+        { error: "Le grade du chef ne se change qu'en jeu." },
         { status: 400 },
       );
     }

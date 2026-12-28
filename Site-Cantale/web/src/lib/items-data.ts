@@ -9,20 +9,18 @@
  * - Cantalame = légendaire : épée évolutive unique, 100 kills uniques au sommet.
  * - Armure du Garde = mythique : set netherite sur-enchanté + bonus d'attributs,
  *   distribué uniquement par le staff.
- * - Vie = mythique : redonne une vie sur trois — le bien le plus précieux du
- *   serveur, mais renouvelable (récompense mensuelle de grade, caisses).
+ * - Vie = mythique : fiche conservée, retirée du gameplay Saison 1.
  * - Netherite = mythique pour les familles d'outils (Efficacité X, incassable).
  * - Diamant = épique, Fer = rare pour les Pickantaxes / Multi-Cantools.
  * - Cantaxes = épiques (abattage d'un arbre entier en un coup), sauf la
  *   Netherite, mythique (sommet de la famille, caisse Mythique).
- * - Rune de Fortification = épique : utilitaire de faction puissant mais
- *   défensif, avec un coût journalier en Cantox.
+ * - Rune de Fortification = épique : fiche conservée, retirée du gameplay S1.
  *
  * Note : la Rune de Fortification est bien présente dans l'enum du plugin et
  * son listener est enregistré (CantalePlugin.java) — la ligne TODO.md
  * « suppression » correspond à l'ancienne version, remplacée par la refonte
- * « 1 rune = 1 chunk ». Les Statio-Lytras, eux, n'existent plus nulle part
- * comme item (simple mention texte dans les avantages de grade) : exclus.
+ * « 1 rune = 1 chunk ». Les Statio-Lytras sont un consommable : clic droit,
+ * vol libre 15 min, très rare en Cadeau du Roi et vendu au shop Items custom.
  */
 
 export type ItemCategory = "arme" | "outil" | "consommable" | "armure";
@@ -50,7 +48,7 @@ export type CatalogItem = {
   /** Description complète, page détail. */
   description: string;
   stats: ItemStat[];
-  /** Méthodes d'obtention réelles (caisses, grades, staff). */
+  /** Méthodes d'obtention Saison 1 (caisses, HDV, échanges, staff). */
   obtention: string[];
   variants: ItemVariant[];
   /** Zones de minage disponibles (1, 3, 5, 7) — pilote le visuel grille. */
@@ -139,7 +137,7 @@ export const ITEMS: CatalogItem[] = [
     rarity: "epique",
     tagline: "La zone de minage en version diamant — plus rapide, plus durable.",
     description:
-      "Même principe que la Pickantaxe Fer, montée en gamme : matériau diamant, Solidité VII et Efficacité VII. C'est l'outil des gros chantiers — carrières de faction, percement de défenses, préparation de zones contestées.",
+      "Même principe que la Pickantaxe Fer, montée en gamme : matériau diamant, Solidité VII et Efficacité VII. C'est l'outil des gros chantiers — carrières de royaume, percement de défenses, préparation de zones contestées.",
     stats: [
       { label: "Zone de minage", value: "1×1, 3×3, 5×5 ou 7×7 selon la variante" },
       { label: "Enchantements", value: "Solidité VII · Efficacité VII" },
@@ -215,7 +213,7 @@ export const ITEMS: CatalogItem[] = [
     rarity: "epique",
     tagline: "L'abattage intégral, la longévité du diamant.",
     description:
-      "La Cantaxe Diamant combine l'abattage d'un arbre entier en un coup avec la solidité et la vitesse du diamant (Efficacité VII). L'outil des bâtisseurs de faction qui mesurent le bois en coffres, pas en stacks.",
+      "La Cantaxe Diamant combine l'abattage d'un arbre entier en un coup avec la solidité et la vitesse du diamant (Efficacité VII). L'outil des bâtisseurs de royaume qui mesurent le bois en coffres, pas en stacks.",
     stats: [
       { label: "Abattage", value: "Un arbre entier en un coup" },
       { label: "Vitesse", value: "Équivalent efficacité maximale" },
@@ -307,7 +305,7 @@ export const ITEMS: CatalogItem[] = [
     rarity: "mythique",
     tagline: "Quatre outils en un, Efficacité X, incassable.",
     description:
-      "La version définitive : le Multi-Cantool Netherite ne s'use jamais et travaille à Efficacité X. Pioche, hache, pelle, cisailles — tout y passe, pour toujours. L'outil qu'on lègue à ses successeurs de faction.",
+      "La version définitive : le Multi-Cantool Netherite ne s'use jamais et travaille à Efficacité X. Pioche, hache, pelle, cisailles — tout y passe, pour toujours. L'outil qu'on lègue à ses successeurs de royaume.",
     stats: [
       { label: "Outils réunis", value: "Pioche + Hache + Pelle + Cisailles" },
       { label: "Modes", value: "1×1 (bloc unique) ou zone 3×3 / arbres entiers" },
@@ -346,28 +344,50 @@ export const ITEMS: CatalogItem[] = [
     ],
     obtention: [
       "Toutes les caisses — de 0,5 % (Cadeau du Roi) aux récompenses majeures des caisses Épique et Mythique",
+      "Shop Items custom — 1 000 Couronnes (`/shop custom`)",
       "Ticket Légendaire — item au choix via ticket Discord",
     ],
     variants: [{ name: "Cantalame", note: "Épée en netherite évolutive" }],
     monogram: "CL",
   },
   {
+    slug: "statio-lytras",
+    name: "Statio-Lytras",
+    category: "consommable",
+    rarity: "epique",
+    tagline: "Vol libre pendant 15 minutes. Non équipable.",
+    description:
+      "La Statio-Lytras n'est pas une élytra à porter. Clic droit : le joueur vole comme en créatif pendant 15 minutes. Un second usage ajoute 15 minutes. Le vol se coupe en combat. Très rare dans le Cadeau du Roi, aussi vendue au shop Items custom.",
+    stats: [
+      { label: "Durée", value: "15 minutes, cumulables" },
+      { label: "Usage", value: "Clic droit, consommable" },
+      { label: "Équipement", value: "Impossible dans le slot plastron" },
+      { label: "Combat", value: "Vol coupé tant que le tag combat est actif" },
+    ],
+    obtention: [
+      "Caisse Cadeau du Roi (Vote) — très rare, récompense « Souffle Royal »",
+      "Shop Items custom — 250 Couronnes (`/shop custom`)",
+    ],
+    variants: [{ name: "Statio-Lytras", note: "Consommable de vol" }],
+    monogram: "SL",
+  },
+  {
     slug: "vie",
     name: "Vie",
     category: "consommable",
     rarity: "mythique",
-    tagline: "Une encoche de plus. Sur CANTALE, rien ne vaut plus cher.",
+    tagline: "Fiche d'archive. Retiré du gameplay Saison 1.",
     description:
-      "Sur un serveur où trois morts signifient le bannissement, cet item est le plus précieux qui existe : un clic-droit restaure une vie, dans la limite des trois encoches. Il se consume aussitôt. Les grades le reçoivent chaque mois ; les caisses le glissent parfois entre les Cantox.",
+      "Ancien totem de l'identité à vies limitées. En Saison 1, le respawn est libre : cet item n'est plus obtenable ni utilisable. La fiche reste au registre, hors vitrine.",
     stats: [
-      { label: "Effet", value: "+1 vie au clic-droit (3 maximum)" },
+      { label: "Statut S1", value: "Retiré du gameplay" },
+      { label: "Effet historique", value: "+1 vie au clic-droit (3 maximum)" },
       { label: "Consommation", value: "Disparaît après usage" },
       { label: "Craft", value: "Non-craftable" },
     ],
     obtention: [
-      "Récompense mensuelle de grade",
-      "Caisses Cadeau du Roi (Vote), Trésor Public (Rare), Médaille du Tournoi (Épique) et Pièce Mythique (Mythique)",
-      "Ticket Légendaire — item au choix via ticket Discord",
+      "Plus obtenable en Saison 1",
+      "Historique : grades mensuels et certaines caisses",
     ],
     variants: [{ name: "Vie", note: "Totem consommable" }],
     monogram: "VI",
@@ -377,9 +397,9 @@ export const ITEMS: CatalogItem[] = [
     name: "Rune de Fortification",
     category: "consommable",
     rarity: "epique",
-    tagline: "Un chunk imprenable pour ta faction — tant que la taxe est payée.",
+    tagline: "Fiche d'archive. Retirée du gameplay Saison 1.",
     description:
-      "Plantée d'un clic-droit dans un claim de ta faction, la rune fortifie le chunk entier : seuls les membres de la faction peuvent y casser des blocs, et rien n'y explose (TNT, cristaux, wither, lits, ancres, minecarts…). Chaque chunk fortifié coûte 50 Cantox par jour en taxe de territoire — une faction qui ne paie plus perd ses runes. Sneak + clic-droit retire la fortification et rend la rune.",
+      "Ancienne rune de fortification de chunk. En Saison 1, les claims renforcés et le patrimoine la remplacent. La fiche reste au registre, hors vitrine.",
     stats: [
       { label: "Effet", value: "Fortifie un chunk entier d'un claim" },
       { label: "Protection", value: "Casse réservée aux membres, aucune explosion" },
@@ -419,6 +439,17 @@ export const ITEMS: CatalogItem[] = [
   },
 ];
 
+/** Items retirés du gameplay S1 — fiches conservées, hors vitrine. */
+export const DEPRECATED_ITEM_SLUGS = ["vie", "rune-de-fortification"] as const;
+
+export const PUBLIC_ITEMS: CatalogItem[] = ITEMS.filter(
+  (item) => !DEPRECATED_ITEM_SLUGS.includes(item.slug as (typeof DEPRECATED_ITEM_SLUGS)[number]),
+);
+
 export function getItemBySlug(slug: string): CatalogItem | undefined {
   return ITEMS.find((item) => item.slug === slug);
+}
+
+export function isDeprecatedItem(slug: string): boolean {
+  return (DEPRECATED_ITEM_SLUGS as readonly string[]).includes(slug);
 }

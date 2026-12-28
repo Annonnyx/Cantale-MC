@@ -34,10 +34,7 @@ public class CrateRewardTable {
         CrateReward spawner = tryRollSpawner(type);
         if (spawner != null) return spawner;
 
-        CrateReward rune = tryRollRune(type);
-        if (rune != null) return rune;
-
-        List<CrateReward> table = getTable(type);
+        List<CrateReward> table = withDefaultCouronnes(type, getTable(type));
         double total = table.stream().mapToDouble(CrateReward::weight).sum();
         double roll = random.nextDouble() * total;
         double cumulative = 0;
@@ -60,24 +57,6 @@ public class CrateRewardTable {
         ItemStack item = spawners.rollCrateSpawner(type);
         if (item == null) return null;
         return new CrateReward("Spawner", 0, 0, List.of(item), 0, "§eTu as obtenu un spawner !");
-    }
-
-    /**
-     * Chance extra (tables existantes inchangées) : Rare 2 %, Épique 4 %, Mythique 6,5 %.
-     * Vote et Légendaire (ticket Discord) : 0.
-     */
-    private CrateReward tryRollRune(CrateType type) {
-        return null; // Fortification runes removed
-    }
-
-    private double runeCrateChancePercent(CrateType type) {
-        return switch (type) {
-            case VOTE -> 0;
-            case RARE -> 0; // runes désormais réservées aux caisses Épique et plus
-            case EPIC -> plugin.getConfig().getDouble("runes.crate.epic-chance-percent", 2.0);
-            case MYTHIC -> plugin.getConfig().getDouble("runes.crate.mythic-chance-percent", 4.0);
-            case LEGENDARY -> plugin.getConfig().getDouble("runes.crate.legendary-chance-percent", 6.5);
-        };
     }
 
     /**
@@ -109,6 +88,23 @@ public class CrateRewardTable {
         };
     }
 
+    private List<CrateReward> withDefaultCouronnes(CrateType type, List<CrateReward> table) {
+        int fallback = CrateLootRules.defaultCouronnes(type);
+        if (fallback <= 0 || type == CrateType.VOTE || type == CrateType.RARE) {
+            return table;
+        }
+        List<CrateReward> out = new ArrayList<>();
+        for (CrateReward reward : table) {
+            if (reward.couronnes() > 0) {
+                out.add(reward);
+            } else {
+                out.add(new CrateReward(reward.name(), reward.weight(), reward.cantox(), reward.items(),
+                        reward.lives(), reward.message(), fallback));
+            }
+        }
+        return out;
+    }
+
     private List<CrateReward> getTable(CrateType type) {
         return switch (type) {
             case VOTE -> voteTable();
@@ -127,8 +123,9 @@ public class CrateRewardTable {
         table.add(reward("Sceau d'Or", 20, randomCantox(500, 750), oreStack(), 0));
         table.add(reward("Faveur du Roi", 10, randomCantox(750, 1000), List.of(new ItemStack(Material.GOLDEN_APPLE, 2)), 0));
         table.add(reward("Coffre de Lames", 5, 1500, List.of(itemManager.createCustomItem(CustomItemType.MULTI_CANTOOL_IRON_1X1)), 0));
-        table.add(reward("Cadeau Exceptionnel", 1, 1000, List.of(itemManager.createCustomItem(CustomItemType.VIE)), 1, "§5+1 Vie et 1000 Cantox !"));
+        table.add(reward("Cadeau Exceptionnel", 1, 2500, List.of(new ItemStack(Material.GOLDEN_APPLE, 4)), 0, 1, "§dCadeau exceptionnel : 2500 Cantox et 1 Couronne !"));
         table.add(reward("Chance Légendaire", 0.5, 2500, List.of(itemManager.createCustomItem(CustomItemType.CANTALAME)), 0, "§6Une Cantalame t'obéit !"));
+        table.add(reward("Souffle Royal", 0.3, 0, List.of(itemManager.createCustomItem(CustomItemType.STATIO_LYTRAS)), 0, "§bUne Statio-Lytras ! Vol libre 15 min."));
         table.add(reward("Livre Mending", 8, 0, List.of(enchantedBook(Enchantment.MENDING, 1)), 0, "§bLivre enchanté : Mending !"));
         table.add(reward("Livre Silk Touch", 6, 0, List.of(enchantedBook(Enchantment.SILK_TOUCH, 1)), 0, "§bLivre enchanté : Silk Touch !"));
         return table;
@@ -142,12 +139,11 @@ public class CrateRewardTable {
         table.add(reward("Pic du Mineur", 15, 2500, List.of(itemManager.createCustomItem(CustomItemType.PICKANTAXE_IRON_1X1)), 0));
         table.add(reward("Minerai Brut", 12, 1000, bigOreStack(), 0));
         table.add(reward("Bénédiction Rare", 10, 5000, List.of(itemManager.createCustomItem(CustomItemType.CANTAXE_IRON)), 0));
-        table.add(reward("Trésor du Peuple", 6, 8000, List.of(itemManager.createCustomItem(CustomItemType.VIE)), 1, "§5+1 Vie et 8000 Cantox !"));
+        table.add(reward("Trésor du Peuple", 6, 8000, List.of(new ItemStack(Material.DIAMOND, 8)), 0, 1, "§dTrésor du Peuple : diamants, 8000 Cantox et 1 Couronne !"));
         table.add(reward("Fortune Oubliée", 3, 12000, List.of(itemManager.createCustomItem(CustomItemType.CANTALAME)), 0, "§6Une Cantalame t'obéit !"));
         table.add(reward("Légende Rapprochée", 1, 15000, List.of(
-                itemManager.createCustomItem(CustomItemType.MULTI_CANTOOL_DIAMOND_1X1),
-                itemManager.createCustomItem(CustomItemType.VIE)
-        ), 1, "§5Multi-Cantool Diamant + 1 Vie + 15000 Cantox !"));
+                itemManager.createCustomItem(CustomItemType.MULTI_CANTOOL_DIAMOND_1X1)
+        ), 0, 2, "§dMulti-Cantool Diamant + 15000 Cantox + 2 Couronnes !"));
         table.add(reward("Livre Mending", 6, 0, List.of(enchantedBook(Enchantment.MENDING, 1)), 0, "§bLivre enchanté : Mending !"));
         table.add(reward("Livre Silk Touch", 5, 0, List.of(enchantedBook(Enchantment.SILK_TOUCH, 1)), 0, "§bLivre enchanté : Silk Touch !"));
         return table;
@@ -165,18 +161,16 @@ public class CrateRewardTable {
                 new ItemStack(Material.DIAMOND, 8 + random.nextInt(9))
         ), 0));
         table.add(reward("Trophée du Champion", 8, 20000, List.of(
-                itemManager.createCustomItem(CustomItemType.VIE),
                 new ItemStack(Material.GOLDEN_APPLE, 4)
-        ), 1, "§5+1 Vie, pommes dorées et 20000 Cantox !"));
+        ), 0, 2, "§dPommes dorées, 20000 Cantox et 2 Couronnes !"));
         table.add(reward("Gloire du Tournoi", 5, 30000, List.of(
                 itemManager.createCustomItem(CustomItemType.CANTALAME),
                 new ItemStack(Material.GOLDEN_APPLE, 6)
         ), 0, "§6Cantalame + pommes dorées + 30000 Cantox !"));
         table.add(reward("Victoire Épique", 2, 50000, List.of(
                 itemManager.createCustomItem(CustomItemType.CANTALAME),
-                itemManager.createCustomItem(CustomItemType.MULTI_CANTOOL_NETHERITE_1X1),
-                itemManager.createCustomItem(CustomItemType.VIE)
-        ), 1, "§6Cantalame + Multi-Cantool Netherite + 1 Vie + 50000 Cantox !"));
+                itemManager.createCustomItem(CustomItemType.MULTI_CANTOOL_NETHERITE_1X1)
+        ), 0, 3, "§6Cantalame + Multi-Cantool Netherite + 50000 Cantox + 3 Couronnes !"));
         table.add(reward("Livre Mending", 5, 0, List.of(enchantedBook(Enchantment.MENDING, 1)), 0, "§bLivre enchanté : Mending !"));
         table.add(reward("Livre Silk Touch", 4, 0, List.of(enchantedBook(Enchantment.SILK_TOUCH, 1)), 0, "§bLivre enchanté : Silk Touch !"));
         return table;
@@ -199,16 +193,13 @@ public class CrateRewardTable {
         ), 0));
         table.add(reward("Vœu Légendaire", 15, 60000, List.of(
                 itemManager.createCustomItem(CustomItemType.CANTALAME),
-                itemManager.createCustomItem(CustomItemType.CANTAXE_NETHERITE),
-                itemManager.createCustomItem(CustomItemType.VIE)
-        ), 1, "§6Cantalame + Cantaxe Netherite + 1 Vie + 60000 Cantox !"));
+                itemManager.createCustomItem(CustomItemType.CANTAXE_NETHERITE)
+        ), 0, 3, "§6Cantalame + Cantaxe Netherite + 60000 Cantox + 3 Couronnes !"));
         table.add(reward("Vœu Suprême", 10, 100000, List.of(
                 itemManager.createCustomItem(CustomItemType.CANTALAME),
                 itemManager.createCustomItem(CustomItemType.MULTI_CANTOOL_NETHERITE_1X1),
-                itemManager.createCustomItem(CustomItemType.PICKANTAXE_NETHERITE_5X5),
-                itemManager.createCustomItem(CustomItemType.VIE),
-                itemManager.createCustomItem(CustomItemType.VIE)
-        ), 2, "§6§lCANTALAME + MULTI-CANTOOL NETHERITE + PICKANTAXE NETHERITE 5x5 + 2 VIES + 100000 CANTOX !"));
+                itemManager.createCustomItem(CustomItemType.PICKANTAXE_NETHERITE_5X5)
+        ), 0, 5, "§6§lCANTALAME + MULTI-CANTOOL NETHERITE + PICKANTAXE NETHERITE 5x5 + 100000 CANTOX + 5 Couronnes !"));
         table.add(reward("Livre Mending", 4, 0, List.of(enchantedBook(Enchantment.MENDING, 1)), 0, "§bLivre enchanté : Mending !"));
         table.add(reward("Livre Silk Touch", 3, 0, List.of(enchantedBook(Enchantment.SILK_TOUCH, 1)), 0, "§bLivre enchanté : Silk Touch !"));
         return table;
@@ -225,11 +216,15 @@ public class CrateRewardTable {
 
     // ─── Helpers ───
     private CrateReward reward(String name, double weight, int cantox, List<ItemStack> items, int lives) {
-        return new CrateReward(name, weight, cantox, items, lives, null);
+        return new CrateReward(name, weight, cantox, items, 0, null, 0);
     }
 
     private CrateReward reward(String name, double weight, int cantox, List<ItemStack> items, int lives, String message) {
-        return new CrateReward(name, weight, cantox, items, lives, message);
+        return new CrateReward(name, weight, cantox, items, 0, message, 0);
+    }
+
+    private CrateReward reward(String name, double weight, int cantox, List<ItemStack> items, int lives, int couronnes, String message) {
+        return new CrateReward(name, weight, cantox, items, 0, message, couronnes);
     }
 
     private ItemStack enchantedBook(Enchantment enchantment, int level) {

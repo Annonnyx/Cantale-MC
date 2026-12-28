@@ -178,7 +178,7 @@ server-port=25565
 # Le mot de passe/query (optionnel)
 enable-query=true
 query.port=25565
-motd=\u00a76CANTALE \u00a77— \u00a7cTrois vies. C'est tout.
+motd=\u00a76CANTALE \u00a77— \u00a7eSaison 1 · Royaumes
 ```
 
 **Dans le plugin Cantale** (`config.yml`) :

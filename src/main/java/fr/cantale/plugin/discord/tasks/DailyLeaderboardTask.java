@@ -54,7 +54,14 @@ public class DailyLeaderboardTask extends BukkitRunnable {
         sendKillsLeaderboard(config.getLbKillsChannelId());
         sendMoneyLeaderboard(config.getLbMoneyChannelId());
         sendWantedLeaderboard(config.getLbWantedChannelId());
-        sendFactionsLeaderboard(config.getLbFactionsChannelId());
+        sendKingdomBoard(config.getLbFactionsChannelId(),
+                fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.PVP, "PvP");
+        sendKingdomBoard(config.getLbFactionsChannelId(),
+                fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.BUILD, "Build");
+        sendKingdomBoard(config.getLbFactionsChannelId(),
+                fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.ECO, "Économie");
+        sendKingdomBoard(config.getLbFactionsChannelId(),
+                fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.EVENTS, "Events");
         sendChatReactionsLeaderboard(config.getLbChatReactionsChannelId());
     }
 
@@ -95,17 +102,23 @@ public class DailyLeaderboardTask extends BukkitRunnable {
         discordBot.getJda().getTextChannelById(channelId).sendMessageEmbeds(embed.build()).queue();
     }
 
-    private void sendFactionsLeaderboard(long channelId) {
-        if (channelId == 0L) return;
-        List<Entry> top = queryTop("SELECT name AS username, power AS value FROM factions"
-                + PublicRankingExclusions.whereExcludeFaction("name", "tag")
-                + " ORDER BY power DESC LIMIT 10");
+    private void sendKingdomBoard(long channelId,
+                                  fr.cantale.plugin.leaderboard.KingdomRankingManager.Board board,
+                                  String label) {
+        if (channelId == 0L || plugin.getKingdomRankingManager() == null) return;
+        List<Entry> top = new ArrayList<>();
+        for (var entry : plugin.getKingdomRankingManager().top(board, 10)) {
+            top.add(new Entry(entry.rank(), entry.name(), entry.score()));
+        }
         EmbedBuilder embed = new EmbedBuilder()
             .setColor(Color.CYAN)
-            .setTitle("🏆 Leaderboard — Factions (Power)")
-            .setDescription(formatTop(top, "power"))
+            .setTitle("🏆 Leaderboard — Royaumes (" + label + ")")
+            .setDescription(formatTop(top, label))
             .setTimestamp(java.time.Instant.now());
-        discordBot.getJda().getTextChannelById(channelId).sendMessageEmbeds(embed.build()).queue();
+        var channel = discordBot.getJda().getTextChannelById(channelId);
+        if (channel != null) {
+            channel.sendMessageEmbeds(embed.build()).queue();
+        }
     }
 
     private void sendChatReactionsLeaderboard(long channelId) {

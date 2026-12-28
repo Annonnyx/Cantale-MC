@@ -1,33 +1,29 @@
 "use client";
 
-import { useState } from "react";
-
-const SERVER_IP = "play.cantale.world";
+import ParticleButton from "@/components/kokonutui/particle-button";
+import { useLightExperience } from "@/lib/experience";
+import { SERVER_IP } from "@/lib/site-seo";
 
 export function CopyIp({ className = "" }: { className?: string }) {
-  const [copied, setCopied] = useState(false);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(SERVER_IP);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
+  const light = useLightExperience();
 
   return (
-    <button
-      type="button"
-      onClick={copy}
-      className={`pressable group inline-flex w-fit items-center gap-3 border border-iron-line bg-iron px-4 py-2.5 hover:border-ember ${className}`}
-      aria-live="polite"
+    <ParticleButton
+      variant="outline"
+      pendingLabel="Copie"
+      successLabel="Copié"
+      errorLabel="Échec"
+      successDuration={1600}
+      particles={!light}
+      className={`pressable h-auto rounded-none border-iron-line bg-iron px-4 py-2.5 font-tech text-xs tracking-[0.14em] text-bone hover:border-ember hover:bg-iron ${className}`}
+      onClick={async () => {
+        await navigator.clipboard.writeText(SERVER_IP);
+      }}
     >
-      <span className="font-tech text-xs tracking-[0.14em] text-bone">{SERVER_IP}</span>
-      <span className="font-tech text-[10px] uppercase tracking-[0.2em] text-steel-light transition-colors group-hover:text-bone">
-        {copied ? "Copié" : "Copier"}
+      <span className="font-tech text-xs tracking-[0.14em]">{SERVER_IP}</span>
+      <span className="font-tech text-[10px] uppercase tracking-[0.2em] text-steel-light">
+        Copier
       </span>
-    </button>
+    </ParticleButton>
   );
 }

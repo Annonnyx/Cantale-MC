@@ -537,8 +537,9 @@ public class ClientMapBridge implements Listener, PluginMessageListener {
 
     private void sendHud(Player player) {
         if (!enabled || player == null || !player.isOnline()) return;
-        boolean unlimited = player.hasPermission("cantale.admin");
-        int lives = unlimited ? 0 : livesFor(player);
+        boolean livesOn = plugin.getConfigManager().isLivesGameplayEnabled();
+        boolean unlimited = livesOn && player.hasPermission("cantale.admin");
+        int lives = !livesOn || unlimited ? 0 : livesFor(player);
         int combatMaxSec = 20;
         int combatSec = 0;
         String opponent = null;

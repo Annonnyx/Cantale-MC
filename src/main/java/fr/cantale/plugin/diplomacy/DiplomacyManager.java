@@ -37,6 +37,7 @@ public class DiplomacyManager {
         STARTED,
         ALREADY_AT_WAR,
         ALREADY_DECLARED,
+        INSUFFICIENT_FUNDS,
         INVALID
     }
 
@@ -59,6 +60,8 @@ public class DiplomacyManager {
     private final Map<Integer, Map<Integer, Long>> pendingWarDeclarations;
     /** Propositions de paix en attente : proposeur → (cible → expiration epoch s). */
     private final Map<Integer, Map<Integer, Long>> pendingPeaceProposals;
+    /** Propositions d'alliance en attente : proposeur → (cible → expiration epoch s). */
+    private final Map<Integer, Map<Integer, Long>> pendingAlliances;
 
     public DiplomacyManager(CantalePlugin plugin) {
         this.plugin = plugin;
@@ -67,6 +70,7 @@ public class DiplomacyManager {
         this.wars = new ConcurrentHashMap<>();
         this.pendingWarDeclarations = new ConcurrentHashMap<>();
         this.pendingPeaceProposals = new ConcurrentHashMap<>();
+        this.pendingAlliances = new ConcurrentHashMap<>();
     }
 
     /**
@@ -84,14 +88,35 @@ public class DiplomacyManager {
             return false;
         }
 
-        if (isAllied(factionId, targetFactionId)) {
+        if (isAllied(factionId, targetFactionId) || isAtWar(factionId, targetFactionId)) {
             return false;
         }
 
-        // Pour l'instant, alliance directe (cosmétique)
-        // Plus tard : système de proposition avec acceptation
-        createAlliance(factionId, targetFactionId);
+        long now = System.currentTimeMillis() / 1000;
+        purgeExpiredPending(now);
+        Long reciprocal = pendingExpiry(pendingAlliances, targetFactionId, factionId);
+        if (reciprocal != null && reciprocal > now) {
+            removePending(pendingAlliances, targetFactionId, factionId);
+            removePending(pendingAlliances, factionId, targetFactionId);
+            createAlliance(factionId, targetFactionId);
+            return true;
+        }
+        long expires = now + plugin.getConfigManager().getWarDeclarationExpiryMinutes() * 60L;
+        pendingAlliances.computeIfAbsent(factionId, k -> new ConcurrentHashMap<>())
+                .put(targetFactionId, expires);
+        saveDiplomacy();
         return true;
+    }
+
+    public boolean hasPendingAlliance(int fromFactionId, int toFactionId) {
+        purgeExpiredPending(System.currentTimeMillis() / 1000);
+        Long expiry = pendingExpiry(pendingAlliances, fromFactionId, toFactionId);
+        return expiry != null && expiry > System.currentTimeMillis() / 1000;
+    }
+
+    private static Long pendingExpiry(Map<Integer, Map<Integer, Long>> pending, int from, int to) {
+        Map<Integer, Long> outgoing = pending.get(from);
+        return outgoing == null ? null : outgoing.get(to);
     }
 
     /**
@@ -138,6 +163,14 @@ public class DiplomacyManager {
         // Déclaration adverse en attente → la guerre démarre
         Long reciprocalExpiry = getPending(pendingWarDeclarations, targetFactionId, factionId);
         if (reciprocalExpiry != null) {
+            boolean chargedA = chargeWarCost(faction);
+            boolean chargedB = chargedA && chargeWarCost(target);
+            if (!chargedA || !chargedB) {
+                if (chargedA) {
+                    refundWarCost(faction);
+                }
+                return WarDeclareResult.INSUFFICIENT_FUNDS;
+            }
             removePending(pendingWarDeclarations, targetFactionId, factionId);
             endAlliance(factionId, targetFactionId);
             wars.computeIfAbsent(factionId, k -> ConcurrentHashMap.newKeySet()).add(targetFactionId);
@@ -159,12 +192,15 @@ public class DiplomacyManager {
         int expiryMinutes = plugin.getConfigManager().getWarDeclarationExpiryMinutes();
         notifyFactionOnline(faction,
                 "§eDéclaration de guerre envoyée à §c" + target.getName()
-                        + "§e. La guerre démarre si " + target.getName() + " déclare aussi (§7/f war "
+                        + "§e. La guerre démarre si " + target.getName() + " déclare aussi (§7/r war "
                         + faction.getName() + "§e) — expiration dans §6" + expiryMinutes + " min§e.");
         notifyFactionOnline(target,
-                "§c" + faction.getName() + " §ea déclaré la guerre à votre faction ! Faites §7/f war "
+                "§c" + faction.getName() + " §ea déclaré la guerre à votre royaume ! Faites §7/r war "
                         + faction.getName() + " §epour accepter la guerre (expiration dans §6"
                         + expiryMinutes + " min§e).");
+        sendWarEmbed(java.awt.Color.ORANGE, "Déclaration de guerre",
+                "**" + faction.getName() + "** a déclaré la guerre à **" + target.getName()
+                        + "**. En attente d'acceptation (" + expiryMinutes + " min).");
         return WarDeclareResult.PENDING;
     }
 
@@ -217,10 +253,10 @@ public class DiplomacyManager {
         int expiryMinutes = plugin.getConfigManager().getWarDeclarationExpiryMinutes();
         notifyFactionOnline(faction,
                 "§eProposition de paix envoyée à §c" + target.getName() + "§e. La guerre prend fin si "
-                        + target.getName() + " propose aussi la paix (§7/f peace " + faction.getName()
+                        + target.getName() + " propose aussi la paix (§7/r peace " + faction.getName()
                         + "§e) — expiration dans §6" + expiryMinutes + " min§e.");
         notifyFactionOnline(target,
-                "§e" + faction.getName() + " §apropose la paix§e. Faites §7/f peace " + faction.getName()
+                "§e" + faction.getName() + " §apropose la paix§e. Faites §7/r peace " + faction.getName()
                         + " §epour mettre fin à la guerre (expiration dans §6" + expiryMinutes + " min§e).");
         return PeaceResult.PENDING;
     }
@@ -235,12 +271,12 @@ public class DiplomacyManager {
      */
     public synchronized String surrender(int factionId, int targetFactionId) {
         if (factionId == targetFactionId) {
-            return "Tu ne peux pas capituler face à ta propre faction.";
+            return "Tu ne peux pas capituler face à ton propre royaume.";
         }
         Faction loser = factionManager.getFaction(factionId);
         Faction winner = factionManager.getFaction(targetFactionId);
         if (loser == null || winner == null) {
-            return "Faction introuvable.";
+            return "Royaume introuvable.";
         }
         if (!isAtWar(factionId, targetFactionId)) {
             return "Vous n'êtes pas en guerre contre " + winner.getName() + ".";
@@ -336,6 +372,28 @@ public class DiplomacyManager {
      * Termine une guerre (paix) — bas niveau, sans annonce.
      * Utilisé par l'alliance ; les chemins joueurs passent par proposePeace/surrender.
      */
+    /** Guerre forcée par casus belli, sans coût ni acceptation adverse. */
+    public synchronized boolean startWarForced(int factionId1, int factionId2) {
+        if (factionId1 == factionId2) {
+            return false;
+        }
+        Faction faction = factionManager.getFaction(factionId1);
+        Faction target = factionManager.getFaction(factionId2);
+        if (faction == null || target == null) {
+            return false;
+        }
+        if (isAtWar(factionId1, factionId2)) {
+            return true;
+        }
+        endAlliance(factionId1, factionId2);
+        wars.computeIfAbsent(factionId1, k -> ConcurrentHashMap.newKeySet()).add(factionId2);
+        wars.computeIfAbsent(factionId2, k -> ConcurrentHashMap.newKeySet()).add(factionId1);
+        clearPendingBetween(factionId1, factionId2);
+        saveDiplomacy();
+        announceWarStarted(faction, target);
+        return true;
+    }
+
     public boolean endWar(int factionId1, int factionId2) {
         if (!isAtWar(factionId1, factionId2)) {
             return false;
@@ -352,6 +410,8 @@ public class DiplomacyManager {
         Set<Integer> enemies2 = wars.get(factionId2);
         if (enemies2 != null) enemies2.remove(factionId1);
         clearPendingBetween(factionId1, factionId2);
+        removePending(pendingAlliances, factionId1, factionId2);
+        removePending(pendingAlliances, factionId2, factionId1);
     }
 
     /** Supprime déclarations de guerre et propositions de paix en attente entre deux factions. */
@@ -452,6 +512,7 @@ public class DiplomacyManager {
     private void purgeExpiredPending(long nowSeconds) {
         purgeExpiredPending(pendingWarDeclarations, nowSeconds);
         purgeExpiredPending(pendingPeaceProposals, nowSeconds);
+        purgeExpiredPending(pendingAlliances, nowSeconds);
     }
 
     private void purgeExpiredPending(Map<Integer, Map<Integer, Long>> pending, long nowSeconds) {
@@ -465,15 +526,38 @@ public class DiplomacyManager {
 
     private void announceWarStarted(Faction faction, Faction target) {
         Bukkit.broadcastMessage("§4[Guerre] §e" + faction.getName() + " §cet §e" + target.getName()
-                + " §csont désormais en §4guerre§c ! Les protections de leurs claims tombent entre eux.");
+                + " §csont désormais en §4guerre§c ! Claims vulnérables uniquement 18h–22h (Paris).");
         sendWarEmbed(java.awt.Color.RED, "⚔️ Guerre déclarée",
-                "**" + faction.getName() + "** et **" + target.getName() + "** sont en guerre !");
+                "**" + faction.getName() + "** et **" + target.getName()
+                        + "** sont en guerre ! Claims vulnérables seulement 18h–22h Europe/Paris.");
     }
 
     private void announceWarEnded(Faction faction, Faction target, String mcMessage,
                                   String discordTitle, String discordDescription) {
         Bukkit.broadcastMessage(mcMessage);
         sendWarEmbed(java.awt.Color.GREEN, discordTitle, discordDescription);
+    }
+
+    private boolean chargeWarCost(Faction faction) {
+        double cost = plugin.getConfigManager().getWarDeclarationCostCantox();
+        if (cost <= 0 || plugin.getBankManager() == null) {
+            return true;
+        }
+        if (faction.getBalance() < cost) {
+            notifyFactionOnline(faction, "§cBanque insuffisante : " + (int) cost + " Cantox pour déclarer la guerre.");
+            return false;
+        }
+        return plugin.getBankManager().debitSink(faction.getId(), cost,
+                BankManager.ACTION_WAR_DECLARE, "Déclaration de guerre");
+    }
+
+    private void refundWarCost(Faction faction) {
+        double cost = plugin.getConfigManager().getWarDeclarationCostCantox();
+        if (cost <= 0 || plugin.getBankManager() == null || faction == null) {
+            return;
+        }
+        plugin.getBankManager().creditSinkRefund(faction.getId(), cost,
+                BankManager.ACTION_WAR_DECLARE, "Remboursement déclaration de guerre");
     }
 
     /** Embed Discord sur le salon factions MC (même canal que les créations de factions). */
@@ -545,6 +629,11 @@ public class DiplomacyManager {
                     insertDiplomacyRow(stmt, entry.getKey(), pending.getKey(), "peace_pending", pending.getValue());
                 }
             }
+            for (Map.Entry<Integer, Map<Integer, Long>> entry : pendingAlliances.entrySet()) {
+                for (Map.Entry<Integer, Long> pending : entry.getValue().entrySet()) {
+                    insertDiplomacyRow(stmt, entry.getKey(), pending.getKey(), "alliance_pending", pending.getValue());
+                }
+            }
         } catch (java.sql.SQLException e) {
             plugin.getLogger().severe("Erreur saveDiplomacy : " + e.getMessage());
         }
@@ -568,6 +657,7 @@ public class DiplomacyManager {
         wars.clear();
         pendingWarDeclarations.clear();
         pendingPeaceProposals.clear();
+        pendingAlliances.clear();
 
         long now = System.currentTimeMillis() / 1000;
         boolean purgedExpired = false;
@@ -588,14 +678,21 @@ public class DiplomacyManager {
                 } else if ("war".equalsIgnoreCase(type)) {
                     wars.computeIfAbsent(factionId, k -> ConcurrentHashMap.newKeySet()).add(targetId);
                     wars.computeIfAbsent(targetId, k -> ConcurrentHashMap.newKeySet()).add(factionId);
-                } else if ("war_pending".equalsIgnoreCase(type) || "peace_pending".equalsIgnoreCase(type)) {
+                } else if ("war_pending".equalsIgnoreCase(type) || "peace_pending".equalsIgnoreCase(type)
+                        || "alliance_pending".equalsIgnoreCase(type)) {
                     // En attente expirée au chargement → purgée (pas restaurée)
                     if (expiresAt <= now) {
                         purgedExpired = true;
                         continue;
                     }
-                    Map<Integer, Map<Integer, Long>> targetMap =
-                            "war_pending".equalsIgnoreCase(type) ? pendingWarDeclarations : pendingPeaceProposals;
+                    Map<Integer, Map<Integer, Long>> targetMap;
+                    if ("war_pending".equalsIgnoreCase(type)) {
+                        targetMap = pendingWarDeclarations;
+                    } else if ("peace_pending".equalsIgnoreCase(type)) {
+                        targetMap = pendingPeaceProposals;
+                    } else {
+                        targetMap = pendingAlliances;
+                    }
                     targetMap.computeIfAbsent(factionId, k -> new ConcurrentHashMap<>())
                             .put(targetId, expiresAt);
                 }

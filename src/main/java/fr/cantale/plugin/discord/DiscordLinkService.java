@@ -50,8 +50,13 @@ public class DiscordLinkService {
 
         Player online = Bukkit.getPlayerExact(name);
         if (online == null) {
+            String stripped = fr.cantale.plugin.network.BedrockIdentity.stripPrefix(name);
+            String prefix = fr.cantale.plugin.network.BedrockIdentity.usernamePrefix();
             for (Player p : Bukkit.getOnlinePlayers()) {
-                if (p.getName().equalsIgnoreCase(name)) {
+                if (p.getName().equalsIgnoreCase(name)
+                        || p.getName().equalsIgnoreCase(stripped)
+                        || (!prefix.isEmpty() && p.getName().equalsIgnoreCase(prefix + stripped))
+                        || fr.cantale.plugin.network.BedrockIdentity.stripPrefix(p.getName()).equalsIgnoreCase(stripped)) {
                     online = p;
                     break;
                 }
@@ -84,6 +89,27 @@ public class DiscordLinkService {
             } catch (Exception e2) {
                 plugin.getLogger().warning("[DiscordLink] Résolution joueur DB: " + e2.getMessage());
             }
+        }
+
+        String stripped = fr.cantale.plugin.network.BedrockIdentity.stripPrefix(name);
+        if (!stripped.equals(name)) {
+            try (Connection conn = plugin.getDatabaseManager().getConnection();
+                 PreparedStatement stmt = conn.prepareStatement(
+                     "SELECT uuid, username FROM players WHERE LOWER(username) = LOWER(?) LIMIT 1")) {
+                stmt.setString(1, stripped);
+                try (ResultSet rs = stmt.executeQuery()) {
+                    if (rs.next()) {
+                        return new ResolvedPlayer(rs.getString("uuid"), rs.getString("username"));
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        // Bedrock : ne jamais fabriquer un UUID Java hors-ligne (Floodgate a un UUID distinct).
+        if (fr.cantale.plugin.network.BedrockIdentity.floodgatePresent()
+                && (name.startsWith(".") || name.startsWith(fr.cantale.plugin.network.BedrockIdentity.usernamePrefix()))) {
+            return null;
         }
 
         OfflinePlayer offline = Bukkit.getOfflinePlayer(name);
@@ -380,6 +406,7 @@ public class DiscordLinkService {
             if (guild == null) return;
 
             plugin.getDiscordBot().stripFactionRolesForUnlink(playerUuid, discordId);
+            plugin.getDiscordBot().stripSubscriptionRolesForUnlink(discordId);
 
             guild.retrieveMemberById(discordId).queue(member -> {
                 var joueurRole = guild.getRoleById(JOUEUR_ROLE_ID);
@@ -417,6 +444,10 @@ public class DiscordLinkService {
                 boolean inFaction = plugin.getFactionManager() != null
                     && plugin.getFactionManager().getPlayerFaction(playerUuid) != null;
                 plugin.getDiscordBot().syncFactionRoleForPlayer(playerUuid, inFaction);
+                if (plugin.getSubscriptionManager() != null) {
+                    plugin.getDiscordBot().syncSubscriptionRoles(playerUuid,
+                            plugin.getSubscriptionManager().perkRank(playerUuid));
+                }
             }, error -> plugin.getLogger().info(
                 "[DiscordLink] Membre Discord " + discordId + " introuvable sur la guilde (lien DB OK)."));
         } catch (Exception e) {

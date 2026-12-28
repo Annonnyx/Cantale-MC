@@ -22,20 +22,40 @@ public class MuteManager {
     }
 
     public boolean mutePlayer(UUID uuid, String playerName, String reason, long durationSeconds) {
+        return mutePlayer(uuid, playerName, reason, durationSeconds, null);
+    }
+
+    public boolean mutePlayer(UUID uuid, String playerName, String reason, long durationSeconds, String actor) {
         long mutedAt = System.currentTimeMillis() / 1000;
         Mute mute = new Mute(uuid, playerName, mutedAt, reason, durationSeconds, mutedAt);
         int id = muteDAO.createMute(mute);
         if (id > 0) {
             activeMutes.put(uuid, mute);
+            if (plugin.getSanctionRelay() != null) {
+                String duration = durationSeconds < 0 ? "permanent" : durationSeconds + " s";
+                plugin.getSanctionRelay().mute(playerName, actor, reason, duration);
+            }
             return true;
         }
         return false;
     }
 
     public boolean unmutePlayer(UUID uuid) {
-        if (!activeMutes.containsKey(uuid)) return false;
+        return unmutePlayer(uuid, null, false);
+    }
+
+    public boolean unmutePlayer(UUID uuid, String actor) {
+        return unmutePlayer(uuid, actor, true);
+    }
+
+    private boolean unmutePlayer(UUID uuid, String actor, boolean relay) {
+        Mute mute = activeMutes.get(uuid);
+        if (mute == null) return false;
         muteDAO.deleteMute(uuid);
         activeMutes.remove(uuid);
+        if (relay && plugin.getSanctionRelay() != null) {
+            plugin.getSanctionRelay().unmute(mute.getPlayerName(), actor);
+        }
         return true;
     }
 

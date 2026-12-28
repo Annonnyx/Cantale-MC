@@ -146,6 +146,16 @@ public class DatabaseManager {
      * « Colonne déjà présente » = migration déjà appliquée. MySQL écrit « Duplicate column
      * name 'x' » (D majuscule), SQLite « duplicate column name » — comparaison en minuscules.
      */
+    private void addPlayerColumn(Statement stmt, String column, String definition) {
+        try {
+            stmt.execute("ALTER TABLE players ADD COLUMN " + column + " " + definition);
+        } catch (SQLException e) {
+            if (!isDuplicateColumn(e)) {
+                plugin.getLogger().warning("Migration players." + column + " : " + e.getMessage());
+            }
+        }
+    }
+
     private static boolean isDuplicateColumn(SQLException e) {
         String msg = e.getMessage();
         return msg != null && msg.toLowerCase(java.util.Locale.ROOT).contains("duplicate column name");
@@ -428,6 +438,48 @@ public class DatabaseManager {
                     plugin.getLogger().warning("Migration vuln_end_minute : " + e.getMessage());
                 }
             }
+            try {
+                stmt.execute("ALTER TABLE factions ADD COLUMN prestige INTEGER DEFAULT 0");
+            } catch (SQLException e) {
+                if (!isDuplicateColumn(e)) {
+                    plugin.getLogger().warning("Migration prestige : " + e.getMessage());
+                }
+            }
+            try {
+                stmt.execute("ALTER TABLE factions ADD COLUMN extra_homes INTEGER DEFAULT 0");
+            } catch (SQLException e) {
+                if (!isDuplicateColumn(e)) {
+                    plugin.getLogger().warning("Migration extra_homes : " + e.getMessage());
+                }
+            }
+            try {
+                stmt.execute("ALTER TABLE factions ADD COLUMN extra_warps INTEGER DEFAULT 0");
+            } catch (SQLException e) {
+                if (!isDuplicateColumn(e)) {
+                    plugin.getLogger().warning("Migration extra_warps : " + e.getMessage());
+                }
+            }
+            try {
+                stmt.execute("ALTER TABLE factions ADD COLUMN extra_rshops INTEGER DEFAULT 0");
+            } catch (SQLException e) {
+                if (!isDuplicateColumn(e)) {
+                    plugin.getLogger().warning("Migration extra_rshops : " + e.getMessage());
+                }
+            }
+            stmt.execute("""
+                CREATE TABLE IF NOT EXISTS player_prestige (
+                    uuid VARCHAR(36) PRIMARY KEY,
+                    points INTEGER DEFAULT 0
+                )
+                """);
+            stmt.execute("""
+                CREATE TABLE IF NOT EXISTS heritage_chunks (
+                    world VARCHAR(255) NOT NULL,
+                    chunk_x INTEGER NOT NULL,
+                    chunk_z INTEGER NOT NULL,
+                    PRIMARY KEY (world, chunk_x, chunk_z)
+                )
+                """);
 
             // Nettoyage manuel/automatique des anciens secret_until pour ré-afficher toutes les factions
             try {
@@ -786,6 +838,40 @@ public class DatabaseManager {
                 stmt.execute("ALTER TABLE players ADD COLUMN lang VARCHAR(8) DEFAULT 'fr'");
             } catch (java.sql.SQLException ignored) {}
 
+            try {
+                stmt.execute("ALTER TABLE players ADD COLUMN couronnes INTEGER DEFAULT 0");
+            } catch (java.sql.SQLException e) {
+                if (!isDuplicateColumn(e)) {
+                    plugin.getLogger().warning("Migration players.couronnes : " + e.getMessage());
+                }
+            }
+            try {
+                stmt.execute("ALTER TABLE players ADD COLUMN qol_until INTEGER DEFAULT 0");
+            } catch (java.sql.SQLException e) {
+                if (!isDuplicateColumn(e)) {
+                    plugin.getLogger().warning("Migration players.qol_until : " + e.getMessage());
+                }
+            }
+            addPlayerColumn(stmt, "sub_rank", "VARCHAR(16) DEFAULT 'NONE'");
+            addPlayerColumn(stmt, "sub_until", "INTEGER DEFAULT 0");
+            addPlayerColumn(stmt, "roulette_rank", "VARCHAR(16) DEFAULT 'NONE'");
+            addPlayerColumn(stmt, "roulette_until", "INTEGER DEFAULT 0");
+            addPlayerColumn(stmt, "sub_week_claim", "VARCHAR(16) DEFAULT NULL");
+            addPlayerColumn(stmt, "extra_home_slots", "INTEGER DEFAULT 0");
+            addPlayerColumn(stmt, "statio_until", "INTEGER DEFAULT 0");
+            addPlayerColumn(stmt, "prestige_crown_tier", "INTEGER DEFAULT 0");
+            stmt.execute("""
+                CREATE TABLE IF NOT EXISTS shop_roulette_spins (
+                    id INTEGER PRIMARY KEY AUTO_INCREMENT,
+                    player_uuid VARCHAR(36) NOT NULL,
+                    week_id VARCHAR(16) NOT NULL,
+                    prize_id VARCHAR(32) NOT NULL,
+                    prize_label VARCHAR(64) NOT NULL,
+                    created_at INTEGER DEFAULT 0,
+                    delivered INTEGER DEFAULT 0
+                )
+                """);
+
             // Migration : victoires réactions chat
             try {
                 stmt.execute("ALTER TABLE players ADD COLUMN chat_reactions INTEGER DEFAULT 0");
@@ -950,7 +1036,7 @@ public class DatabaseManager {
             // File d'actions faction déposées par le site web (Next.js). Le site n'écrit
             // JAMAIS dans faction_members : il dépose ici une intention (status='pending')
             // que WebFactionBridge rejoue via FactionManager, donc toute la logique métier
-            // (cache, power, sync du rôle Discord "a une faction") se déclenche naturellement.
+            // (cache, power, sync du rôle Discord "a un royaume") se déclenche naturellement.
             // type : 'join' | 'leave' | 'set_rank' | 'disband'
             // payload : rang cible pour set_rank ('RECRUIT'|'MEMBER'|'VETERAN'|'OFFICER'), NULL sinon
             // status : 'pending' | 'done' | 'failed' (result contient la raison si failed)
@@ -1133,11 +1219,17 @@ public class DatabaseManager {
                 plugin.getLogger().warning("Index trade_pending_returns : " + e.getMessage());
             }
 
+            stmt.execute(fr.cantale.plugin.rshop.KingdomShopDAO.createSql(isSQLite()));
+            stmt.execute(fr.cantale.plugin.diplomacy.CasusBelliManager.createSql(isSQLite()));
+            stmt.execute(fr.cantale.plugin.diplomacy.CasusBelliManager.createKillsSql(isSQLite()));
+            stmt.execute(fr.cantale.plugin.siege.KingdomHeartManager.createSql());
+            stmt.execute(fr.cantale.plugin.leaderboard.KingdomRankingManager.createSql());
             stmt.execute(fr.cantale.plugin.siege.SiegeRepository.createSessionsSql(isSQLite()));
             stmt.execute(fr.cantale.plugin.siege.SiegeRepository.createBlocksSql(isSQLite()));
             stmt.execute(fr.cantale.plugin.skills.SkillRepository.createSql());
             stmt.execute(fr.cantale.plugin.world.WorldCycleRepository.createSql());
             stmt.execute(fr.cantale.plugin.world.KothRepository.createSql());
+            stmt.execute(fr.cantale.plugin.wanted.WantedHunterDAO.createSql());
             for (String sql : fr.cantale.plugin.cosmetics.SeasonPassRepository.schema()) {
                 stmt.execute(sql);
             }
@@ -1435,7 +1527,9 @@ public class DatabaseManager {
             "discord_links", "pending_rewards", "legendary_tickets", "shop_daily_limits",
             "spawners", "seasons", "quest_pools", "quest_progress",
             "quest_contributions", "quest_winners", "collection_progress", "collection_claimed",
-            "trade_pending_returns"
+            "trade_pending_returns", "player_prestige", "heritage_chunks",
+            "faction_shops", "casus_belli", "casus_warzone_kills", "kingdom_hearts", "kingdom_rankings",
+            "wanted_hunters", "player_pass_premium", "shop_roulette_spins"
         };
 
         try (Connection conn = getConnection()) {

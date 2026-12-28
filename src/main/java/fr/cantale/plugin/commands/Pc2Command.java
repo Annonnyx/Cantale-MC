@@ -2,7 +2,6 @@ package fr.cantale.plugin.commands;
 
 import fr.cantale.plugin.CantalePlugin;
 import fr.cantale.plugin.privatechest.ChestType;
-import fr.cantale.plugin.rank.PlayerRank;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -24,8 +23,7 @@ public class Pc2Command implements CommandExecutor {
         }
 
         boolean isStaff = player.hasPermission("cantale.admin");
-        PlayerRank rank = isStaff ? PlayerRank.CHEVRE : plugin.getRankManager().getRank(player);
-        int chestCount = plugin.getPrivateChestService().getPrivateChestCount(rank);
+        int chestCount = isStaff ? 3 : plugin.getPrivateChestService().getPrivateChestCount(player.getUniqueId());
 
         // /pc3 ouvre PC3 ; /pc2 (éventuellement /pc2 3) ouvre PC2/PC3
         String name = command.getName().toLowerCase();
@@ -35,13 +33,12 @@ public class Pc2Command implements CommandExecutor {
         }
 
         if (target == ChestType.PC3 && chestCount < 3) {
-            player.sendMessage("§8[§6Cantale§8] §cLe 3ème coffre privé (/pc3) est réservé au grade §eChèvre§c.");
+            player.sendMessage("§8[§6Cantale§8] §cLe 3ème coffre privé (/pc3) se débloque au prestige P6.");
             return true;
         }
 
         if (target == ChestType.PC2 && chestCount < 2) {
-            player.sendMessage("§8[§6Cantale§8] §cLe 2ème coffre privé (/pc2) est réservé aux grades §eVIP §7et §eChèvre§c.");
-            player.sendMessage("§8[§6Cantale§8] §7Achetez le grade sur la boutique : §ecantale.store");
+            player.sendMessage("§8[§6Cantale§8] §cLe 2ème coffre privé (/pc2) se débloque au prestige P4.");
             return true;
         }
 

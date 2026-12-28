@@ -1,7 +1,6 @@
 package fr.cantale.plugin.privatechest;
 
 import fr.cantale.plugin.CantalePlugin;
-import fr.cantale.plugin.rank.PlayerRank;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -32,13 +31,12 @@ public class PrivateChestListener implements Listener {
         return chestService.resolveTypeFromTitle(title);
     }
 
-    private PlayerRank resolveNavRank(Player player, Inventory top) {
+    private UUID resolveOwner(Player player, Inventory top) {
         if (top.getHolder() instanceof PrivateChestHolder holder && holder.isForeignInspect()
                 && holder.getOwnerUuid() != null) {
-            return plugin.getRankManager().getRank(holder.getOwnerUuid());
+            return holder.getOwnerUuid();
         }
-        boolean isStaff = player.hasPermission("cantale.admin");
-        return isStaff ? PlayerRank.CHEVRE : plugin.getRankManager().getRank(player);
+        return player.getUniqueId();
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -47,12 +45,15 @@ public class PrivateChestListener implements Listener {
 
         Inventory top = event.getView().getTopInventory();
         ChestType type = resolve(top, event.getView().getTitle());
-        if (type == null || type == ChestType.EC) return;
+        if (type == null) return;
+        if (type == ChestType.EC) {
+            return;
+        }
 
         int size = top.getSize();
         int bottomRowStart = size - 9;
-        PlayerRank rank = resolveNavRank(player, top);
-        boolean hasNavigation = chestService.getPrivateChestCount(rank) > 1;
+        UUID owner = resolveOwner(player, top);
+        boolean hasNavigation = chestService.getPrivateChestCount(owner) > 1;
         if (!hasNavigation) return;
 
         boolean isStaff = player.hasPermission("cantale.admin")
@@ -68,12 +69,12 @@ public class PrivateChestListener implements Listener {
                     ItemStack item = top.getItem(slot);
                     if (item != null && chestService.isNavItem(item)) {
                         chestService.saveChest(player, top, type, isStaff);
-                        ChestType next = chestService.getNextPrivateChest(rank, type);
+                        ChestType next = chestService.getNextPrivateChest(owner, type);
                         if (top.getHolder() instanceof PrivateChestHolder holder && holder.isForeignInspect()
                                 && holder.getOwnerUuid() != null) {
-                            UUID owner = holder.getOwnerUuid();
-                            String ownerName = org.bukkit.Bukkit.getOfflinePlayer(owner).getName();
-                            chestService.openForeignChest(player, owner, ownerName, next);
+                            UUID inspected = holder.getOwnerUuid();
+                            String ownerName = org.bukkit.Bukkit.getOfflinePlayer(inspected).getName();
+                            chestService.openForeignChest(player, inspected, ownerName, next);
                         } else {
                             chestService.openChest(player, next, isStaff);
                         }
@@ -104,8 +105,8 @@ public class PrivateChestListener implements Listener {
         ChestType type = resolve(top, event.getView().getTitle());
         if (type == null || type == ChestType.EC) return;
 
-        PlayerRank rank = resolveNavRank(player, top);
-        if (chestService.getPrivateChestCount(rank) <= 1) return;
+        UUID owner = resolveOwner(player, top);
+        if (chestService.getPrivateChestCount(owner) <= 1) return;
 
         int bottomRowStart = top.getSize() - 9;
         for (int rawSlot : event.getRawSlots()) {
@@ -129,9 +130,11 @@ public class PrivateChestListener implements Listener {
             ChestType type = resolve(top, event.getView().getTitle());
             if (type == null) return;
 
-            // EC vanilla live : Paper persiste tout seul. EC legacy hors ligne (staff) → DB.
+            // EC vanilla live : Paper persiste tout seul. EC 54 virtuel ou inspection staff → DB.
             if (type == ChestType.EC) {
-                if (top.getHolder() instanceof PrivateChestHolder holder
+                if (chestService.isVirtualEnderChest(top)) {
+                    chestService.saveChest(player, top, type, true);
+                } else if (top.getHolder() instanceof PrivateChestHolder holder
                         && holder.isForeignInspect()
                         && holder.getOwnerUuid() != null) {
                     ItemStack[] contents = top.getContents();
@@ -146,6 +149,21 @@ public class PrivateChestListener implements Listener {
         } finally {
             chestService.leaveCloseSaveGuard(player.getUniqueId());
         }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onEnderChestOpen(org.bukkit.event.inventory.InventoryOpenEvent event) {
+        if (!(event.getPlayer() instanceof Player player)) {
+            return;
+        }
+        if (event.getInventory().getType() != org.bukkit.event.inventory.InventoryType.ENDER_CHEST) {
+            return;
+        }
+        if (chestService.getEcSlots(player.getUniqueId()) < 54) {
+            return;
+        }
+        event.setCancelled(true);
+        chestService.openEnderChest(player);
     }
 
     private boolean hasFreeStorageSlot(Inventory top, int bottomRowStart) {

@@ -23,7 +23,7 @@ public class EnderChestCommand implements CommandExecutor {
 
         // Toujours l'ender chest vanilla (persistance Minecraft) + migration éventuelle
         // depuis l'ancienne sauvegarde virtuelle private_chests.ec
-        plugin.getPrivateChestService().openVanillaEnderChest(player);
+        plugin.getPrivateChestService().openEnderChest(player);
         return true;
     }
 }

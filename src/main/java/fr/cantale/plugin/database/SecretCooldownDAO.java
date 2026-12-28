@@ -8,6 +8,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.UUID;
 
+/**
+ * @deprecated Saison 1 : le secret quitte le gameplay. Code conservé.
+ */
+@Deprecated
 public class SecretCooldownDAO {
 
     private final CantalePlugin plugin;

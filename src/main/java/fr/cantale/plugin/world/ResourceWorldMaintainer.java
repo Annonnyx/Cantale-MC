@@ -49,6 +49,8 @@ public final class ResourceWorldMaintainer {
 
     private void tick() {
         WorldBootstrap.applyFlags(Bukkit.getWorld(WorldTopology.HUB));
+        WorldBootstrap.applyFlags(Bukkit.getWorld(WorldTopology.FACTIONS));
+        WorldBootstrap.applyFlags(Bukkit.getWorld(WorldTopology.RESOURCES));
         WorldBootstrap.applyFlags(Bukkit.getWorld(WorldTopology.WARZONE));
         if (running) {
             processOne();

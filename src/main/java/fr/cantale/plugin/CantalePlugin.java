@@ -104,6 +104,19 @@ public class CantalePlugin extends JavaPlugin {
     private ChunkLoader chunkLoader;
     private AsyncTaskManager asyncTaskManager;
     private TutorialManager tutorialManager;
+    private fr.cantale.plugin.prestige.PrestigeManager prestigeManager;
+    private fr.cantale.plugin.economy.CouronnesManager couronnesManager;
+    private fr.cantale.plugin.rank.SubscriptionManager subscriptionManager;
+    private fr.cantale.plugin.rshop.KingdomShopManager kingdomShopManager;
+    private fr.cantale.plugin.rshop.KingdomShopChat kingdomShopChat;
+    private fr.cantale.plugin.listeners.DeathLootListener deathLootListener;
+    private fr.cantale.plugin.diplomacy.CasusBelliManager casusBelliManager;
+    private fr.cantale.plugin.siege.KingdomHeartManager kingdomHeartManager;
+    private fr.cantale.plugin.siege.SiegeKitListener siegeKitListener;
+    private fr.cantale.plugin.leaderboard.KingdomRankingManager kingdomRankingManager;
+    private fr.cantale.plugin.season.SeasonSoftResetService seasonSoftResetService;
+    private fr.cantale.plugin.factions.permissions.FactionPermissionManager factionPermissionManager;
+    private fr.cantale.plugin.factions.HeritageChunkDAO heritageChunkDAO;
     private NPCManager npcManager;
     private DiplomacyManager diplomacyManager;
     private RedisCache redisCache;
@@ -120,6 +133,10 @@ public class CantalePlugin extends JavaPlugin {
     private fr.cantale.plugin.skills.SkillService skillService;
     private fr.cantale.plugin.world.ResourceWorldMaintainer resourceMaintainer;
     private fr.cantale.plugin.world.KothController kothController;
+    private fr.cantale.plugin.events.MinigameManager minigameManager;
+    private fr.cantale.plugin.wanted.WantedPingTask wantedPingTask;
+    private fr.cantale.plugin.discord.DiscordRelay discordRelay;
+    private fr.cantale.plugin.moderation.SanctionRelay sanctionRelay;
     private fr.cantale.plugin.discord.DiscordLinkService discordLinkService;
     private VanishCommand vanishCommand;
     private PermissionManager permissionManager;
@@ -146,6 +163,9 @@ public class CantalePlugin extends JavaPlugin {
     private fr.cantale.plugin.anticheat.AntiCheatManager antiCheatManager;
     private fr.cantale.plugin.combat.CombatTagManager combatTagManager;
     private fr.cantale.plugin.shop.ShopManager shopManager;
+    private fr.cantale.plugin.shop.CustomShopService customShopService;
+    private fr.cantale.plugin.custom.StatioLytrasService statioLytrasService;
+    private fr.cantale.plugin.commands.FlyCommand flyCommand;
     private fr.cantale.plugin.events.EventSystemsManager eventSystemsManager;
     private fr.cantale.plugin.ui.bossbar.RotatingBossBarManager rotatingBossBarManager;
     private fr.cantale.plugin.web.ServerStatusTask serverStatusTask;
@@ -178,6 +198,7 @@ public class CantalePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(this.messages, this);
         this.velocityGuard = new fr.cantale.plugin.network.VelocityGuardListener(this);
         getServer().getPluginManager().registerEvents(this.velocityGuard, this);
+        getServer().getPluginManager().registerEvents(new fr.cantale.plugin.network.ProtocolGuardListener(this), this);
         this.velocityGuard.logStartup();
         fr.cantale.plugin.world.WorldBootstrap.ensure(this);
         this.databaseManager = new DatabaseManager(this);
@@ -195,7 +216,17 @@ public class CantalePlugin extends JavaPlugin {
         }
 
         this.lifeManager = new LifeManager(this);
+        this.prestigeManager = new fr.cantale.plugin.prestige.PrestigeManager(this);
+        this.factionPermissionManager = new fr.cantale.plugin.factions.permissions.FactionPermissionManager(this);
+        this.heritageChunkDAO = new fr.cantale.plugin.factions.HeritageChunkDAO(this);
+        this.heritageChunkDAO.load();
+        this.kingdomShopManager = new fr.cantale.plugin.rshop.KingdomShopManager(this);
+        this.kingdomShopChat = new fr.cantale.plugin.rshop.KingdomShopChat(this);
         this.economyManager = new EconomyManager(this);
+        this.couronnesManager = new fr.cantale.plugin.economy.CouronnesManager(this);
+        this.subscriptionManager = new fr.cantale.plugin.rank.SubscriptionManager(this);
+        this.customShopService = new fr.cantale.plugin.shop.CustomShopService(this);
+        this.statioLytrasService = new fr.cantale.plugin.custom.StatioLytrasService(this);
         this.bankManager = new BankManager(this);
         this.auctionManager = new AuctionManager(this);
         // Charger les listings d'enchères uniquement si la BDD est disponible.
@@ -284,6 +315,7 @@ public class CantalePlugin extends JavaPlugin {
         this.npcManager = new NPCManager(this);
         if (this.databaseManager.isConnected()) {
             this.npcManager.loadNPCs();
+            Bukkit.getScheduler().runTaskLater(this, () -> this.npcManager.ensureHubNpcs(), 60L);
         } else {
             getLogger().warning("DB inaccessible — chargement des NPC différé.");
             new BukkitRunnable() {
@@ -345,10 +377,26 @@ public class CantalePlugin extends JavaPlugin {
         this.raidManager.startTracking();
         this.siegeManager = new fr.cantale.plugin.siege.SiegeManager(this);
         this.siegeManager.start();
+        this.kingdomHeartManager = new fr.cantale.plugin.siege.KingdomHeartManager(this);
+        this.kingdomHeartManager.load();
+        this.casusBelliManager = new fr.cantale.plugin.diplomacy.CasusBelliManager(this);
+        this.kingdomRankingManager = new fr.cantale.plugin.leaderboard.KingdomRankingManager(this);
+        this.seasonSoftResetService = new fr.cantale.plugin.season.SeasonSoftResetService(this);
+        this.deathLootListener = new fr.cantale.plugin.listeners.DeathLootListener(this);
+        this.siegeKitListener = new fr.cantale.plugin.siege.SiegeKitListener(this);
+        getServer().getScheduler().runTaskTimer(this, () -> {
+            if (casusBelliManager != null) {
+                casusBelliManager.tickExpire();
+            }
+        }, 20L * 60, 20L * 60);
         this.resourceMaintainer = new fr.cantale.plugin.world.ResourceWorldMaintainer(this);
         this.resourceMaintainer.start();
+        this.discordRelay = new fr.cantale.plugin.discord.DiscordRelay(this);
+        this.sanctionRelay = new fr.cantale.plugin.moderation.SanctionRelay(this);
         this.kothController = new fr.cantale.plugin.world.KothController(this);
         this.kothController.start();
+        this.minigameManager = new fr.cantale.plugin.events.MinigameManager(this);
+        this.minigameManager.start();
         this.redisCache = new RedisCache(this);
         this.redisCache.init();
         this.adminCommand = new AdminCommand(this);
@@ -380,6 +428,8 @@ public class CantalePlugin extends JavaPlugin {
             }.runTaskTimerAsynchronously(this, 20L * 5, 20L * 10);
         }
         this.wantedCommand = new WantedCommand(this);
+        this.wantedPingTask = new fr.cantale.plugin.wanted.WantedPingTask(this);
+        this.wantedPingTask.start();
         if (this.databaseManager.isConnected()) {
             this.wantedCommand.getWantedManager().loadWanted();
         } else {
@@ -453,6 +503,7 @@ public class CantalePlugin extends JavaPlugin {
 
         // Bot FAQ
         saveResource("faq.yml", false);
+        migrateLegacyFaqIfNeeded();
         this.faqCore = new fr.cantale.plugin.chatbot.faq.FaqCore(this);
 
         // Systèmes d'événements (chat reactions, faction events, weekly key)
@@ -489,6 +540,11 @@ public class CantalePlugin extends JavaPlugin {
 
         // Démarrer Wanted Tracker (toutes les 5 min pour palier 5M+)
         new fr.cantale.plugin.discord.tasks.WantedTrackerTask(this).schedule();
+        getServer().getScheduler().runTaskTimer(this, () -> {
+            if (subscriptionManager != null) {
+                subscriptionManager.tickOnline();
+            }
+        }, 20L * 20, 20L * 20);
 
         // Démarrer les planificateurs d'événements
         this.eventSystemsManager.start();
@@ -539,6 +595,9 @@ public class CantalePlugin extends JavaPlugin {
             // Flush le cache terrain sur disque + stoppe les tâches carte
             mapUI.shutdown();
         }
+        if (statioLytrasService != null) {
+            statioLytrasService.stop();
+        }
         if (collectionManager != null) {
             collectionManager.stop();
         }
@@ -586,6 +645,12 @@ public class CantalePlugin extends JavaPlugin {
         if (asyncTaskManager != null) {
             asyncTaskManager.shutdown();
         }
+        if (wantedPingTask != null) {
+            wantedPingTask.stop();
+        }
+        if (minigameManager != null) {
+            minigameManager.stop();
+        }
         if (kothController != null) {
             kothController.stop();
         }
@@ -619,16 +684,20 @@ public class CantalePlugin extends JavaPlugin {
 
     private void registerCommands() {
         getCommand("cantale").setExecutor(new CantaleCommand(this));
+        fr.cantale.plugin.commands.GuideCommand guideCommand = new fr.cantale.plugin.commands.GuideCommand(this);
+        getCommand("guide").setExecutor(guideCommand);
+        getCommand("guide").setTabCompleter(guideCommand);
         getCommand("admin").setExecutor(adminCommand);
         getCommand("dropvie").setExecutor(new LifeCommand(this));
         getCommand("givevie").setExecutor(new LifeCommand(this));
         getCommand("addlife").setExecutor(new LifeCommand(this));
         getCommand("removelife").setExecutor(new LifeCommand(this));
         FactionCommand factionCommand = new FactionCommand(this);
-        getCommand("f").setExecutor(factionCommand);
-        getCommand("f").setTabCompleter(factionCommand);
+        getCommand("r").setExecutor(factionCommand);
+        getCommand("r").setTabCompleter(factionCommand);
+        getCommand("rhome").setExecutor(new fr.cantale.plugin.commands.KingdomHomeCommand(this, factionCommand));
         getCommand("raid").setExecutor(new fr.cantale.plugin.commands.RaidCommand(this));
-        getCommand("fc").setExecutor(new fr.cantale.plugin.commands.FactionChatCommand(this, factionCommand));
+        getCommand("rc").setExecutor(new fr.cantale.plugin.commands.FactionChatCommand(this, factionCommand));
         getCommand("ah").setExecutor(new AuctionCommand(this));
         getCommand("trade").setExecutor(new TradeCommand(this));
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.trade.TradeListener(this), this);
@@ -645,10 +714,13 @@ public class CantalePlugin extends JavaPlugin {
         getCommand("adminpc").setTabCompleter(adminPcCommand);
         getCommand("warp").setExecutor(new WarpCommand(this));
         FwCommand fwCommand = new FwCommand(this);
-        getCommand("fw").setExecutor(fwCommand);
-        getCommand("fw").setTabCompleter(fwCommand);
+        getCommand("rw").setExecutor(fwCommand);
+        getCommand("rw").setTabCompleter(fwCommand);
         getCommand("spawn").setExecutor(spawnCommand);
         getCommand("rtp").setExecutor(rtpCommand);
+        fr.cantale.plugin.commands.MondesCommand mondesCommand = new fr.cantale.plugin.commands.MondesCommand(this);
+        getCommand("mondes").setExecutor(mondesCommand);
+        getCommand("mondes").setTabCompleter(mondesCommand);
         fr.cantale.plugin.commands.TpaCommand tpaCommand = new fr.cantale.plugin.commands.TpaCommand(this);
         getCommand("tpa").setExecutor(tpaCommand);
         getCommand("tpa").setTabCompleter(tpaCommand);
@@ -672,13 +744,16 @@ public class CantalePlugin extends JavaPlugin {
         getCommand("admininv").setExecutor(adminInvCmd);
         getCommand("admininv").setTabCompleter(adminInvCmd);
         getCommand("wanted").setExecutor(wantedCommand);
+        getCommand("wanted").setTabCompleter(wantedCommand);
         getCommand("pc").setExecutor(privateChestCommand);
         getCommand("pasdic").setExecutor(pasdicCommand);
         getCommand("pay").setExecutor(new PayCommand(this));
         getCommand("balance").setExecutor(new BalanceCommand(this));
         getCommand("perm").setExecutor(new PermissionCommand(this));
         getCommand("unbanip").setExecutor(new UnbanIpCommand(this));
-        getCommand("leaderboard").setExecutor(new LeaderboardCommand(this));
+        LeaderboardCommand leaderboardCommand = new LeaderboardCommand(this);
+        getCommand("leaderboard").setExecutor(leaderboardCommand);
+        getCommand("leaderboard").setTabCompleter(leaderboardCommand);
         LastDeathCommand lastDeathCommand = new LastDeathCommand(this);
         getCommand("lastdeath").setExecutor(lastDeathCommand);
         getCommand("lastdeath").setTabCompleter(lastDeathCommand);
@@ -691,6 +766,21 @@ public class CantalePlugin extends JavaPlugin {
         getCommand("pc3").setExecutor(new Pc2Command(this));
         getCommand("day").setExecutor(new DayCommand(this));
         getCommand("daily").setExecutor(new fr.cantale.plugin.commands.DailyCommand(this));
+        getCommand("prestige").setExecutor(new fr.cantale.plugin.commands.PrestigeCommand(this));
+        fr.cantale.plugin.commands.SellCommand sellCommand = new fr.cantale.plugin.commands.SellCommand(this);
+        getCommand("sell").setExecutor(sellCommand);
+        getCommand("sell").setTabCompleter(sellCommand);
+        getCommand("boutique").setExecutor(new fr.cantale.plugin.commands.BoutiqueCommand(this));
+        fr.cantale.plugin.commands.KingdomShopCommand kingdomShopCommand = new fr.cantale.plugin.commands.KingdomShopCommand(this);
+        getCommand("rshop").setExecutor(kingdomShopCommand);
+        getCommand("rshop").setTabCompleter(kingdomShopCommand);
+        getCommand("couronnes").setExecutor(new fr.cantale.plugin.commands.CouronnesCommand(this));
+        fr.cantale.plugin.commands.ChunkProtectCommand chunkProtectCommand = new fr.cantale.plugin.commands.ChunkProtectCommand(this);
+        getCommand("chunkprotect").setExecutor(chunkProtectCommand);
+        getCommand("chunkprotect").setTabCompleter(chunkProtectCommand);
+        fr.cantale.plugin.commands.NpcCommand npcCommand = new fr.cantale.plugin.commands.NpcCommand(this);
+        getCommand("npc").setExecutor(npcCommand);
+        getCommand("npc").setTabCompleter(npcCommand);
         fr.cantale.plugin.commands.LangCommand langCommand = new fr.cantale.plugin.commands.LangCommand(this);
         getCommand("lang").setExecutor(langCommand);
         getCommand("lang").setTabCompleter(langCommand);
@@ -714,7 +804,9 @@ public class CantalePlugin extends JavaPlugin {
         getCommand("quete").setExecutor(quetesCommand);
         getCommand("quete").setTabCompleter(quetesCommand);
         getCommand("collections").setExecutor(new fr.cantale.plugin.commands.CollectionsCommand(this));
-        getCommand("saison").setExecutor(new fr.cantale.plugin.commands.SaisonCommand(this));
+        fr.cantale.plugin.commands.SaisonCommand saisonCommand = new fr.cantale.plugin.commands.SaisonCommand(this);
+        getCommand("saison").setExecutor(saisonCommand);
+        getCommand("saison").setTabCompleter(saisonCommand);
         getCommand("profile").setExecutor(new ProfileCommand(this));
         getCommand("listemorts").setExecutor(new ListCommand(this));
         getCommand("vote").setExecutor(new fr.cantale.plugin.commands.VoteCommand(this));
@@ -731,7 +823,15 @@ public class CantalePlugin extends JavaPlugin {
         fr.cantale.plugin.commands.LinkForceCommand linkForceCommand = new fr.cantale.plugin.commands.LinkForceCommand(this);
         getCommand("linkforce").setExecutor(linkForceCommand);
         getCommand("linkforce").setTabCompleter(linkForceCommand);
-        getCommand("events").setExecutor(new EventsCommand(this));
+        fr.cantale.plugin.commands.EventsCommand eventsCommand = new EventsCommand(this);
+        getCommand("events").setExecutor(eventsCommand);
+        getCommand("events").setTabCompleter(eventsCommand);
+        fr.cantale.plugin.commands.WarAdminCommand warAdminCommand = new fr.cantale.plugin.commands.WarAdminCommand(this);
+        getCommand("waradmin").setExecutor(warAdminCommand);
+        getCommand("waradmin").setTabCompleter(warAdminCommand);
+        fr.cantale.plugin.commands.JuryCommand juryCommand = new fr.cantale.plugin.commands.JuryCommand(this);
+        getCommand("jury").setExecutor(juryCommand);
+        getCommand("jury").setTabCompleter(juryCommand);
         getCommand("tag").setExecutor(new fr.cantale.plugin.tag.TagCommand(this));
         getCommand("tag").setTabCompleter(new fr.cantale.plugin.tag.TagCommand(this));
         getCommand("discord").setExecutor(new fr.cantale.plugin.commands.DiscordCommand(this));
@@ -739,11 +839,20 @@ public class CantalePlugin extends JavaPlugin {
         getCommand("say").setExecutor(new fr.cantale.plugin.commands.OwnerSayCommand(this));
         getCommand("anticheat").setExecutor(new fr.cantale.plugin.anticheat.AntiCheatCommand(this.antiCheatManager));
         getCommand("anticheat").setTabCompleter(new fr.cantale.plugin.anticheat.AntiCheatCommand(this.antiCheatManager));
-        getCommand("faq").setExecutor(new fr.cantale.plugin.commands.FaqCommand(this, faqCore));
+        fr.cantale.plugin.commands.FaqCommand faqCommand = new fr.cantale.plugin.commands.FaqCommand(this, faqCore);
+        getCommand("faq").setExecutor(faqCommand);
+        getCommand("faq").setTabCompleter(faqCommand);
         getCommand("shop").setExecutor(new fr.cantale.plugin.commands.ShopCommand(this));
         getCommand("shop").setTabCompleter(new fr.cantale.plugin.commands.ShopCommand(this));
         getCommand("recolte").setExecutor(new fr.cantale.plugin.commands.RecolteCommand(this));
         getCommand("feed").setExecutor(new fr.cantale.plugin.commands.FeedCommand(this));
+        getCommand("hat").setExecutor(new fr.cantale.plugin.commands.HatCommand(this));
+        getCommand("workbench").setExecutor(new fr.cantale.plugin.commands.WorkbenchCommand(this));
+        this.flyCommand = new fr.cantale.plugin.commands.FlyCommand(this);
+        getCommand("fly").setExecutor(flyCommand);
+        getServer().getPluginManager().registerEvents(new fr.cantale.plugin.listeners.FlyListener(this, flyCommand), this);
+        getServer().getPluginManager().registerEvents(statioLytrasService, this);
+        statioLytrasService.start();
         getCommand("db").setExecutor(new fr.cantale.plugin.commands.DbCommand(this));
     }
 
@@ -752,6 +861,7 @@ public class CantalePlugin extends JavaPlugin {
         rankPermissionBridge = new fr.cantale.plugin.rank.RankPermissionBridge(this);
         getServer().getPluginManager().registerEvents(rankPermissionBridge, this);
         getServer().getPluginManager().registerEvents(new ClaimListener(this), this);
+        getServer().getPluginManager().registerEvents(new fr.cantale.plugin.npc.HubNpcListener(this), this);
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.world.WorldRulesListener(this), this);
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.skills.SkillEffectListener(this), this);
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.listeners.WarpProtectionListener(this), this);
@@ -761,6 +871,9 @@ public class CantalePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(afkListener, this);
         getServer().getPluginManager().registerEvents(new CustomItemListener(this), this);
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.moderation.ModerationListener(moderationCommand.getMuteManager(), moderationCommand.getVanishManager()), this);
+        getServer().getPluginManager().registerEvents(new fr.cantale.plugin.listeners.SanctionRelayListener(this), this);
+        getServer().getPluginManager().registerEvents(new fr.cantale.plugin.listeners.ConnectionPriorityListener(this), this);
+        getServer().getPluginManager().registerEvents(new fr.cantale.plugin.listeners.GoatAuraListener(this), this);
         if (combattantManager != null) {
             getServer().getPluginManager().registerEvents(combattantManager, this);
         }
@@ -771,6 +884,13 @@ public class CantalePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.listeners.TotemBlockListener(this), this);
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.listeners.HopperLimitListener(this), this);
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.listeners.DeathLootProtectListener(this), this);
+        if (deathLootListener != null) {
+            getServer().getPluginManager().registerEvents(deathLootListener, this);
+        }
+        getServer().getPluginManager().registerEvents(new fr.cantale.plugin.events.MinigameListener(this), this);
+        if (siegeKitListener != null) {
+            getServer().getPluginManager().registerEvents(siegeKitListener, this);
+        }
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.listeners.WitherSkullDropListener(), this);
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.custom.RuneFortificationListener(this), this);
         getServer().getPluginManager().registerEvents(new MapIntegrationListener(this), this);
@@ -797,6 +917,8 @@ public class CantalePlugin extends JavaPlugin {
         }
         getServer().getPluginManager().registerEvents(teleportDelayManager, this);
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.privatechest.PrivateChestListener(this, privateChestCommand.getChestService()), this);
+        getServer().getPluginManager().registerEvents(new fr.cantale.plugin.rshop.KingdomShopListener(this), this);
+        getServer().getPluginManager().registerEvents(this.kingdomShopChat, this);
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.crate.CrateListener(this, crateManager), this);
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.chatbot.FaqChatListener(this, faqCore), this);
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.combat.CombatTagListener(this, combatTagManager), this);
@@ -881,6 +1003,46 @@ public class CantalePlugin extends JavaPlugin {
         return lifeManager;
     }
 
+    public fr.cantale.plugin.prestige.PrestigeManager getPrestigeManager() {
+        return prestigeManager;
+    }
+
+    public fr.cantale.plugin.economy.CouronnesManager getCouronnesManager() {
+        return couronnesManager;
+    }
+
+    public fr.cantale.plugin.rank.SubscriptionManager getSubscriptionManager() {
+        return subscriptionManager;
+    }
+
+    public fr.cantale.plugin.shop.CustomShopService getCustomShopService() {
+        return customShopService;
+    }
+
+    public fr.cantale.plugin.custom.StatioLytrasService getStatioLytrasService() {
+        return statioLytrasService;
+    }
+
+    public fr.cantale.plugin.commands.FlyCommand getFlyCommand() {
+        return flyCommand;
+    }
+
+    public fr.cantale.plugin.rshop.KingdomShopManager getKingdomShopManager() {
+        return kingdomShopManager;
+    }
+
+    public fr.cantale.plugin.rshop.KingdomShopChat getKingdomShopChat() {
+        return kingdomShopChat;
+    }
+
+    public fr.cantale.plugin.factions.permissions.FactionPermissionManager getFactionPermissionManager() {
+        return factionPermissionManager;
+    }
+
+    public fr.cantale.plugin.factions.HeritageChunkDAO getHeritageChunkDAO() {
+        return heritageChunkDAO;
+    }
+
     public EconomyManager getEconomyManager() {
         return economyManager;
     }
@@ -943,6 +1105,30 @@ public class CantalePlugin extends JavaPlugin {
 
     public DiplomacyManager getDiplomatieManager() {
         return diplomacyManager;
+    }
+
+    public fr.cantale.plugin.listeners.DeathLootListener getDeathLootListener() {
+        return deathLootListener;
+    }
+
+    public fr.cantale.plugin.diplomacy.CasusBelliManager getCasusBelliManager() {
+        return casusBelliManager;
+    }
+
+    public fr.cantale.plugin.siege.KingdomHeartManager getKingdomHeartManager() {
+        return kingdomHeartManager;
+    }
+
+    public fr.cantale.plugin.siege.SiegeKitListener getSiegeKitListener() {
+        return siegeKitListener;
+    }
+
+    public fr.cantale.plugin.leaderboard.KingdomRankingManager getKingdomRankingManager() {
+        return kingdomRankingManager;
+    }
+
+    public fr.cantale.plugin.season.SeasonSoftResetService getSeasonSoftResetService() {
+        return seasonSoftResetService;
     }
 
     public RedisCache getRedisCache() {
@@ -1125,7 +1311,53 @@ public class CantalePlugin extends JavaPlugin {
         return combattantManager;
     }
 
+    public fr.cantale.plugin.events.MinigameManager getMinigameManager() {
+        return minigameManager;
+    }
+
+    public fr.cantale.plugin.world.KothController getKothController() {
+        return kothController;
+    }
+
+    public fr.cantale.plugin.wanted.WantedPingTask getWantedPingTask() {
+        return wantedPingTask;
+    }
+
+    public fr.cantale.plugin.discord.DiscordRelay getDiscordRelay() {
+        return discordRelay;
+    }
+
+    public fr.cantale.plugin.moderation.SanctionRelay getSanctionRelay() {
+        return sanctionRelay;
+    }
+
     public fr.cantale.plugin.moderation.PlayerLockManager getPlayerLockManager() {
         return playerLockManager;
+    }
+
+    /**
+     * {@code saveResource(..., false)} ne remplace pas un faq.yml live déjà présent.
+     * Si le fichier data n'a pas l'identité S1, l'ancien est copié à côté puis remplacé
+     * par la ressource du jar. Aucun fichier n'est supprimé.
+     */
+    private void migrateLegacyFaqIfNeeded() {
+        java.io.File faqFile = new java.io.File(getDataFolder(), "faq.yml");
+        if (!faqFile.exists()) {
+            return;
+        }
+        try {
+            String text = java.nio.file.Files.readString(faqFile.toPath());
+            if (text.contains("play.cantale.world") && text.contains("Identité Saison 1")) {
+                return;
+            }
+            java.io.File backup = new java.io.File(getDataFolder(), "faq.yml.pre-s1");
+            if (!backup.exists()) {
+                java.nio.file.Files.copy(faqFile.toPath(), backup.toPath());
+            }
+            saveResource("faq.yml", true);
+            getLogger().info("[FAQ] faq.yml live migré vers l'identité Saison 1. Copie : faq.yml.pre-s1");
+        } catch (java.io.IOException e) {
+            getLogger().warning("[FAQ] Migration faq.yml impossible : " + e.getMessage());
+        }
     }
 }

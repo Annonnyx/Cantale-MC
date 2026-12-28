@@ -3,6 +3,10 @@ package fr.cantale.plugin.factions.country;
 import fr.cantale.plugin.factions.Faction;
 import java.util.*;
 
+/**
+ * @deprecated Saison 1 : les pays / empires quittent le gameplay. Code conservé.
+ */
+@Deprecated
 public class Country extends Faction {
     private final Set<Integer> alliedFactions;
     private final Set<UUID> governmentMembers;

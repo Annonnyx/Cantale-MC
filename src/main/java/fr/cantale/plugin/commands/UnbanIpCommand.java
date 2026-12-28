@@ -46,6 +46,9 @@ public class UnbanIpCommand implements CommandExecutor {
         if (looksLikeIp(arg)) {
             try {
                 Bukkit.getBanList(BanList.Type.IP).pardon(arg);
+                if (plugin.getSanctionRelay() != null) {
+                    plugin.getSanctionRelay().unbanIp(arg, sender.getName(), "Pardon IP");
+                }
                 sender.sendMessage(ChatColor.translateAlternateColorCodes('&',
                         "&aL'IP &e" + arg + " &aa été débannie."));
             } catch (Exception e) {
@@ -60,7 +63,11 @@ public class UnbanIpCommand implements CommandExecutor {
         UUID uuid = offline.getUniqueId();
         String name = offline.getName() != null ? offline.getName() : arg;
         plugin.getLifeManager().pardonLifeBan(uuid, name);
-        if (plugin.getLifeManager().getLives(uuid) <= 0) {
+        if (plugin.getSanctionRelay() != null) {
+            plugin.getSanctionRelay().unban(name, sender.getName(), "Pardon /unbanip");
+        }
+        if (plugin.getConfigManager().isLivesGameplayEnabled()
+                && plugin.getLifeManager().getLives(uuid) <= 0) {
             plugin.getLifeManager().setLives(uuid, 1);
             sender.sendMessage(ChatColor.translateAlternateColorCodes('&',
                     "&eVies à 0 → remises à &a1&e."));

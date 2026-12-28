@@ -5,15 +5,17 @@ import {
   getPlayerFactionId,
   getRecentGlobalChat,
 } from "@/server/repo/chat";
+import { publicPageMetadata } from "@/lib/site-seo";
 import { ChatPanel } from "./chat-panel";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
   title: "Chat",
   description:
-    "Chat global et chat de faction de CANTALE — lis le jeu depuis le site, parle si ton compte est lié.",
-};
+    "Chat global et chat de royaume de CANTALE — lis le jeu depuis le site, parle si ton compte est lié.",
+  path: "/chat",
+});
 
 export default async function ChatPage() {
   const session = await getSessionUser();
@@ -32,9 +34,9 @@ export default async function ChatPage() {
       </span>
       <h1 className="mt-3 font-display text-4xl font-semibold text-bone sm:text-5xl">Chat</h1>
       <p className="mt-4 max-w-2xl text-sm leading-relaxed text-steel-light sm:text-base">
-        Onglet Global pour tout le serveur ; onglet Faction pour ta fac uniquement (compte lié +
+        Onglet Global pour tout le serveur ; onglet Royaume pour ton royaume uniquement (compte lié +
         membre). En jeu,{" "}
-        <span className="font-tech text-ember-glow">/fc</span> bascule le chat faction.
+        <span className="font-tech text-ember-glow">/fc</span> bascule le chat de royaume.
       </p>
 
       <div className="mt-10">

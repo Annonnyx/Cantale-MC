@@ -76,7 +76,9 @@ public class CollectionManager {
         CollectionReward reward = tierIndex < cat.rewards().size()
                 ? cat.rewards().get(tierIndex) : cat.rewards().get(cat.rewards().size() - 1);
         if (reward.cantox() > 0) plugin.getEconomyManager().deposit(player, reward.cantox());
-        if (reward.lives() > 0) plugin.getLifeManager().addLife(player.getUniqueId(), reward.lives());
+        if (reward.lives() > 0 && plugin.getConfigManager().isLivesGameplayEnabled()) {
+            plugin.getLifeManager().addLife(player.getUniqueId(), reward.lives());
+        }
         if (reward.key() != null) QuestRewards.giveCrate(plugin, player, reward.key());
         if (reward.spawner() != null) {
             ItemStack sp = plugin.getSpawnerManager().rollSpawnerOfRarity(reward.spawner());

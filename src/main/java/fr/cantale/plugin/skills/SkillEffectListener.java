@@ -75,7 +75,7 @@ public final class SkillEffectListener implements Listener {
         }
         int base = anvil.getRepairCost();
         int next = SkillFormulas.artisanRepairCost(base,
-                skills.countFactionOf(player.getUniqueId(), Skill.ARTISAN));
+                0);
         if (next < base) {
             anvil.setRepairCost(next);
         }
@@ -104,13 +104,13 @@ public final class SkillEffectListener implements Listener {
         int artisans = 0;
         for (org.bukkit.entity.HumanEntity viewer : event.getContents().getViewers()) {
             if (viewer instanceof Player player) {
-                artisans = Math.max(artisans, skills.countFactionOf(player.getUniqueId(), Skill.ARTISAN));
+                artisans = 0;
             }
         }
         if (artisans == 0 && event.getBlock() != null) {
             UUID last = lastBrewer.get(key(event.getBlock().getLocation()));
             if (last != null) {
-                artisans = skills.countFactionOf(last, Skill.ARTISAN);
+                artisans = 0;
             }
         }
         int bonus = SkillFormulas.artisanDurationBonusTicks(artisans);

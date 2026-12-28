@@ -1,6 +1,7 @@
 import { cachedQuery, reactCache } from "../cache";
 import { query } from "../db";
 import { publicRankingExcludeFactionSql } from "../public-ranking-exclusions";
+import { isMissingSqlObject } from "../sql-missing";
 
 /**
  * Tables `factions`, `faction_members`, `claims` du plugin CANTALE — lecture seule.
@@ -30,6 +31,11 @@ export type Faction = {
   leaderUuid: string;
   balance: number;
   power: number;
+  /**
+   * Points de prestige royaume S1. `null` si la colonne n'est pas encore
+   * lisible — l'UI affiche alors un tiret, jamais un palier inventé.
+   */
+  prestige: number | null;
   /** "normal" par défaut côté plugin. */
   type: string;
   /** unix secondes. */
@@ -58,6 +64,7 @@ type FactionRow = {
   leader_uuid: string;
   balance: number;
   power: number;
+  prestige?: number | string | null;
   type: string | null;
   created_at: number;
   member_count: number;
@@ -66,6 +73,8 @@ type FactionRow = {
 
 const FACTION_SELECT =
   "f.id, f.name, f.tag, f.description, f.leader_uuid, f.balance, f.power, f.type, f.created_at";
+
+const FACTION_SELECT_PRESTIGE = `${FACTION_SELECT}, COALESCE(f.prestige, 0) AS prestige`;
 
 const FACTION_COUNTS = `COUNT(DISTINCT fm.player_uuid) AS member_count,
        COALESCE(MAX(cc.claim_count), 0) AS claim_count`;
@@ -79,6 +88,7 @@ const CLAIMS_COUNT_JOIN = `LEFT JOIN (
  * `members` / `claims` trient sur les alias d'agrégats, le reste sur les colonnes.
  */
 const FACTION_SORTS = {
+  prestige: "prestige DESC",
   power: "f.power DESC",
   balance: "f.balance DESC",
   members: "member_count DESC",
@@ -106,6 +116,8 @@ function toFactionSummary(row: FactionRow): FactionSummary {
     leaderUuid: row.leader_uuid,
     balance: Number(row.balance),
     power: Number(row.power),
+    prestige:
+      row.prestige === undefined || row.prestige === null ? null : Number(row.prestige),
     type: row.type ?? "normal",
     createdAt: Number(row.created_at),
     memberCount: Number(row.member_count),
@@ -125,22 +137,58 @@ function clampLimit(limit: number, fallback = 500, max = 1000): number {
   return Math.max(1, Math.min(max, Math.floor(limit)));
 }
 
-/** Annuaire public des factions — toutes, y compris secrètes (exclusions de classement filtrées en SQL). */
-export async function listFactions(sort: FactionSort = "power", limit = 500): Promise<FactionSummary[]> {
-  const orderBy = FACTION_SORTS[sort];
-  const safeLimit = clampLimit(limit);
-  return cachedQuery(["factions-list", sort, String(safeLimit)], 30, async () => {
-    const rows = await query<FactionRow>(
+async function queryFactionRows(
+  selectSql: string,
+  extraSql: string,
+  params: Record<string, string | number> = {},
+): Promise<FactionRow[]> {
+  try {
+    return await query<FactionRow>(
+      `SELECT ${selectSql}, ${FACTION_COUNTS}
+       FROM factions f
+       LEFT JOIN faction_members fm ON fm.faction_id = f.id
+       ${CLAIMS_COUNT_JOIN}
+       ${extraSql}`,
+      params,
+    );
+  } catch (error) {
+    if (!isMissingSqlObject(error) || selectSql === FACTION_SELECT) throw error;
+    return query<FactionRow>(
       `SELECT ${FACTION_SELECT}, ${FACTION_COUNTS}
        FROM factions f
        LEFT JOIN faction_members fm ON fm.faction_id = f.id
        ${CLAIMS_COUNT_JOIN}
-       WHERE ${NOT_RANKING_EXCLUDED}
+       ${extraSql}`,
+      params,
+    );
+  }
+}
+
+/** Annuaire public des factions — toutes, y compris secrètes (exclusions de classement filtrées en SQL). */
+export async function listFactions(sort: FactionSort = "prestige", limit = 500): Promise<FactionSummary[]> {
+  const safeLimit = clampLimit(limit);
+  return cachedQuery(["factions-list", sort, String(safeLimit)], 30, async () => {
+    const orderBy = sort === "prestige" ? FACTION_SORTS.prestige : FACTION_SORTS[sort];
+    try {
+      const rows = await queryFactionRows(
+        FACTION_SELECT_PRESTIGE,
+        `WHERE ${NOT_RANKING_EXCLUDED}
        GROUP BY f.id
        ORDER BY ${orderBy}, f.name ASC
        LIMIT ${safeLimit}`,
-    );
-    return rows.map(toFactionSummary);
+      );
+      return rows.map(toFactionSummary);
+    } catch (error) {
+      if (sort !== "prestige" || !isMissingSqlObject(error)) throw error;
+      const rows = await queryFactionRows(
+        FACTION_SELECT,
+        `WHERE ${NOT_RANKING_EXCLUDED}
+       GROUP BY f.id
+       ORDER BY ${FACTION_SORTS.members}, f.name ASC
+       LIMIT ${safeLimit}`,
+      );
+      return rows.map(toFactionSummary);
+    }
   });
 }
 
@@ -152,12 +200,9 @@ export const getFactionBySlug = reactCache(async (slug: string): Promise<Faction
   const normalized = slug.trim().toLowerCase();
   if (!normalized) return null;
   return cachedQuery(["faction-slug", normalized], 20, async () => {
-    const rows = await query<FactionRow>(
-      `SELECT ${FACTION_SELECT}, ${FACTION_COUNTS}
-       FROM factions f
-       LEFT JOIN faction_members fm ON fm.faction_id = f.id
-       ${CLAIMS_COUNT_JOIN}
-       WHERE (
+    const rows = await queryFactionRows(
+      FACTION_SELECT_PRESTIGE,
+      `WHERE (
            LOWER(f.tag) = :slug
            OR LOWER(f.name) = :slug
            OR LOWER(REPLACE(f.name, ' ', '-')) = :slug
@@ -212,8 +257,9 @@ export async function getFactionByMemberUuid(
   const key = uuid.trim();
   if (!key) return null;
   return cachedQuery(["faction-by-member", key.toLowerCase()], 20, async () => {
-    const rows = await query<FactionRow & { member_rank: string | null }>(
-      `SELECT ${FACTION_SELECT},
+    const load = async (selectSql: string) =>
+      query<FactionRow & { member_rank: string | null }>(
+        `SELECT ${selectSql},
          (SELECT COUNT(*) FROM faction_members c WHERE c.faction_id = f.id) AS member_count,
          (SELECT COUNT(*) FROM claims c WHERE c.faction_id = f.id) AS claim_count,
          fm.rank AS member_rank
@@ -221,8 +267,15 @@ export async function getFactionByMemberUuid(
        INNER JOIN factions f ON f.id = fm.faction_id
        WHERE fm.player_uuid = :uuid
        LIMIT 1`,
-      { uuid: key },
-    );
+        { uuid: key },
+      );
+    let rows: (FactionRow & { member_rank: string | null })[];
+    try {
+      rows = await load(FACTION_SELECT_PRESTIGE);
+    } catch (error) {
+      if (!isMissingSqlObject(error)) throw error;
+      rows = await load(FACTION_SELECT);
+    }
     const row = rows[0];
     if (!row) return null;
     return { ...toFactionSummary(row), memberRank: normalizeRank(row.member_rank) };

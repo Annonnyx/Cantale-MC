@@ -47,25 +47,25 @@ export async function POST(
     }
 
     if (user.capabilities.hasFaction) {
-      return Response.json({ error: "Tu as déjà une faction." }, { status: 409 });
+      return Response.json({ error: "Tu as déjà un royaume." }, { status: 409 });
     }
 
     // Inconnue ou secrète : même réponse, rien ne fuite.
     const faction = await getFactionBySlug(slug);
     if (!faction) {
-      return Response.json({ error: "Faction inconnue." }, { status: 404 });
+      return Response.json({ error: "Royaume inconnu." }, { status: 404 });
     }
 
     // Vérité DB fraîche — le rôle Discord seul ne suffit pas.
     const membership = await getFactionByMemberUuid(mc.uuid);
     if (membership) {
-      return Response.json({ error: "Tu as déjà une faction." }, { status: 409 });
+      return Response.json({ error: "Tu as déjà un royaume." }, { status: 409 });
     }
 
     const settings = await getFactionSettings(faction.id);
     if (!settings.recruitmentOpen) {
       return Response.json(
-        { error: "Cette faction ne recrute pas pour l'instant." },
+        { error: "Ce royaume ne recrute pas pour l'instant." },
         { status: 403 },
       );
     }

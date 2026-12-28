@@ -88,6 +88,7 @@ public class SeasonManager {
             case DAILY -> now.toLocalDate().toString();
             case WEEKLY -> now.get(java.time.temporal.WeekFields.ISO.weekBasedYear())
                     + "-W" + now.get(java.time.temporal.WeekFields.ISO.weekOfWeekBasedYear());
+            case MONTHLY -> now.getYear() + "-" + String.format("%02d", now.getMonthValue());
             case SEASONAL -> "S" + currentId;
         };
     }

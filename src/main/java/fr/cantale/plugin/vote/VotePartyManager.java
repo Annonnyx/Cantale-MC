@@ -60,6 +60,10 @@ public class VotePartyManager {
         }
 
         Bukkit.broadcastMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', message));
+        if (plugin.getDiscordRelay() != null) {
+            plugin.getDiscordRelay().events("VoteParty",
+                    "Le serveur a atteint **" + goal + "** votes. Cadeau offert à **" + winner.getName() + "**.");
+        }
     }
 
     private VotePartyState loadState() {

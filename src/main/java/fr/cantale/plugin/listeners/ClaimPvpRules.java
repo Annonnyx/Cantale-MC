@@ -22,14 +22,11 @@ public final class ClaimPvpRules {
     }
 
     /**
-     * Coup sur un défenseur dans son claim : raid actif ou siège actif, et seulement
-     * dans le créneau de vulnérabilité. Une guerre seule, dans ou hors créneau, ne suffit pas.
+     * Coup sur un défenseur dans son claim : fenêtre 18h–22h et (guerre, raid ou siège).
+     * Hors fenêtre, les claims redeviennent protégés. La warzone reste PvP 24h/24.
      */
     public static boolean assaultWindow(boolean activeRaid, boolean activeSiege,
                                          boolean vulnerabilityOpen, boolean atWar) {
-        if (atWar && !activeRaid && !activeSiege) {
-            return false;
-        }
-        return vulnerabilityOpen && (activeRaid || activeSiege);
+        return vulnerabilityOpen && (activeRaid || activeSiege || atWar);
     }
 }

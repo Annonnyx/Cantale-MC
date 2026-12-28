@@ -2,7 +2,7 @@ package fr.cantale.client.render;
 
 import java.util.Arrays;
 
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * Icônes vectorielles (polygones remplis) pour la carte, la minimap et le HUD in-world.
@@ -27,12 +27,12 @@ public final class MarkerIcons {
 		};
 	}
 
-	public static void drawMarker(DrawContext context, int cx, int cy, MapCanvas.MapMarker.Kind kind,
+	public static void drawMarker(GuiGraphicsExtractor context, int cx, int cy, MapCanvas.MapMarker.Kind kind,
 								  int rgb, boolean hovered, int radius) {
 		draw(context, cx, cy, shapeOf(kind), rgb, hovered, radius);
 	}
 
-	public static void draw(DrawContext context, int cx, int cy, Shape shape, int rgb, boolean hovered, int radius) {
+	public static void draw(GuiGraphicsExtractor context, int cx, int cy, Shape shape, int rgb, boolean hovered, int radius) {
 		int r = Math.max(4, radius);
 		if (hovered) {
 			fillCircle(context, cx, cy, r + 3, 0x55FFFFFF);
@@ -53,19 +53,19 @@ public final class MarkerIcons {
 	 * Triangle / chevron du joueur : yaw Minecraft (0 = sud / +Z, 90 = ouest),
 	 * carte nord en haut. Contour noir, fill or/blanc, pointe nette.
 	 */
-	public static void drawPlayer(DrawContext context, int cx, int cy, float yaw, int radius) {
+	public static void drawPlayer(GuiGraphicsExtractor context, int cx, int cy, float yaw, int radius) {
 		int r = Math.max(6, radius);
 		fillCircle(context, cx, cy, r + 2, 0x66101018);
 		drawChevron(context, cx, cy, yaw, r, 0xFFFFF3C4, 0xFF0A0A10, 0xAA000000);
 	}
 
-	private static void drawDiamond(DrawContext context, int cx, int cy, int r, int fill, int outline, int shadow) {
+	private static void drawDiamond(GuiGraphicsExtractor context, int cx, int cy, int r, int fill, int outline, int shadow) {
 		int[] xs = {cx, cx + r, cx, cx - r};
 		int[] ys = {cy - r, cy, cy + r, cy};
 		fillOutlined(context, xs, ys, fill, outline, shadow);
 	}
 
-	private static void drawHouse(DrawContext context, int cx, int cy, int r, int fill, int outline, int shadow) {
+	private static void drawHouse(GuiGraphicsExtractor context, int cx, int cy, int r, int fill, int outline, int shadow) {
 		int bodyTop = cy - r / 5;
 		int[] roofX = {cx, cx + r + 1, cx - r - 1};
 		int[] roofY = {cy - r - 1, bodyTop, bodyTop};
@@ -80,7 +80,7 @@ public final class MarkerIcons {
 		context.fill(cx - 1, cy - r / 3, cx + 1, cy, 0x66FFFFFF);
 	}
 
-	private static void drawStar(DrawContext context, int cx, int cy, int r, int fill, int outline, int shadow) {
+	private static void drawStar(GuiGraphicsExtractor context, int cx, int cy, int r, int fill, int outline, int shadow) {
 		int[] xs = new int[10];
 		int[] ys = new int[10];
 		double inner = r * 0.42;
@@ -93,7 +93,7 @@ public final class MarkerIcons {
 		fillOutlined(context, xs, ys, fill, outline, shadow);
 	}
 
-	private static void drawFlag(DrawContext context, int cx, int cy, int r, int fill, int outline, int shadow) {
+	private static void drawFlag(GuiGraphicsExtractor context, int cx, int cy, int r, int fill, int outline, int shadow) {
 		int poleX = cx - r / 2;
 		int top = cy - r;
 		int bot = cy + r;
@@ -104,7 +104,7 @@ public final class MarkerIcons {
 		context.fill(poleX, top, poleX + 2, bot, 0xFF14141C);
 	}
 
-	private static void drawChevron(DrawContext context, int cx, int cy, float yaw, int r,
+	private static void drawChevron(GuiGraphicsExtractor context, int cx, int cy, float yaw, int r,
 									int fill, int outline, int shadow) {
 		double fx = -Math.sin(Math.toRadians(yaw));
 		double fy = Math.cos(Math.toRadians(yaw));
@@ -131,7 +131,7 @@ public final class MarkerIcons {
 		ys[i] = (int) Math.round(cy + fy * along + py * side);
 	}
 
-	private static void fillOutlined(DrawContext context, int[] xs, int[] ys, int fill, int outline, int shadow) {
+	private static void fillOutlined(GuiGraphicsExtractor context, int[] xs, int[] ys, int fill, int outline, int shadow) {
 		offsetFill(context, xs, ys, 1, 1, shadow);
 		int[] ox = xs.clone();
 		int[] oy = ys.clone();
@@ -140,7 +140,7 @@ public final class MarkerIcons {
 		fillPolygon(context, xs, ys, fill);
 	}
 
-	private static void offsetFill(DrawContext context, int[] xs, int[] ys, int dx, int dy, int color) {
+	private static void offsetFill(GuiGraphicsExtractor context, int[] xs, int[] ys, int dx, int dy, int color) {
 		int[] nx = new int[xs.length];
 		int[] ny = new int[ys.length];
 		for (int i = 0; i < xs.length; i++) {
@@ -168,7 +168,7 @@ public final class MarkerIcons {
 		}
 	}
 
-	private static void strokePolygon(DrawContext context, int[] xs, int[] ys, int color) {
+	private static void strokePolygon(GuiGraphicsExtractor context, int[] xs, int[] ys, int color) {
 		int n = xs.length;
 		for (int i = 0; i < n; i++) {
 			int j = (i + 1) % n;
@@ -176,7 +176,7 @@ public final class MarkerIcons {
 		}
 	}
 
-	private static void drawLine(DrawContext context, int x0, int y0, int x1, int y1, int color) {
+	private static void drawLine(GuiGraphicsExtractor context, int x0, int y0, int x1, int y1, int color) {
 		int dx = Math.abs(x1 - x0);
 		int dy = Math.abs(y1 - y0);
 		int sx = x0 < x1 ? 1 : -1;
@@ -199,7 +199,7 @@ public final class MarkerIcons {
 		}
 	}
 
-	private static void fillCircle(DrawContext context, int cx, int cy, int r, int color) {
+	private static void fillCircle(GuiGraphicsExtractor context, int cx, int cy, int r, int color) {
 		for (int y = -r; y <= r; y++) {
 			int span = (int) Math.round(Math.sqrt(r * r - y * y));
 			context.fill(cx - span, cy + y, cx + span + 1, cy + y + 1, color);
@@ -207,7 +207,7 @@ public final class MarkerIcons {
 	}
 
 	/** Scanline fill, polygone simple. */
-	static void fillPolygon(DrawContext context, int[] xs, int[] ys, int color) {
+	static void fillPolygon(GuiGraphicsExtractor context, int[] xs, int[] ys, int color) {
 		int n = xs.length;
 		if (n < 3) return;
 		int minY = ys[0];

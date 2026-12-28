@@ -9,9 +9,12 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
 /**
- * GUI pouvoir de faction : quotas, paliers, et achat via banque (1 / 2 / 3 / 5 / max unités).
- * Chaque unité = +power-per-unit pouvoir (défaut ×10). Ouvert par /f power, /f bank power, menu /f et banque.
+ * GUI pouvoir de royaume : quotas, paliers, et achat via banque (1 / 2 / 3 / 5 / max unités).
+ * Chaque unité = +power-per-unit pouvoir (défaut ×10). Ouvert par /r power, /r bank power, menu /r et banque.
+ *
+ * @deprecated Saison 1 : le pouvoir quitte le gameplay. Code conservé.
  */
+@Deprecated
 public class FactionPowerShopUI extends BaseUI {
 
     private static final int[] BUY_AMOUNTS = {1, 2, 3, 5};
@@ -48,7 +51,7 @@ public class FactionPowerShopUI extends BaseUI {
         int hopperMax = plugin.getConfigManager().getMaxHoppersForPower(power);
         int hopperDivisor = plugin.getConfigManager().getHopperLimitDivisor();
 
-        setItem(SLOT_INFO, Material.NETHER_STAR, "§b§lPouvoir de faction",
+        setItem(SLOT_INFO, Material.NETHER_STAR, "§b§lPouvoir de royaume",
                 "§7Pouvoir actuel : §b" + power,
                 "§7Claims : §e" + faction.getClaimCount() + "§7/§e" + faction.getMaxClaims(),
                 "§7Warps max : §e" + faction.getMaxWarps(),
@@ -65,7 +68,7 @@ public class FactionPowerShopUI extends BaseUI {
                 "§7Prochain slot à §b" + faction.powerRequiredForNextClaimSlot() + " §7pouvoir",
                 "§7→ encore §b" + faction.powerUntilNextClaimSlot() + " §7points");
 
-        setItem(13, Material.ENDER_PEARL, "§d§lWarps de faction",
+        setItem(13, Material.ENDER_PEARL, "§d§lWarps de royaume",
                 "§7Formule : §e1 si pouvoir < 60",
                 "§7sinon §e1 + (pouvoir − 60) / 30",
                 "§7Quota actuel : §e" + faction.getMaxWarps(),
@@ -74,21 +77,21 @@ public class FactionPowerShopUI extends BaseUI {
 
         setItem(15, Material.HOPPER, "§6§lHoppers (anti-lag)",
                 "§7Formule : §emax(0, pouvoir / " + hopperDivisor + ")",
-                "§7Quota actuel : §e" + hopperMax + " §7dans les claims de la fac",
+                "§7Quota actuel : §e" + hopperMax + " §7dans les claims du royaume",
                 "§7Craft vanilla interdit — achat §e/shop §7uniquement",
-                "§7Pose hors claim de fac refusée",
+                "§7Pose hors claim de royaume refusée",
                 "§8Les hoppers déjà posés ne sont pas retirés");
 
         setItem(22, Material.PAPER, "§6§lÀ quoi sert le pouvoir ?",
                 "§7Plus de pouvoir = plus de territoire,",
-                "§7warps de faction et hoppers.",
+                "§7warps de royaume et hoppers.",
                 "§7Sources : membres, PvP, events,",
-                "§7achat banque (/f bank power).",
+                "§7achat banque (/r bank power).",
                 "§eAcheter 1 → +" + perUnit + " pouvoir");
 
         if (canBuy()) {
             setItem(28, Material.LIGHT_BLUE_STAINED_GLASS_PANE, "§b§l▼ ACHETER",
-                    "§7Débite la banque de faction",
+                    "§7Débite la banque de royaume",
                     "§7Officiers et chef uniquement",
                     "§e1 unité = +" + perUnit + " pouvoir");
             for (int i = 0; i < BUY_AMOUNTS.length; i++) {
@@ -109,7 +112,7 @@ public class FactionPowerShopUI extends BaseUI {
                 "§7Croissance : §e" + plugin.getConfigManager().getPowerBuyGrowth(),
                 "§7Max par achat : §e" + maxPer + " §7unités",
                 "§a1 unité → +" + perUnit + " pouvoir",
-                "§8Aussi : §7/f bank power <n>");
+                "§8Aussi : §7/r bank power <n>");
 
         addNavigationBar(true, true);
     }
@@ -225,7 +228,7 @@ public class FactionPowerShopUI extends BaseUI {
                     + FactionPowerShop.formatMoney(q.totalCost()) + " §cCantox (solde : §6"
                     + FactionPowerShop.formatMoney(faction.getBalance()) + "§c).");
             case INVALID_AMOUNT -> player.sendMessage("§8[§6Cantale§8] §cNombre invalide.");
-            case NO_FACTION -> player.sendMessage("§8[§6Cantale§8] §cFaction introuvable.");
+            case NO_FACTION -> player.sendMessage("§8[§6Cantale§8] §cRoyaume introuvable.");
         }
     }
 }

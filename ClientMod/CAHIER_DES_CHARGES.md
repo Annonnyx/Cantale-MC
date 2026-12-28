@@ -4,11 +4,28 @@
 |---|---|
 | **Document** | Cahier des charges fonctionnel et technique |
 | **Produit** | Mod client officiel **Cantale Client** (`id` Fabric : `cantale`) |
-| **Version du document** | 1.0 |
-| **Date** | 29 août 2026 |
+| **Version du document** | 1.1 (révision Saison 1) |
+| **Date** | 27 décembre 2026 |
 | **Périmètre** | Dossier `ClientMod/` + pont serveur `fr.cantale.plugin.map.ClientMapBridge` |
 | **Livrable logiciel** | `cantale-client-1.0.0.jar` |
-| **Statut** | Exigences figées. Distingue **déjà livré** (code actuel) et **à livrer** (écarts). |
+| **Statut** | Révision S1. Le corps 1.0 ci-dessous décrit le build 1.21.11 livré ; les écarts S1 sont listés juste après. |
+
+## 0. Révision Saison 1 (27 décembre 2026)
+
+Source : `docs/CAHIER_DES_CHARGES_REFONTE.md` §3.5 et §16.3.
+
+| Exigence S1 | État |
+|---|---|
+| Mod **optionnel** ; le serveur S1 accepte Bedrock via Geyser | Figé. Bedrock : pas de minimap Fabric ; `/r map` + messages de claim. |
+| HUD **sans vies** | Livré sur le build 1.21.11 (`StatusHud` : combat + territoire). |
+| Claims renforcés en violet, plus de nom joueur PASDIC | Livré à l’affichage. La clé protocole `PASDIC` reste technique. |
+| Vocabulaire Royaume, `/r spawn` | Livré dans les langues FR/EN du mod. |
+| Homes de royaume / `/rw` | Marqueurs homes déjà synchronisés ; libellés spawn mis à jour. |
+| Portage Fabric **26.3** | **Livré.** `./gradlew build` produit `cantale-client-1.0.0.jar` (Java 25, mappings officiels). Voir `docs/PORTAGE_FABRIC_26_3.md`. |
+| Minimaps tierces interdites | Plugin : `MapIntegrationListener` + canaux JourneyMap / Xaero / VoxelMap. |
+| Horizon | Hors runtime S1. Ne pas inventer un second client. |
+
+Le texte 1.0 qui suit conserve PASDIC, `/f spawn`, Paper 1.21.11 et « Bedrock hors scope » comme **état historique du build**. Il n’est plus l’identité joueur S1.
 
 Ce document est un **cahier des charges** : il prescrit le comportement attendu (« le système doit… »). Il n’est pas un changelog. Chaque exigence porte un statut :
 

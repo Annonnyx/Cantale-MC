@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { WIKI_CATEGORIES, getCategory } from "@/lib/wiki-content";
+import { publicPageMetadata } from "@/lib/site-seo";
 import { WikiSearch } from "../wiki-search";
 
 export const dynamicParams = false;
@@ -18,10 +19,11 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
   const { categorie } = await params;
   const category = getCategory(categorie);
   if (!category) return {};
-  return {
+  return publicPageMetadata({
     title: `Wiki — ${category.name}`,
     description: category.description,
-  };
+    path: `/wiki/${category.slug}`,
+  });
 }
 
 export default async function WikiCategoryPage({ params }: CategoryPageProps) {

@@ -40,7 +40,18 @@ public class AuctionManager {
 
         // Vérifier max types d'items (dépend du grade)
         PlayerRank rank = plugin.getRankManager().getRank(player);
-        int maxListings = rank.getMaxAhListings();
+        int maxListings;
+        if (rank == PlayerRank.ADMIN || rank == PlayerRank.OWNER) {
+            maxListings = rank.getMaxAhListings();
+        } else {
+            int prestige = fr.cantale.plugin.prestige.PrestigeRules.ahListings(
+                    plugin.getPrestigeManager() == null ? 0
+                            : plugin.getPrestigeManager().getPlayerPoints(player.getUniqueId()));
+            int bonus = plugin.getSubscriptionManager() == null ? 0
+                    : fr.cantale.plugin.rank.SubscriptionRules.ahBonus(
+                            plugin.getSubscriptionManager().perkRank(player.getUniqueId()));
+            maxListings = prestige + bonus;
+        }
         Set<Material> playerTypes = playerItemTypes.computeIfAbsent(uuid, k -> new HashSet<>());
         if (!playerTypes.contains(soldType) && playerTypes.size() >= maxListings) {
             plugin.messages().send(player, "auction.limit", maxListings);

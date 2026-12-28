@@ -4,15 +4,17 @@ import { getEquipeRoster } from "@/server/repo/equipe";
 import { getSessionIdentity } from "@/server/session";
 import { EquipeRoster } from "./equipe-roster";
 import { RecruitmentForm } from "./recruitment-form";
+import { publicPageMetadata } from "@/lib/site-seo";
 import { RECRUITMENT_ROLES } from "./roles";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
   title: "Recrutement",
   description:
     "Équipe CANTALE (staff en jeu) et candidatures : modération, réseaux, graphisme, build/3D, développement, animation. Ticket privé avec la direction.",
-};
+  path: "/recrutement",
+});
 
 const PROCESS_STEPS = [
   {

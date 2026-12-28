@@ -43,11 +43,11 @@ public class MemberActionUI extends BaseUI {
                 "§7Diminuer le grade");
             setItem(15, Material.BARRIER, "§c§l✕ Expulser",
                 "§7Retirer définitivement",
-                "§7" + targetName + " de la faction");
+                "§7" + targetName + " du royaume");
         } else if (myRank.isAtLeast(FactionRank.OFFICER)) {
             setItem(13, Material.BARRIER, "§c§l✕ Expulser",
                 "§7Retirer " + targetName,
-                "§7de la faction");
+                "§7du royaume");
         } else {
             setItem(13, Material.PAPER, "§7Aucune action disponible",
                 "§7Vous n'avez pas la permission.");

@@ -12,9 +12,9 @@
 #
 # Repères économiques connus (pour calibrer) :
 #  - Solde de départ  : 10 000 Cantox (config.yml: economy.start-balance)
-#  - /daily (journalier) : 1000 Cantox de base + bonus de grade
-#    (Aventurier +500, VIP +1500, Chèvre +2500 ; staff = base seule).
-#    Totaux : 1500 / 2500 / 3500. L'ancien +100000 Chèvre a été retiré (EULA).
+#  - /daily (journalier) : 1000 Cantox, sans bonus de grade payant.
+#    Cible S1 : gros royaume ~100 000 000 Cantox cumulés en milieu / fin de saison.
+#    Spawners T1 : 250 000 via /spawner buy.
 #    Les ressources rares gardent des PLAFONDS QUOTIDIENS (daily-sell-cap /
 #    daily-buy-cap) en plus du prix. Shulker / Netherite : prix d'achat
 #    massifs (centaines de milliers) + plafonds serrés.
@@ -105,23 +105,23 @@ items:
   # ── Minerais & métaux (buy V1 + légère baisse ~15–20% ; netherite ultra inchangé) ──
   COAL: {category: MINERAIS, buy: 20, sell: 5}
   COPPER_INGOT: {category: MINERAIS, buy: 28, sell: 7, daily-sell-cap: 1500}
-  IRON_INGOT: {category: MINERAIS, buy: 75, sell: 18, daily-sell-cap: 800}
-  GOLD_INGOT: {category: MINERAIS, buy: 115, sell: 28, daily-sell-cap: 500}
+  IRON_INGOT: {category: MINERAIS, buy: 75, sell: 15, daily-sell-cap: 800}
+  GOLD_INGOT: {category: MINERAIS, buy: 115, sell: 22, daily-sell-cap: 500}
   REDSTONE: {category: MINERAIS, buy: 28, sell: 6, daily-sell-cap: 3000}
   LAPIS_LAZULI: {category: MINERAIS, buy: 45, sell: 10, daily-sell-cap: 2000}
   QUARTZ: {category: MINERAIS, buy: 36, sell: 8, daily-sell-cap: 1500}
-  DIAMOND: {category: MINERAIS, buy: 1000, sell: 150, daily-sell-cap: 64}
-  EMERALD: {category: MINERAIS, buy: 1500, sell: 220, daily-sell-cap: 32}
+  DIAMOND: {category: MINERAIS, buy: 1000, sell: 120, daily-sell-cap: 64}
+  EMERALD: {category: MINERAIS, buy: 1500, sell: 150, daily-sell-cap: 32}
   # Netherite : sink endgame (×~8–×26 vs V1 minerais). 4 scrap shop > 1 ingot
   # → préférer l'ingot ; bloc convenience tax vs 9 craft ; caps buy serrés.
   NETHERITE_SCRAP: {category: MINERAIS, buy: 75000, sell: 500, daily-sell-cap: 8, daily-buy-cap: 8}
   NETHERITE_INGOT: {category: MINERAIS, buy: 250000, sell: 1300, daily-sell-cap: 4, daily-buy-cap: 2}
   NETHERITE_BLOCK: {category: MINERAIS, buy: 850000, sell: 8500, daily-buy-cap: 1}
-  ANCIENT_DEBRIS: {category: MINERAIS, buy: 120000, sell: 900, daily-sell-cap: 16, daily-buy-cap: 4}
+  ANCIENT_DEBRIS: {category: MINERAIS, buy: 120000, sell: 1200, daily-sell-cap: 16, daily-buy-cap: 4}
 
   # ── Nether & End ──
   BLAZE_ROD: {category: NETHER_END, buy: 260, sell: 25, daily-sell-cap: 100}
-  ENDER_PEARL: {category: NETHER_END, buy: 240, sell: 30}
+  ENDER_PEARL: {category: NETHER_END, buy: 240, sell: 25}
   ENDER_EYE: {category: NETHER_END, buy: 420, sell-enabled: false}
   CHORUS_FRUIT: {category: NETHER_END, buy: 24, sell: 1}
   # End Crystal : item guerre PvP (crystal), sink élevé + plafond buy serré
@@ -135,15 +135,15 @@ items:
   # ── Agriculture & nourriture (revenu de base nouveaux joueurs/solo) ──
   # Ventes farm / nourriture cuite plafonnées à 1 Cantox (anti-farm Cantox).
   # Achats baissés ~20–25% après la hausse ×2 (ex. cultures 16→12).
-  WHEAT: {category: AGRICULTURE, buy: 12, sell: 1}
-  CARROT: {category: AGRICULTURE, buy: 12, sell: 1}
-  POTATO: {category: AGRICULTURE, buy: 12, sell: 1}
-  BEETROOT: {category: AGRICULTURE, buy: 12, sell: 1}
-  MELON_SLICE: {category: AGRICULTURE, buy: 12, sell: 1}
-  PUMPKIN: {category: AGRICULTURE, buy: 12, sell: 1}
-  SUGAR_CANE: {category: AGRICULTURE, buy: 12, sell: 1}
-  COCOA_BEANS: {category: AGRICULTURE, buy: 24, sell: 1}
-  NETHER_WART: {category: AGRICULTURE, buy: 32, sell: 1}
+  WHEAT: {category: AGRICULTURE, buy: 12, sell: 4}
+  CARROT: {category: AGRICULTURE, buy: 12, sell: 4}
+  POTATO: {category: AGRICULTURE, buy: 12, sell: 4}
+  BEETROOT: {category: AGRICULTURE, buy: 12, sell: 4}
+  MELON_SLICE: {category: AGRICULTURE, buy: 12, sell: 3}
+  PUMPKIN: {category: AGRICULTURE, buy: 12, sell: 12}
+  SUGAR_CANE: {category: AGRICULTURE, buy: 12, sell: 2}
+  COCOA_BEANS: {category: AGRICULTURE, buy: 24, sell: 3}
+  NETHER_WART: {category: AGRICULTURE, buy: 32, sell: 8}
   COOKED_BEEF: {category: AGRICULTURE, buy: 28, sell: 1}
   COOKED_PORKCHOP: {category: AGRICULTURE, buy: 28, sell: 1}
   COOKED_CHICKEN: {category: AGRICULTURE, buy: 28, sell: 1}
@@ -158,17 +158,17 @@ items:
   LEATHER: {category: MOB_DROPS, buy: 18, sell: 1}
   FEATHER: {category: MOB_DROPS, buy: 18, sell: 1}
   EGG: {category: MOB_DROPS, buy: 18, sell: 1}
-  STRING: {category: MOB_DROPS, buy: 18, sell: 1}
-  BONE: {category: MOB_DROPS, buy: 18, sell: 1}
-  ROTTEN_FLESH: {category: MOB_DROPS, buy: 18, sell: 1}
-  SPIDER_EYE: {category: MOB_DROPS, buy: 18, sell: 1}
-  SLIME_BALL: {category: MOB_DROPS, buy: 24, sell: 2}
+  STRING: {category: MOB_DROPS, buy: 18, sell: 10}
+  BONE: {category: MOB_DROPS, buy: 18, sell: 6}
+  ROTTEN_FLESH: {category: MOB_DROPS, buy: 18, sell: 6}
+  SPIDER_EYE: {category: MOB_DROPS, buy: 18, sell: 10}
+  SLIME_BALL: {category: MOB_DROPS, buy: 24, sell: 8}
   MAGMA_CREAM: {category: MOB_DROPS, buy: 30, sell: 3}
   RABBIT_HIDE: {category: MOB_DROPS, buy: 18, sell: 1}
   RABBIT_FOOT: {category: MOB_DROPS, buy: 75, sell: 10}
   INK_SAC: {category: MOB_DROPS, buy: 18, sell: 1}
   GLOW_INK_SAC: {category: MOB_DROPS, buy: 24, sell: 2}
-  GHAST_TEAR: {category: MOB_DROPS, buy: 150, sell: 20}
+  GHAST_TEAR: {category: MOB_DROPS, buy: 150, sell: 65}
   NAUTILUS_SHELL: {category: MOB_DROPS, buy: 250, sell: 30}
   PRISMARINE_SHARD: {category: MOB_DROPS, buy: 20, sell: 2}
   PRISMARINE_CRYSTALS: {category: MOB_DROPS, buy: 24, sell: 3}

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cantale — Aperçu des interfaces (sans Minecraft)</title>
+  <link rel="stylesheet" href="css/preview.css">
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <h1>CANTALE · GUI</h1>
+      <p class="sub">Aperçu hors-jeu des inventaires Paper, HUD Fabric et items custom. Console : touche <b>T</b> ou <b>/</b>. Vocabulaire joueur : Royaume.</p>
+      <input id="search" type="search" placeholder="Rechercher une GUI, commande, item…" autocomplete="off">
+      <div id="gui-list"></div>
+    </aside>
+
+    <section id="stage">
+      <div id="state-bar">
+        <label>État <select id="state-mode">
+          <option value="demo">Aperçu démo (royaume membre)</option>
+          <option value="empty">États vides (AH, claims, warps…)</option>
+          <option value="nofaction">Sans royaume</option>
+        </select></label>
+        <label><input type="checkbox" id="tog-hud" checked> HUD Fabric</label>
+        <label><input type="checkbox" id="tog-staff"> Staff / admin</label>
+        <label><input type="checkbox" id="tog-reliquats"> Démo reliquats vies / runes (hors S1)</label>
+        <span id="counts"></span>
+      </div>
+
+      <div id="hud-layer">
+        <div id="hud-status">
+          <div><span class="compass">N</span><span id="hud-territory">Oriflamme · claim</span></div>
+        </div>
+        <div id="hud-minimap">
+          <span class="n">N</span>
+          <canvas id="minimap-canvas" width="120" height="120"></canvas>
+          <div class="coords" id="minimap-coords">128  -64</div>
+        </div>
+        <div id="hotbar-wrap">
+          <div style="display:flex;width:182px;justify-content:space-between">
+            <div id="hearts"></div>
+            <div id="food"></div>
+          </div>
+          <div id="hotbar"></div>
+        </div>
+      </div>
+
+      <div id="overlay">
+        <div id="gui-shell"></div>
+      </div>
+
+      <div id="map-screen">
+        <canvas id="map-canvas" width="640" height="400"></canvas>
+        <div id="map-side">
+          <h2>Carte Fabric (touche M)</h2>
+          <p>Écran plein format du ClientMod : terrain, claims, waypoints. Aperçu schématique — le rendu live dépend des chunks chargés.</p>
+          <p>Minimap : touche N. Carte inventaire Paper : <code>/r map</code>.</p>
+          <button type="button" id="map-close">Fermer (Échap)</button>
+        </div>
+      </div>
+
+      <div id="info-strip">
+        <strong>Sans lancer Minecraft.</strong> Tape <code>/cantale</code>, <code>/f</code>, <code>/ah</code>, <code>/shop</code>, <code>/boutique</code> ou <code>/preview give CANTALAME</code>.
+      </div>
+    </section>
+
+    <section id="chat-panel">
+      <div id="chat-log"></div>
+      <form id="chat-form">
+        <input id="chat-input" type="text" placeholder="Commande…  /help" autocomplete="off" spellcheck="false">
+      </form>
+    </section>
+  </div>
+
+  <div id="tooltip"></div>
+
+  <script src="js/format.js"></script>
+  <script src="js/shop-data.js"></script>
+  <script src="js/collections-data.js"></script>
+  <script src="js/quests-data.js"></script>
+  <script src="js/items.js"></script>
+  <script src="js/guis.js"></script>
+  <script src="js/commands.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

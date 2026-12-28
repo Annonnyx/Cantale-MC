@@ -25,7 +25,7 @@ type Notice = { kind: "ok" | "error"; text: string } | null;
 const RANK_LADDER: readonly FactionRank[] = ["RECRUIT", "MEMBER", "VETERAN", "OFFICER"];
 
 const RANK_LABELS: Record<FactionRank, string> = {
-  LEADER: "Leader",
+  LEADER: "Chef",
   OFFICER: "Officier",
   VETERAN: "Vétéran",
   MEMBER: "Membre",
@@ -136,7 +136,7 @@ export function LeaderPanel({
       setNotice({
         kind: "ok",
         text: next
-          ? "Recrutement ouvert — ta faction apparaît comme « Recrute » dans l'annuaire."
+          ? "Recrutement ouvert — ton royaume apparaît comme « Recrute » dans l'annuaire."
           : "Recrutement fermé — les candidatures sont closes.",
       });
     } catch {
@@ -242,7 +242,7 @@ export function LeaderPanel({
           ...prev,
           { uuid: application.applicantUuid, username: application.username, rank: "RECRUIT" },
         ]);
-        setNotice({ kind: "ok", text: `${name} a rejoint la faction comme Recrue.` });
+        setNotice({ kind: "ok", text: `${name} a rejoint le royaume comme Recrue.` });
       } else if (outcome.status === "failed") {
         setNotice({
           kind: "error",
@@ -265,7 +265,7 @@ export function LeaderPanel({
     <div className="flex flex-col gap-8 border border-gold/40 bg-iron p-6 sm:p-8">
       <div className="flex flex-wrap items-center gap-4">
         <Stamp tone="gold" rotation={1.5}>
-          Panneau du leader
+          Panneau du chef
         </Stamp>
         <span className="font-tech text-[10px] uppercase tracking-[0.22em] text-steel">
           Visible par toi seul
@@ -291,7 +291,7 @@ export function LeaderPanel({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="max-w-xl text-sm leading-relaxed text-steel">
             {recruitmentOpen
-              ? "Les joueurs sans faction peuvent postuler depuis la page de ta faction."
+              ? "Les joueurs sans royaume peuvent postuler depuis la page de ton royaume."
               : "Aucune candidature ne peut être déposée tant que le recrutement est fermé."}
           </p>
           <button
@@ -326,7 +326,7 @@ export function LeaderPanel({
             onChange={(event) => setDescription(event.target.value)}
             maxLength={1000}
             rows={4}
-            placeholder="La parole de ta faction, affichée sur le site. Vide → la description du plugin reprend."
+            placeholder="La parole de ton royaume, affichée sur le site. Vide → la description du plugin reprend."
             className="w-full resize-y border border-iron-line bg-ash px-3.5 py-2.5 text-sm text-bone placeholder:text-steel/60 transition-colors focus:border-ember-glow focus:outline-none"
           />
           <div className="flex items-center justify-between gap-4">

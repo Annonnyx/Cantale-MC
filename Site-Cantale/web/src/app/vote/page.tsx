@@ -3,15 +3,17 @@ import Link from "next/link";
 import { getSessionIdentity } from "@/server/session";
 import { getLastVotesBySite, getVoteStats, type VoteStats } from "@/server/repo/votes";
 import { VOTE_SITES, matchVoteSite, nowUnixSeconds } from "./vote-sites";
+import { publicPageMetadata } from "@/lib/site-seo";
 import { VoteSiteCard } from "./vote-site-card";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
   title: "Vote",
   description:
-    "Vote pour CANTALE sur les sites partenaires et récolte des Cadeaux du Roi — minuteurs personnalisés, streak et paliers de récompenses.",
-};
+    "Vote pour CANTALE sur les sites partenaires : Cantox modéré, clé Vote, parfois quelques Couronnes. Les votes ne décident pas les classements de royaume.",
+  path: "/vote",
+});
 
 /** Mois courant au format YYYYMM en UTC — même convention que le plugin. */
 function currentMonthKey(): number {
@@ -89,10 +91,9 @@ function GlobalRewards() {
           </span>
           <p className="text-sm leading-relaxed text-steel">
             Quand le serveur atteint{" "}
-            <span className="text-bone">50 votes dans la journée</span>, un joueur en
-            ligne est tiré au sort et reçoit{" "}
-            <span className="text-gold">1× Cadeau du Roi</span>. Chaque vote rapproche
-            tout le monde du compteur.
+            <span className="text-bone">50 votes dans la journée</span>, une VoteParty
+            s&apos;ouvre. Chaque vote rapproche tout le monde du compteur. La récompense
+            reste du confort et de l&apos;économie, jamais un avantage PvP.
           </p>
         </div>
         <div className="flex flex-col gap-3 border border-iron-line bg-iron p-6">
@@ -100,13 +101,9 @@ function GlobalRewards() {
             Paliers individuels
           </span>
           <p className="text-sm leading-relaxed text-steel">
-            Des bonus à vie, obtenus une seule fois :{" "}
-            <span className="text-bone">10 votes</span> →{" "}
-            <span className="text-gold">2× Cadeaux du Roi</span>,{" "}
-            <span className="text-bone">50 votes</span> →{" "}
-            <span className="text-gold">1× Trésor Public</span>,{" "}
-            <span className="text-bone">100 votes</span> →{" "}
-            <span className="text-gold">1× Médaille Épique</span>.
+            Les paliers individuels restent des récompenses de vote : Cantox, clés
+            et éventuellement quelques Couronnes. Aucun palier ne donne de dégâts,
+            d&apos;armure ou d&apos;avantage d&apos;event.
           </p>
         </div>
         <div className="flex flex-col gap-3 border border-iron-line bg-iron p-6">
@@ -114,10 +111,9 @@ function GlobalRewards() {
             Classement mensuel
           </span>
           <p className="text-sm leading-relaxed text-steel">
-            Le compteur repart à zéro chaque 1er du mois. Les trois premiers reçoivent :{" "}
-            <span className="text-gold">1× Ticket Légendaire</span> (1er),{" "}
-            <span className="text-gold">1× Pièce Mythique</span> (2e),{" "}
-            <span className="text-gold">1× Médaille Épique</span> (3e).
+            Le compteur mensuel encourage le vote régulier. Les récompenses de tête
+            restent dans le cadre Saison 1 : économie, clés, cosmétiques. Elles ne
+            pèsent pas sur les quatre classements de royaume.
           </p>
         </div>
       </div>
@@ -165,9 +161,9 @@ export default async function VotePage() {
           Vote
         </h1>
         <p className="max-w-2xl text-base leading-relaxed text-steel">
-          Trois sites, trois liens, et des Cadeaux du Roi à chaque passage. Voter fait
-          vivre le serveur — le registre compte chaque voix, et la tienne pèse double
-          quand la série s&apos;installe.
+          Trois sites, trois liens. Chaque vote donne un Cantox modéré, une clé Vote,
+          et parfois quelques Couronnes. Les votes ne décident pas les classements de
+          royaume : ils restent un bonus d&apos;ambiance, plafonné à 5 %.
         </p>
       </header>
 

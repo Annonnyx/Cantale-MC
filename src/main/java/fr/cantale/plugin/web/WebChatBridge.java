@@ -95,14 +95,14 @@ public class WebChatBridge {
         if (factionId != null && factionId > 0) {
             var fm = plugin.getFactionManager();
             if (fm == null) {
-                return "faction manager indisponible";
+                return "royaume manager indisponible";
             }
             Faction faction = fm.getFaction(factionId);
             if (faction == null) {
-                return "faction introuvable";
+                return "royaume introuvable";
             }
             if (!faction.isMember(uuid)) {
-                return "pas membre de la faction";
+                return "pas membre du royaume";
             }
             fm.sendFactionMessage(uuid, name, faction, message, false);
             return null;

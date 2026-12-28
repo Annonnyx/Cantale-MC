@@ -132,7 +132,7 @@ public class FactionManager {
      */
     public String renameFaction(Faction faction, String newName) {
         if (faction == null) {
-            return "Faction introuvable.";
+            return "Royaume introuvable.";
         }
         String validationError = validateFactionName(newName);
         if (validationError != null) {
@@ -331,6 +331,9 @@ public class FactionManager {
         if (plugin.getFortifiedChunkDAO() != null) {
             plugin.getFortifiedChunkDAO().removeAllForFaction(id);
         }
+        if (plugin.getKingdomShopManager() != null) {
+            plugin.getKingdomShopManager().removeFaction(id);
+        }
 
         // Clear cache — mémoriser l'absence (pas remove, sinon SQL à chaque lookup)
         loadedFactions.remove(id);
@@ -499,6 +502,9 @@ public class FactionManager {
 
         factionDAO.removeClaim(claim.getId());
         claimCache.put(claim.getChunkKey(), WILDERNESS_SENTINEL);
+        if (plugin.getKingdomShopManager() != null) {
+            plugin.getKingdomShopManager().removeInChunk(world, chunkX, chunkZ);
+        }
 
         // Une fortification ne survit pas à la perte du claim
         if (plugin.getFortifiedChunkDAO() != null) {
@@ -623,7 +629,7 @@ public class FactionManager {
             removed++;
         }
 
-        plugin.getLogger().info("[Faction] " + faction.getName() + " : " + removed
+        plugin.getLogger().info("[Royaume] " + faction.getName() + " : " + removed
                 + " claim(s) retiré(s) (quota " + currentClaims + "/" + maxClaims + ")");
     }
 
@@ -676,8 +682,8 @@ public class FactionManager {
     ) {
         if (faction == null || message == null) return;
         String name = senderName == null || senderName.isBlank() ? "Joueur" : senderName;
-        String formatted = "§8[§6Faction §e" + faction.getName() + "§8] §e" + name + " : §f" + message;
-        plugin.getActionLogger().logChatMessage("[Faction " + faction.getName() + "] " + name, message);
+        String formatted = "§8[§6Royaume §e" + faction.getName() + "§8] §e" + name + " : §f" + message;
+        plugin.getActionLogger().logChatMessage("[Royaume " + faction.getName() + "] " + name, message);
         for (UUID memberUuid : faction.getMembers()) {
             org.bukkit.entity.Player member = org.bukkit.Bukkit.getPlayer(memberUuid);
             if (member != null && member.isOnline()) {

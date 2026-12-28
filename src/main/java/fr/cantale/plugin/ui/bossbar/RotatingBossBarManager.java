@@ -32,7 +32,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * BossBar personnelle tournante : solde, vies, prime, événements actifs, combat.
+ * BossBar personnelle tournante : solde, prestige de royaume, prime, événements actifs, combat.
  * Une seule barre par joueur — le titre / couleur / progression changent à chaque rotation.
  */
 public class RotatingBossBarManager implements Listener {
@@ -204,7 +204,7 @@ public class RotatingBossBarManager implements Listener {
      * Ordre de rotation :
      * 1. Solde Cantox
      * 2. Vies
-     * 3. Faction (nom, pouvoir, classement — si membre)
+     * 3. Royaume (nom, prestige — si membre)
      * 4. Prime Wanted (si &gt; 0)
      * 5. Événement faction (si actif)
      * 6. Réaction chat (si active)
@@ -221,27 +221,26 @@ public class RotatingBossBarManager implements Listener {
                 1.0
         ));
 
-        int lives = plugin.getLifeManager().getLives(uuid);
-        boolean unlimited = player.hasPermission("cantale.admin");
-        String livesText = unlimited
-                ? color("&8[&cVies&8] &7Vies : &aIllimitées &8(admin)")
-                : color("&8[&cVies&8] &7Vies restantes : &c" + lives + "&7/&c3");
-        BarColor livesColor = unlimited ? BarColor.GREEN
-                : (lives <= 1 ? BarColor.RED : (lives <= 2 ? BarColor.YELLOW : BarColor.GREEN));
-        double livesProgress = unlimited ? 1.0 : clamp(lives / 3.0);
-        slides.add(new Slide(livesText, livesColor, livesProgress));
+        if (plugin.getConfigManager().isLivesGameplayEnabled()) {
+            int lives = plugin.getLifeManager().getLives(uuid);
+            boolean unlimited = player.hasPermission("cantale.admin");
+            String livesText = unlimited
+                    ? color("&8[&cVies&8] &7Vies : &aIllimitées &8(admin)")
+                    : color("&8[&cVies&8] &7Vies restantes : &c" + lives + "&7/&c3");
+            BarColor livesColor = unlimited ? BarColor.GREEN
+                    : (lives <= 1 ? BarColor.RED : (lives <= 2 ? BarColor.YELLOW : BarColor.GREEN));
+            double livesProgress = unlimited ? 1.0 : clamp(lives / 3.0);
+            slides.add(new Slide(livesText, livesColor, livesProgress));
+        }
 
         Faction faction = plugin.getFactionManager().getPlayerFaction(uuid);
         if (faction != null) {
-            int power = faction.getPower();
-            int rank = getCachedFactionPowerRank(faction.getName());
-            String rankText = rank > 0 ? "#" + rank : "—";
+            int prestige = faction.getPrestige();
             slides.add(new Slide(
-                    color("&8[&bFaction&8] &f" + faction.getName()
-                            + " &7— &bPouvoir: &f" + power
-                            + " &7| &eClassement: &f" + rankText),
+                    color("&8[&bRoyaume&8] &f" + faction.getName()
+                            + " &7— &bPrestige: &f" + prestige),
                     BarColor.BLUE,
-                    clamp(power / 200.0)
+                    clamp(prestige / 200.0)
             ));
         }
 

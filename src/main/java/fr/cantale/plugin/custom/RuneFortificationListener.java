@@ -45,7 +45,10 @@ import java.util.Iterator;
  * - Les coffres et inventaires restent piables (pas de blocage d'interaction).
  * - Chaque chunk fortifié ajoute un coût à la taxe journalière de la faction
  *   (calculé dans TerritoryTaxManager).
+ *
+ * @deprecated Saison 1 : les runes quittent le gameplay. Code conservé.
  */
+@Deprecated
 public class RuneFortificationListener implements Listener {
 
     private final CantalePlugin plugin;
@@ -122,11 +125,11 @@ public class RuneFortificationListener implements Listener {
     private void handleFortify(Player player, Faction faction, ItemStack item, String world, int chunkX, int chunkZ) {
         Claim claim = factionManager.getClaimAt(world, chunkX, chunkZ);
         if (claim == null || claim.getFactionId() != faction.getId()) {
-            player.sendMessage("§8[§6Cantale§8] §cCe chunk n'est pas claim par votre faction. §7(/f claim)");
+            player.sendMessage("§8[§6Cantale§8] §cCe chunk n'est pas claim par votre royaume. §7(/r claim)");
             return;
         }
         if (claim.isPasdic()) {
-            player.sendMessage("§8[§6Cantale§8] §cImpossible de fortifier un chunk PASDIC.");
+            player.sendMessage("§8[§6Cantale§8] §cImpossible de fortifier un chunk claim renforcé.");
             return;
         }
         if (fortifiedChunkDAO.isFortified(world, chunkX, chunkZ)) {

@@ -24,10 +24,10 @@ public class WelcomeListener extends ListenerAdapter {
     // Phrases d'intro qui tournent aléatoirement pour éviter la répétition
     private static final String[] INTROS = {
         "Un nouveau nom vient de s'inscrire sur les terres de Cantale.",
-        "Les hexagones tournent, un survivant de plus entre dans l'arène.",
-        "La porte de Cantale s'ouvre. Une vie commence — les deux autres attendront.",
-        "Un nouveau venu foule le sol de Cantale. Combien de temps tiendra-t-il ?",
-        "Cantale accueille un nouveau visage. Le monde ne pardonne pas deux fois."
+        "Les bannières se lèvent : un joueur de plus rejoint les royaumes.",
+        "La porte de Cantale s'ouvre. Construis, farme, et trouve ton royaume.",
+        "Un nouveau venu foule le sol de Cantale. Le Hub t'attend.",
+        "Cantale accueille un nouveau visage. Quatre mondes, un seul départ."
     };
 
     /**
@@ -46,14 +46,14 @@ public class WelcomeListener extends ListenerAdapter {
             .setTitle("⬡ ⬡ ⬡  " + member.getEffectiveName() + " a rejoint Cantale")
             .setDescription(
                 intro + "\n\n" +
-                member.getAsMention() + ", tu disposes de **3 vies**. " +
-                "Perds-les toutes, et Cantale ne se souviendra plus de ton nom.\n\n" +
-                "⬡ **Vie 1** — ⬡ **Vie 2** — ~~⬡~~ **Vie 3** *(exemple : dernière vie perdue)*"
+                member.getAsMention() + ", bienvenue en **Saison 1**. " +
+                "Le respawn est libre. Forme un royaume, construis, farme, et bats-toi en warzone.\n\n" +
+                "Java et Bedrock. IP `play.cantale.world`."
             )
             .addField("🌍 Explorer", "[cantale.world](https://www.cantale.world) · [cantale.store](https://www.cantale.store)", true)
             .addField("👥 Population", "Tu es le membre n°" + memberCount, true)
             .setThumbnail(member.getEffectiveAvatarUrl())
-            .setFooter("Cantale — Le monde appartient à ceux qui savent le conserver", null)
+            .setFooter("Cantale — L'effort crée les forts", null)
             .setTimestamp(Instant.now());
 
         channel.sendMessageEmbeds(embed.build())

@@ -84,7 +84,7 @@ public class VerificationListener extends ListenerAdapter {
             .setTitle("🔐 Vérification obligatoire")
             .setDescription("Pour accéder au serveur Cantale, clique sur le bouton **Se vérifier** ci-dessous.\n\n" +
                 "📜 Pense à lire les règles dans <#" + config.getRulesChannelId() + ">.")
-            .setFooter("Cantale Network", null)
+            .setFooter("Cantale — Saison 1", null)
             .setTimestamp(Instant.now());
 
         verification.sendMessageEmbeds(embed.build())
@@ -102,7 +102,7 @@ public class VerificationListener extends ListenerAdapter {
             .setTitle("📜 Acceptation du règlement")
             .setDescription("Merci de lire attentivement le règlement de ce salon.\n\n" +
                 "Quand c'est fait, clique sur le bouton **Accepter le règlement** ci-dessous pour confirmer ta lecture.")
-            .setFooter("Cantale Network", null)
+            .setFooter("Cantale — Saison 1", null)
             .setTimestamp(Instant.now());
 
         rules.sendMessageEmbeds(embed.build())

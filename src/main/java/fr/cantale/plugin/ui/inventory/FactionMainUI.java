@@ -9,7 +9,7 @@ import org.bukkit.entity.Player;
 public class FactionMainUI extends BaseUI {
 
     public FactionMainUI(CantalePlugin plugin, Player player) {
-        super(plugin, player, "§8[§6Cantale§8] §7Faction", 6);
+        super(plugin, player, "§8[§6Cantale§8] §7Royaume", 6);
     }
 
     @Override
@@ -19,37 +19,39 @@ public class FactionMainUI extends BaseUI {
         Faction faction = fm.getPlayerFaction(player.getUniqueId());
 
         if (faction == null) {
-            setItem(4, Material.SHIELD, "§6§lPas de Faction", "§7Vous n'êtes dans aucune faction.");
-            setItem(20, Material.LIME_WOOL, "§aCréer une Faction", "§7Coût: §61000 §7Cantox", "§7Cliquez pour créer");
-            setItem(24, Material.BOOK, "§eRejoindre une Faction", "§7Voir les invitations");
+            setItem(4, Material.SHIELD, "§6§lPas de Royaume", "§7Vous n'êtes dans aucun royaume.");
+            setItem(20, Material.LIME_WOOL, "§aCréer un Royaume", "§7Coût: §60 §7Cantox · 2 joueurs", "§7Cliquez pour créer");
+            setItem(24, Material.BOOK, "§eRejoindre un Royaume", "§7Voir les invitations");
         } else {
             setItem(4, Material.SHIELD, "§6§l" + faction.getName(),
                 "§7Membres: §e" + faction.getMemberCount(),
                 "§7Claims: §e" + faction.getClaimCount(),
                 "§7Banque: §6" + (int) faction.getBalance() + " §7Cantox",
-                "§7Power: §e" + faction.getPower());
+                "§7Prestige: §e" + faction.getPrestige());
 
             setItem(11, Material.PLAYER_HEAD, "§eMembres", "§7Voir / gérer les membres", "§7Promote, demote, kick");
             setItem(12, Material.GRASS_BLOCK, "§eClaims", "§7Liste des chunks claimés", "§7TP et unclaim");
             setItem(13, Material.GOLD_INGOT, "§eBanque", "§7Déposer / Retirer", "§7Solde : §6" + (int) faction.getBalance() + " §7Cantox");
-            setItem(14, Material.NETHER_STAR, "§bPouvoir",
-                    "§7Pouvoir : §b" + faction.getPower(),
-                    "§7Claims / warps / hoppers",
-                    "§7Paliers + achat GUI",
-                    "§8Aussi : §7/f power");
+            setItem(14, Material.NETHER_STAR, "§bPrestige",
+                    "§7Prestige : §b" + faction.getPrestige(),
+                    "§7Claims / homes / warps / rshop",
+                    "§8Aussi : §7/r prestige");
+            setItem(19, Material.CHEST, "§eShops de royaume",
+                    "§7Coffres mono-item",
+                    "§7/rshop create · clic = achat");
             setItem(15, Material.BOOK, "§ePermissions", "§7Voir les permissions par grade");
-            setItem(16, Material.ENDER_PEARL, "§eSpawn", "§7TP au spawn faction");
+            setItem(16, Material.ENDER_PEARL, "§eSpawn", "§7TP au spawn royaume");
             setItem(17, Material.MAP, "§eCarte", "§7Carte des claims");
-            setItem(18, Material.COMPASS, "§eWarps publics (FW)",
+            setItem(18, Material.COMPASS, "§eWarps publics",
                     "§7Téléportations publiques",
-                    "§7/fw create · /fw delete · /fw");
+                    "§7/rw create · /rw delete · /rw");
 
             setItem(20, Material.LIME_WOOL, "§aInviter", "§7Envoyer une invitation");
             setItem(21, Material.ANVIL, "§ePromouvoir / Rétrograder", "§7Gérer les grades");
             setItem(22, Material.RED_WOOL, "§cQuitter", "§7Attention ! Action définitive");
             setItem(23, Material.TNT, "§cSupprimer", "§7Leader uniquement");
-            setItem(24, Material.WRITABLE_BOOK, "§bQuêtes de faction",
-                    "§7Courses partagées", "§7/quetes fac");
+            setItem(24, Material.WRITABLE_BOOK, "§bQuêtes de royaume",
+                    "§7Courses partagées", "§7/quetes royaume");
         }
 
         addNavigationBar(true, false);
@@ -73,15 +75,16 @@ public class FactionMainUI extends BaseUI {
 
         if (faction == null) {
             switch (slot) {
-                case 20 -> { close(); player.sendMessage("§8[§6Cantale§8] §7Utilisez §e/f create <nom>§7 pour créer votre faction."); }
-                case 24 -> { close(); player.sendMessage("§eVérifiez vos invitations avec §e/f accept§7."); }
+                case 20 -> { close(); player.sendMessage("§8[§6Cantale§8] §7Utilisez §e/r create <nom>§7 pour créer votre royaume."); }
+                case 24 -> { close(); player.sendMessage("§eVérifiez vos invitations avec §e/r accept§7."); }
             }
         } else {
             switch (slot) {
                 case 11 -> nav.openUI(player, new FactionMembersUI(plugin, player, faction));
                 case 12 -> nav.openUI(player, new FactionClaimsUI(plugin, player, faction));
                 case 13 -> nav.openUI(player, new FactionBankUI(plugin, player, faction));
-                case 14 -> nav.openUI(player, new FactionPowerShopUI(plugin, player, faction));
+                case 14 -> { close(); player.performCommand("r prestige"); }
+                case 19 -> { close(); player.performCommand("rshop list"); }
                 case 15 -> { close(); player.performCommand("f perms"); }
                 case 16 -> { close(); player.performCommand("f spawn"); }
                 case 17 -> nav.openUI(player, new FactionMapUI(plugin, player));
@@ -90,10 +93,10 @@ public class FactionMainUI extends BaseUI {
                     player.performCommand("f invite " + target.getName());
                 }, title));
                 case 21 -> nav.openUI(player, new FactionMembersUI(plugin, player, faction));
-                case 22 -> nav.openUI(player, new ConfirmDialogUI(plugin, player, "§7Quitter la faction", "Voulez-vous vraiment quitter " + faction.getName() + " ?", confirmed -> {
+                case 22 -> nav.openUI(player, new ConfirmDialogUI(plugin, player, "§7Quitter le royaume", "Voulez-vous vraiment quitter " + faction.getName() + " ?", confirmed -> {
                     if (confirmed) player.performCommand("f leave");
                 }));
-                case 23 -> nav.openUI(player, new ConfirmDialogUI(plugin, player, "§7Supprimer la faction", "Voulez-vous vraiment SUPPRIMER " + faction.getName() + " ? Cette action est IRRÉVERSIBLE.", confirmed -> {
+                case 23 -> nav.openUI(player, new ConfirmDialogUI(plugin, player, "§7Supprimer le royaume", "Voulez-vous vraiment SUPPRIMER " + faction.getName() + " ? Cette action est IRRÉVERSIBLE.", confirmed -> {
                     if (confirmed) player.performCommand("f disband");
                 }));
                 case 24 -> nav.openUI(player, new QuestFactionUI(plugin, player));

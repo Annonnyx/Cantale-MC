@@ -3,6 +3,7 @@ package fr.cantale.plugin.world;
 import fr.cantale.plugin.CantalePlugin;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
+import org.bukkit.WorldBorder;
 import org.bukkit.WorldCreator;
 import org.bukkit.WorldType;
 
@@ -47,12 +48,21 @@ public final class WorldBootstrap {
             return;
         }
         String name = world.getName();
-        if (WorldTopology.HUB.equals(name)) {
-            world.setPVP(false);
-            return;
+        world.setPVP(WorldRules.worldPvpFlag(name));
+        if (WorldRules.harvestBorderApplies(name)) {
+            applyHarvestBorder(world);
         }
-        if (WorldTopology.WARZONE.equals(name)) {
-            world.setPVP(true);
-        }
+    }
+
+    /**
+     * Bordure centrée sur 0,0 : la zone de farm est définie autour du chunk 0,0,
+     * pas autour du spawn éventuellement déplacé.
+     */
+    static void applyHarvestBorder(World world) {
+        WorldBorder border = world.getWorldBorder();
+        border.setCenter(0.0, 0.0);
+        border.setSize(WorldRules.harvestBorderDiameter());
+        border.setWarningDistance(16);
+        border.setDamageAmount(0.2);
     }
 }

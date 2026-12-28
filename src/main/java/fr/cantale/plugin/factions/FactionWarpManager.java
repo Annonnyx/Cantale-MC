@@ -94,11 +94,11 @@ public class FactionWarpManager {
 
         Faction faction = plugin.getFactionManager().getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(PREFIX + "§cVous n'êtes pas dans une faction.");
+            player.sendMessage(PREFIX + "§cVous n'êtes pas dans un royaume.");
             return false;
         }
         if (!canManage(player, faction)) {
-            player.sendMessage(PREFIX + "§cSeuls les officiers et le chef peuvent créer un warp de faction public.");
+            player.sendMessage(PREFIX + "§cSeuls les officiers et le chef peuvent créer un warp de royaume public.");
             return false;
         }
 
@@ -106,7 +106,7 @@ public class FactionWarpManager {
         org.bukkit.Chunk chunk = loc.getChunk();
         Claim claim = plugin.getFactionManager().getClaimAt(player.getWorld().getName(), chunk.getX(), chunk.getZ());
         if (claim == null || claim.getFactionId() != faction.getId()) {
-            player.sendMessage(PREFIX + "§cVous devez être dans un claim de votre faction.");
+            player.sendMessage(PREFIX + "§cVous devez être dans un claim de votre royaume.");
             return false;
         }
 
@@ -115,7 +115,7 @@ public class FactionWarpManager {
             FactionWarp warp = existing.get();
             if (warp.getFactionId() != faction.getId()) {
                 player.sendMessage(PREFIX + "§cLe nom §e" + warp.getName()
-                        + " §cest déjà pris par la faction §e" + warp.getFactionName() + "§c. Les noms de FW sont uniques sur tout le serveur.");
+                        + " §cest déjà pris par le royaume §e" + warp.getFactionName() + "§c. Les noms de warps sont uniques sur tout le serveur.");
                 return false;
             }
             if (!dao.updateLocation(warp.getId(), loc)) {
@@ -123,7 +123,7 @@ public class FactionWarpManager {
                 return false;
             }
             refreshMapMarkers();
-            player.sendMessage(PREFIX + "§aWarp public §e" + warp.getName() + " §adéplacé ici. Tout le serveur peut s'y TP avec §e/fw "
+            player.sendMessage(PREFIX + "§aWarp public §e" + warp.getName() + " §adéplacé ici. Tout le serveur peut s'y TP avec §e/rw "
                     + warp.getName() + "§a.");
             return true;
         }
@@ -132,9 +132,7 @@ public class FactionWarpManager {
         int current = dao.countByFaction(faction.getId());
         if (current >= maxWarps) {
             player.sendMessage(PREFIX + "§cQuota de warps publics atteint (§e" + current + "§c/§e" + maxWarps
-                    + "§c). Formule : 1 warp jusqu'à 60 de pouvoir, puis +1 tous les 30."
-                    + " Pouvoir actuel : §e" + faction.getPower()
-                    + "§c, prochain slot à §e" + faction.powerRequiredForNextWarp() + "§c.");
+                    + "§c). Le quota suit le prestige du royaume. Voir §e/r prestige§c.");
             return false;
         }
 
@@ -144,13 +142,13 @@ public class FactionWarpManager {
         }
         refreshMapMarkers();
         player.sendMessage(PREFIX + "§aWarp public §e" + name + " §acréé (§e" + (current + 1) + "§a/§e" + maxWarps
-                + "§a). Tout le serveur peut s'y TP avec §e/fw " + name + "§a.");
+                + "§a). Tout le serveur peut s'y TP avec §e/rw " + name + "§a.");
         return true;
     }
 
     public boolean delete(Player player, String rawName) {
         if (rawName == null || rawName.isBlank()) {
-            player.sendMessage(PREFIX + "§cUsage : /fw delete <nom>");
+            player.sendMessage(PREFIX + "§cUsage : /rw delete <nom>");
             return false;
         }
         Optional<FactionWarp> existing = dao.findByName(rawName.trim());
@@ -163,15 +161,15 @@ public class FactionWarpManager {
         Faction faction = plugin.getFactionManager().getPlayerFaction(player.getUniqueId());
         if (!admin) {
             if (faction == null) {
-                player.sendMessage(PREFIX + "§cVous n'êtes pas dans une faction.");
+                player.sendMessage(PREFIX + "§cVous n'êtes pas dans un royaume.");
                 return false;
             }
             if (!canManage(player, faction)) {
-                player.sendMessage(PREFIX + "§cSeuls les officiers et le chef peuvent supprimer un warp de faction public.");
+                player.sendMessage(PREFIX + "§cSeuls les officiers et le chef peuvent supprimer un warp de royaume public.");
                 return false;
             }
             if (warp.getFactionId() != faction.getId()) {
-                player.sendMessage(PREFIX + "§cCe warp appartient à la faction §e" + warp.getFactionName() + "§c.");
+                player.sendMessage(PREFIX + "§cCe warp appartient au royaume §e" + warp.getFactionName() + "§c.");
                 return false;
             }
         }
@@ -186,12 +184,12 @@ public class FactionWarpManager {
 
     public boolean teleport(Player player, String rawName) {
         if (rawName == null || rawName.isBlank()) {
-            player.sendMessage(PREFIX + "§cUsage : /fw <nom>");
+            player.sendMessage(PREFIX + "§cUsage : /rw <nom>");
             return false;
         }
         Optional<FactionWarp> existing = dao.findByName(rawName.trim());
         if (existing.isEmpty()) {
-            player.sendMessage(PREFIX + "§cWarp de faction §e" + rawName.trim() + " §cinexistant. §7Tapez §e/fw §7pour la liste.");
+            player.sendMessage(PREFIX + "§cWarp de royaume §e" + rawName.trim() + " §cinexistant. §7Tapez §e/rw §7pour la liste.");
             return false;
         }
         FactionWarp warp = existing.get();
@@ -201,17 +199,17 @@ public class FactionWarpManager {
             return false;
         }
         return plugin.getTeleportDelayManager().requestTeleport(player, dest, false, () ->
-                player.sendMessage(PREFIX + "§aTéléporté au warp de faction §e" + warp.getName()
+                player.sendMessage(PREFIX + "§aTéléporté au warp de royaume §e" + warp.getName()
                         + " §7(" + warp.getFactionName() + ")§a."));
     }
 
     public void listAll(Player player) {
         List<FactionWarp> warps = dao.findAll();
         if (warps.isEmpty()) {
-            player.sendMessage(PREFIX + "§cAucun warp de faction public. Les officiers en créent avec §e/fw create <nom>§c dans un claim.");
+            player.sendMessage(PREFIX + "§cAucun warp de royaume public. Les officiers en créent avec §e/rw create <nom>§c dans un claim.");
             return;
         }
-        Component header = Component.text(PREFIX + "§7=== Warps de faction publics ===")
+        Component header = Component.text(PREFIX + "§7=== Warps de royaume publics ===")
                 .append(Component.newline())
                 .append(Component.text("§8Cliquez un nom pour vous y téléporter (warmup comme /warp).")
                         .append(Component.newline()));
@@ -220,8 +218,8 @@ public class FactionWarpManager {
                     .color(NamedTextColor.GRAY)
                     .append(Component.text(warp.getName())
                             .color(NamedTextColor.YELLOW)
-                            .clickEvent(ClickEvent.runCommand("/fw " + warp.getName()))
-                            .hoverEvent(Component.text("§aCliquez pour téléporter — /fw " + warp.getName())))
+                            .clickEvent(ClickEvent.runCommand("/rw " + warp.getName()))
+                            .hoverEvent(Component.text("§aCliquez pour téléporter — /rw " + warp.getName())))
                     .append(Component.text(" §7(" + warp.getFactionName() + ")")
                             .color(NamedTextColor.GRAY))
                     .append(Component.newline());
@@ -233,14 +231,14 @@ public class FactionWarpManager {
     public void listOwnFaction(Player player) {
         Faction faction = plugin.getFactionManager().getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(PREFIX + "§cVous n'êtes pas dans une faction. §7Liste publique : §e/fw");
+            player.sendMessage(PREFIX + "§cVous n'êtes pas dans un royaume. §7Liste publique : §e/rw");
             return;
         }
         List<FactionWarp> warps = dao.findByFaction(faction.getId());
-        player.sendMessage(PREFIX + "§6=== FW de " + faction.getName() + " §7("
+        player.sendMessage(PREFIX + "§6=== Warps de " + faction.getName() + " §7("
                 + warps.size() + "/" + faction.getMaxWarps() + ") §6===");
         if (warps.isEmpty()) {
-            player.sendMessage(PREFIX + "§7Aucun warp. Officiers : §e/fw create <nom> §7dans un claim.");
+            player.sendMessage(PREFIX + "§7Aucun warp. Officiers : §e/rw create <nom> §7dans un claim.");
             return;
         }
         Component header = Component.empty();
@@ -249,12 +247,12 @@ public class FactionWarpManager {
                     .color(NamedTextColor.GRAY)
                     .append(Component.text(warp.getName())
                             .color(NamedTextColor.YELLOW)
-                            .clickEvent(ClickEvent.runCommand("/fw " + warp.getName()))
+                            .clickEvent(ClickEvent.runCommand("/rw " + warp.getName()))
                             .hoverEvent(Component.text("§aCliquez pour téléporter")))
                     .append(Component.newline());
             header = header.append(line);
         }
         player.sendMessage(header);
-        player.sendMessage(PREFIX + "§7Publics : tout le serveur peut faire §e/fw <nom>§7. Liste globale : §e/fw");
+        player.sendMessage(PREFIX + "§7Publics : tout le serveur peut faire §e/rw <nom>§7. Liste globale : §e/rw");
     }
 }

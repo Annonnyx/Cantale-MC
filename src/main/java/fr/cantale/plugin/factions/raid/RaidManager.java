@@ -25,7 +25,10 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Gestionnaire des raids : démarrage, durée, cooldown, protections progressives,
  * règles d'interaction dans les claims.
+ *
+ * @deprecated Saison 1 : raids retirés ; guerres déclarées uniquement.
  */
+@Deprecated
 public class RaidManager {
 
     private final CantalePlugin plugin;
@@ -99,12 +102,12 @@ public class RaidManager {
     public String canStartRaid(Player player, Claim targetClaim) {
         Faction attacker = factionManager.getPlayerFaction(player.getUniqueId());
         Faction defender = targetClaim == null ? null : factionManager.getFaction(targetClaim.getFactionId());
-        if (attacker == null) return "Tu n'as pas de faction.";
-        if (defender == null) return "Ce chunk n'appartient à aucune faction.";
-        if (attacker.getId() == defender.getId()) return "Tu ne peux pas raider ta propre faction.";
+        if (attacker == null) return "Tu n'as pas de royaume.";
+        if (defender == null) return "Ce chunk n'appartient à aucun royaume.";
+        if (attacker.getId() == defender.getId()) return "Tu ne peux pas raider ton propre royaume.";
         if (!VulnerabilityWindow.isOpen(defender.getVulnStartMinute(), defender.getVulnEndMinute(),
                 VulnerabilityWindow.minuteOfDay(System.currentTimeMillis()))) {
-            return "Cette faction est hors de son créneau de vulnérabilité.";
+            return "Ce royaume est hors de son créneau de vulnérabilité.";
         }
         FactionRank rank = attacker.getMemberRank(player.getUniqueId());
         if (rank == null || rank.isLessThan(FactionRank.OFFICER)) return "Rang insuffisant (Officier requis).";
@@ -116,13 +119,13 @@ public class RaidManager {
         int defenderPower = defender.getPower();
         int protection = getProtectionSeconds(defenderPower);
         if (defender.getLastRaidAt() > 0 && now < defender.getLastRaidAt() + protection) {
-            return "Cette faction est encore protégée après son dernier raid.";
+            return "Ce royaume est encore protégé après son dernier raid.";
         }
 
         // Nombre max de raids simultanés subis par le défenseur (progressif selon son pouvoir).
         int defenderMaxConcurrent = getMaxConcurrentRaids(defenderPower);
         if (countActiveRaidsOn(defender.getId()) >= defenderMaxConcurrent) {
-            return "Cette faction subit déjà le nombre maximum de raids simultanés.";
+            return "Ce royaume subit déjà le nombre maximum de raids simultanés.";
         }
 
         // Cooldown de l'attaquant : une faction ne peut pas spammer les raids.
@@ -130,16 +133,16 @@ public class RaidManager {
         int cooldown = getRaidCooldownSeconds(attackerPower);
         long lastAttackerRaid = getLastAttackerRaidTime(attacker.getId());
         if (lastAttackerRaid > 0 && now < lastAttackerRaid + cooldown) {
-            return "Votre faction est encore en cooldown de raid.";
+            return "Votre royaume est encore en cooldown de raid.";
         }
 
         // Nombre max de raids simultanés menés par l'attaquant (progressif selon son pouvoir).
         int attackerMaxConcurrent = getMaxConcurrentRaids(attackerPower);
         if (countActiveRaidsByAttacker(attacker.getId()) >= attackerMaxConcurrent) {
-            return "Votre faction mène déjà le nombre maximum de raids simultanés.";
+            return "Votre royaume mène déjà le nombre maximum de raids simultanés.";
         }
 
-        if (targetClaim.isPasdic()) return "Un PASDIC ne peut pas être raider.";
+        if (targetClaim.isPasdic()) return "Un claim renforcé ne peut pas être raider.";
         return null;
     }
 
@@ -175,7 +178,7 @@ public class RaidManager {
             Player defPlayer = Bukkit.getPlayer(memberUuid);
             if (defPlayer != null && defPlayer.isOnline()) {
                 defPlayer.sendTitle("§c§lRAID DÉCLARÉ !", "§7Par " + attacker.getName() + " sur votre territoire", 10, 70, 20);
-                defPlayer.sendMessage("§8[§6Cantale§8] §c§lATTENTION ! §cVotre faction est attaquée en raid par §e" + attacker.getName() + " §c!");
+                defPlayer.sendMessage("§8[§6Cantale§8] §c§lATTENTION ! §cVotre royaume est attaqué en raid par §e" + attacker.getName() + " §c!");
             }
         }
 
@@ -187,7 +190,7 @@ public class RaidManager {
                     ch,
                     java.awt.Color.RED,
                     "⚔️ RAID DÉCLARÉ !",
-                    "La faction **" + attacker.getName() + "** [" + attacker.getTag() + "] a déclaré un raid contre **" + defender.getName() + "** [" + defender.getTag() + "] ! (Durée: " + (duration / 60) + " min)"
+                    "Le royaume **" + attacker.getName() + "** [" + attacker.getTag() + "] a déclaré un raid contre **" + defender.getName() + "** [" + defender.getTag() + "] ! (Durée: " + (duration / 60) + " min)"
                 );
             }
         }
@@ -210,7 +213,7 @@ public class RaidManager {
             factionManager.saveFaction(defender);
         }
         String msg = "§8[§6Cantale§8] §7Le raid" + (attacker != null ? " de " + attacker.getName() : "")
-                + " sur " + (defender != null ? defender.getName() : "une faction") + " est terminé.";
+                + " sur " + (defender != null ? defender.getName() : "un royaume") + " est terminé.";
         Bukkit.broadcastMessage(msg);
     }
 

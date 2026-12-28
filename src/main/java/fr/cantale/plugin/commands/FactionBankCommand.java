@@ -36,7 +36,7 @@ public class FactionBankCommand implements CommandExecutor {
 
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage("§8[§6Cantale§8] §cVous n'êtes pas dans une faction.");
+            player.sendMessage("§8[§6Cantale§8] §cVous n'êtes pas dans un royaume.");
             return true;
         }
 
@@ -53,7 +53,7 @@ public class FactionBankCommand implements CommandExecutor {
         }
 
         if (args.length < 2) {
-            player.sendMessage("§8[§6Cantale§8] §cUsage : /f bank add|take <montant> | /f bank power [nombre]");
+            player.sendMessage("§8[§6Cantale§8] §cUsage : /r bank add|take <montant>");
             return true;
         }
 
@@ -104,7 +104,7 @@ public class FactionBankCommand implements CommandExecutor {
                 break;
 
             default:
-                player.sendMessage("§8[§6Cantale§8] §cUsage : /f bank add|take <montant> | /f bank power [nombre]");
+                player.sendMessage("§8[§6Cantale§8] §cUsage : /r bank add|take <montant>");
         }
 
         return true;
@@ -114,13 +114,19 @@ public class FactionBankCommand implements CommandExecutor {
         if (!factionManager.hasPermission(player.getUniqueId(), FactionPermission.INFO_BANK)
                 && !faction.isLeader(player.getUniqueId())
                 && !factionManager.hasPermission(player.getUniqueId(), FactionPermission.BANK_ADD)) {
-            player.sendMessage("§8[§6Cantale§8] §cVous n'avez pas accès à la banque de faction.");
+            player.sendMessage("§8[§6Cantale§8] §cVous n'avez pas accès à la banque de royaume.");
             return;
         }
         plugin.getUIManager().getNavigationManager().openUI(player, new FactionBankUI(plugin, player, faction));
     }
 
     private void handlePowerBuy(Player player, Faction faction, String[] args) {
+        player.sendMessage("§8[§6Cantale§8] §cLe pouvoir est retiré. Les quotas suivent le prestige : §e/r prestige§c.");
+    }
+
+    /** Conservé pour le code historique d'achat de pouvoir (inactif S1). */
+    @SuppressWarnings("unused")
+    private void handlePowerBuyLegacy(Player player, Faction faction, String[] args) {
         // Sans nombre → GUI (tous les membres : info ; achat gated dans l'UI)
         if (args.length < 2) {
             plugin.getUIManager().getNavigationManager()
@@ -169,7 +175,7 @@ public class FactionBankCommand implements CommandExecutor {
                     + FactionPowerShop.formatMoney(q.totalCost()) + " §cCantox (solde : §6"
                     + FactionPowerShop.formatMoney(faction.getBalance()) + "§c).");
             case INVALID_AMOUNT -> player.sendMessage("§8[§6Cantale§8] §cNombre invalide (1–" + max + ").");
-            case NO_FACTION -> player.sendMessage("§8[§6Cantale§8] §cFaction introuvable.");
+            case NO_FACTION -> player.sendMessage("§8[§6Cantale§8] §cRoyaume introuvable.");
         }
     }
 }

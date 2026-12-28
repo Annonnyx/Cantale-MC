@@ -2,6 +2,10 @@ package fr.cantale.plugin.factions.country;
 
 import java.util.*;
 
+/**
+ * @deprecated Saison 1 : les empires quittent le gameplay. Code conservé.
+ */
+@Deprecated
 public class Empire extends Country {
     private final Set<Integer> memberCountries;
     private final Map<Integer, Integer> revolutionVotes;

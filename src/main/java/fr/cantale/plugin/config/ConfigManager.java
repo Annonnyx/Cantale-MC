@@ -101,8 +101,16 @@ public class ConfigManager {
         return config.getDouble("lives.buy-price", 10000.0);
     }
 
+    /**
+     * Gameplay vies / deathban. Saison 1 : false (respawn libre).
+     * Clé absente = S1, pour les config.yml live non fusionnés.
+     */
+    public boolean isLivesGameplayEnabled() {
+        return config.getBoolean("lives.gameplay-enabled", false);
+    }
+
     public boolean isBanOnZero() {
-        return config.getBoolean("lives.ban-on-zero", true);
+        return isLivesGameplayEnabled() && config.getBoolean("lives.ban-on-zero", true);
     }
 
     public String getBanMessage() {
@@ -143,11 +151,11 @@ public class ConfigManager {
     }
 
     public int getStartChunks() {
-        return config.getInt("factions.start-chunks", 60);
+        return config.getInt("factions.start-chunks", 40);
     }
 
     public int getStartHomes() {
-        return config.getInt("factions.start-homes", 30);
+        return config.getInt("factions.start-homes", 1);
     }
 
     public double getPowerBuyBase() {
@@ -393,7 +401,11 @@ public class ConfigManager {
 
     /** Réparations Cantox (banque → banque) payées par la faction qui capitule. 0 = désactivé. */
     public double getWarSurrenderReparationsCantox() {
-        return Math.max(0, config.getDouble("factions.war.surrender-reparations-cantox", 10000.0));
+        return Math.max(0, config.getDouble("factions.war.surrender-reparations-cantox", 50000.0));
+    }
+
+    public double getWarDeclarationCostCantox() {
+        return Math.max(0, config.getDouble("factions.war.declaration-cost-cantox", 25000.0));
     }
 
     /** Durée d'un siège. Défaut 20 minutes. */

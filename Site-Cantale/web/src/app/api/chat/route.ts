@@ -62,7 +62,7 @@ export async function GET(request: Request) {
 
     if (scope === "faction") {
       if (!session.mc || !factionId) {
-        return Response.json({ error: "Chat faction réservé aux membres." }, { status: 403 });
+        return Response.json({ error: "Chat de royaume réservé aux membres." }, { status: 403 });
       }
       const messages =
         Number.isFinite(afterId) && afterId > 0
@@ -136,7 +136,7 @@ export async function POST(request: Request) {
   if (scope === "faction") {
     factionId = await getPlayerFactionId(uuid).catch(() => null);
     if (!factionId) {
-      return Response.json({ error: "Tu n'es dans aucune faction." }, { status: 403 });
+      return Response.json({ error: "Tu n'es dans aucun royaume." }, { status: 403 });
     }
   }
 

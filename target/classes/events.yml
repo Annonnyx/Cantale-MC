@@ -58,7 +58,7 @@ chat-reactions:
     - DIORITE
     - GRANITE
 
-# ── Événements de faction (récolte / minage / PVP) ──
+# ── Événements de royaume (récolte / minage / PVP) ──
 faction-events:
   enabled: true
   # 2–3 events / jour entre 10h et minuit → ~14–21 / semaine
@@ -132,7 +132,7 @@ faction-events:
       - 500
 
 # ── BossBar infos joueur (rotation personnelle) ──
-# Affiche une seule info à la fois, qui tourne : Cantox → Vies → Faction → Wanted → Event → Réaction → Combat
+# Affiche une seule info à la fois, qui tourne : Cantox → Royaume (prestige) → Wanted → Event → Réaction → Combat
 player-info-bossbar:
   enabled: true
   # Secondes entre chaque changement d'info (minimum 2)

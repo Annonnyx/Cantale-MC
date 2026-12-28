@@ -18,6 +18,12 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.UUID;
 
+/**
+ * Commandes de vies ({@code /dropvie}, {@code /givevie}, {@code /addlife}, {@code /removelife}).
+ *
+ * @deprecated Saison 1 : respawn infini. Commandes conservées jusqu'au lot 6.
+ */
+@Deprecated
 public class LifeCommand implements CommandExecutor {
 
     private final CantalePlugin plugin;
@@ -33,6 +39,11 @@ public class LifeCommand implements CommandExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String name = command.getName().toLowerCase();
+
+        if (!plugin.getConfigManager().isLivesGameplayEnabled()) {
+            sender.sendMessage(format("&cLes vies sont retirées en Saison 1. Le respawn est libre."));
+            return true;
+        }
 
         return switch (name) {
             case "dropvie" -> handleDropVie(sender);

@@ -9,6 +9,8 @@ import fr.cantale.plugin.factions.FactionRank;
 import fr.cantale.plugin.factions.FactionReviveRules;
 import fr.cantale.plugin.lives.LifeRules;
 import fr.cantale.plugin.factions.Claim;
+import fr.cantale.plugin.factions.FactionHome;
+import fr.cantale.plugin.factions.FactionHomeDAO;
 import fr.cantale.plugin.factions.permissions.FactionPermission;
 import fr.cantale.plugin.factions.permissions.FactionPermissionManager;
 import fr.cantale.plugin.factions.permissions.FactionPermissions;
@@ -45,7 +47,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
         this.plugin = plugin;
         // Toujours utiliser le FactionManager du plugin (cache partagé)
         this.factionManager = plugin.getFactionManager();
-        this.permissionManager = new FactionPermissionManager();
+        this.permissionManager = plugin.getFactionPermissionManager();
         this.mapCooldowns = new HashMap<>();
     }
 
@@ -88,27 +90,30 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             case "banniere", "siege" -> handleSiegeBanner(player);
             case "power", "pouvoir" -> handlePower(player);
             case "secret" -> handleSecret(player);
-            case "pasdic", "protect" -> handlePasdic(player, args);
+            case "claimrenforce", "renforce", "renforcer", "reinforce", "pasdic", "protect" -> handlePasdic(player, args);
             case "raid" -> handleRaid(player);
-            case "war", "enemy" -> handleWar(player, args);
+            case "war" -> handleWar(player, args);
+            case "enemy" -> player.sendMessage(formatMessage("&c/r enemy n'est plus un alias de guerre. Utilise &e/r war <royaume>&c."));
             case "peace" -> handlePeace(player, args);
             case "surrender" -> handleSurrender(player, args);
             case "warend" -> handleWarEnd(player, args);
             case "ally" -> handleAlly(player, args);
+            case "unally", "neutral" -> handleUnally(player, args);
             case "perms", "permissions" -> handlePerms(player, args);
             case "members", "membres" -> handleMembers(player);
             case "warp" -> handleFactionWarp(player, args);
             case "setwarp" -> handleSetWarp(player, args);
             case "delwarp" -> handleDelWarp(player, args);
-            case "home", "sethome", "homes" -> {
-                player.sendMessage(formatMessage("&cLes homes de faction n'existent plus. Utilise &e/home &c(perso), &e/f spawn &cou &e/fw&c."));
-            }
+            case "home", "homes" -> handleKingdomHome(player, args);
+            case "sethome" -> handleSetKingdomHome(player, args);
+            case "delhome" -> handleDelKingdomHome(player, args);
+            case "prestige" -> handleKingdomPrestige(player);
             case "promote", "promo" -> handlePromote(player, args);
             case "demote", "demo" -> handleDemote(player, args);
             case "c", "chat" -> handleChat(player, args);
             case "bypass" -> handleBypass(player);
             case "help" -> sendHelp(player);
-            default -> player.sendMessage(formatMessage("&cSous-commande inconnue. Utilisez /f help"));
+            default -> player.sendMessage(formatMessage("&cSous-commande inconnue. Utilisez /r help"));
         }
 
         return true;
@@ -197,8 +202,8 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
                 plugin.getDiscordBot().sendEmbedToChannel(
                     ch,
                     java.awt.Color.CYAN,
-                    "🏰 Nouvelle Faction",
-                    "**" + player.getName() + "** a créé la faction **" + name + "** [" + tag + "]"
+                    "🏰 Nouvelle Royaume",
+                    "**" + player.getName() + "** a créé le royaume **" + name + "** [" + tag + "]"
                 );
             }
         }
@@ -232,13 +237,13 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
 
     private void handleInvite(Player player, String[] args) {
         if (args.length < 2) {
-            player.sendMessage(formatMessage("&cUsage : /f invite <pseudo>"));
+            player.sendMessage(formatMessage("&cUsage : /r invite <pseudo>"));
             return;
         }
 
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(formatMessage("&cVous n'êtes pas dans une faction."));
+            player.sendMessage(formatMessage("&cVous n'êtes pas dans un royaume."));
             return;
         }
 
@@ -260,7 +265,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             return;
         }
         if (factionManager.getPlayerFaction(target.getUniqueId()) != null) {
-            player.sendMessage(formatMessage("&c" + target.getName() + " est déjà dans une faction."));
+            player.sendMessage(formatMessage("&c" + target.getName() + " est déjà dans un royaume."));
             return;
         }
 
@@ -269,8 +274,8 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
         pendingInvites.put(target.getUniqueId(), new int[]{faction.getId(), (int) (expire / 1000L)});
 
         player.sendMessage(formatMessage("&aInvitation envoyée à &e" + target.getName() + "&a."));
-        target.sendMessage(formatMessage("&6" + player.getName() + " &avous invite dans la faction &e" + faction.getName() + "&a."));
-        target.sendMessage(formatMessage("&7Tapez &e/f accept &7pour rejoindre (expire dans 5 min)."));
+        target.sendMessage(formatMessage("&6" + player.getName() + " &avous invite dans le royaume &e" + faction.getName() + "&a."));
+        target.sendMessage(formatMessage("&7Tapez &e/r accept &7pour rejoindre (expire dans 5 min)."));
     }
 
     private void handleAccept(Player player, String[] args) {
@@ -286,28 +291,28 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             return;
         }
         if (factionManager.getPlayerFaction(player.getUniqueId()) != null) {
-            player.sendMessage(formatMessage("&cVous êtes déjà dans une faction."));
+            player.sendMessage(formatMessage("&cVous êtes déjà dans un royaume."));
             pendingInvites.remove(player.getUniqueId());
             return;
         }
         Faction faction = factionManager.getFaction(invite[0]);
         if (faction == null) {
-            player.sendMessage(formatMessage("&cLa faction n'existe plus."));
+            player.sendMessage(formatMessage("&cLe royaume n'existe plus."));
             pendingInvites.remove(player.getUniqueId());
             return;
         }
         if (factionManager.addMember(faction.getId(), player.getUniqueId(), FactionRank.RECRUIT)) {
             pendingInvites.remove(player.getUniqueId());
-            player.sendMessage(formatMessage("&aVous avez rejoint la faction &e" + faction.getName() + "&a !"));
+            player.sendMessage(formatMessage("&aVous avez rejoint le royaume &e" + faction.getName() + "&a !"));
             // Notifier les membres en ligne
             for (UUID memberUuid : faction.getMembers()) {
                 Player member = Bukkit.getPlayer(memberUuid);
                 if (member != null && member.isOnline() && !member.equals(player)) {
-                    member.sendMessage(formatMessage("&6[Faction] &e" + player.getName() + " &aa rejoint la faction."));
+                    member.sendMessage(formatMessage("&6[Royaume] &e" + player.getName() + " &aa rejoint le royaume."));
                 }
             }
         } else {
-            player.sendMessage(formatMessage("&cErreur lors de l'ajout à la faction."));
+            player.sendMessage(formatMessage("&cErreur lors de l'ajout au royaume."));
         }
     }
 
@@ -322,7 +327,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
     private void handleLeave(Player player) {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(formatMessage("&cVous n'êtes pas dans une faction."));
+            player.sendMessage(formatMessage("&cVous n'êtes pas dans un royaume."));
             return;
         }
 
@@ -330,56 +335,56 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             // Si le leader est le seul membre, il peut détruire la faction
             if (faction.getMemberCount() == 1) {
                 if (factionManager.deleteFaction(faction.getId())) {
-                    player.sendMessage(formatMessage("&aVotre faction &e" + faction.getName() + " &aa été détruite."));
+                    player.sendMessage(formatMessage("&aVotre royaume &e" + faction.getName() + " &aa été détruit."));
                 } else {
-                    player.sendMessage(formatMessage("&cErreur lors de la destruction de la faction."));
+                    player.sendMessage(formatMessage("&cErreur lors de la destruction du royaume."));
                 }
                 return;
             }
-            player.sendMessage(formatMessage("&cVous ne pouvez pas quitter votre propre faction. Transférez le lead avec /f give."));
+            player.sendMessage(formatMessage("&cVous ne pouvez pas quitter votre propre royaume. Transférez le lead avec /r give."));
             return;
         }
 
         factionManager.removeMember(faction.getId(), player.getUniqueId());
-        player.sendMessage(formatMessage("&aVous avez quitté la faction &e" + faction.getName()));
+        player.sendMessage(formatMessage("&aVous avez quitté le royaume &e" + faction.getName()));
     }
 
     private void handleDisband(Player player) {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(formatMessage("&cVous n'êtes pas dans une faction."));
+            player.sendMessage(formatMessage("&cVous n'êtes pas dans un royaume."));
             return;
         }
         if (!faction.isLeader(player.getUniqueId())) {
-            player.sendMessage(formatMessage("&cSeul le chef de faction peut la supprimer."));
+            player.sendMessage(formatMessage("&cSeul le chef de royaume peut la supprimer."));
             return;
         }
         String name = faction.getName();
         if (factionManager.deleteFaction(faction.getId())) {
-            player.sendMessage(formatMessage("&aLa faction &e" + name + " &aa été supprimée définitivement."));
+            player.sendMessage(formatMessage("&aLe royaume &e" + name + " &aa été supprimée définitivement."));
             // Bridge Discord
             if (plugin.getDiscordBot() != null && plugin.getDiscordBot().isConnected()) {
                 long ch = plugin.getDiscordBot().getConfig().getMcFactionsChannelId();
                 if (ch != 0L) {
                     plugin.getDiscordBot().sendEmbedToChannel(ch, java.awt.Color.RED,
-                        "💥 Faction supprimée",
-                        "**" + player.getName() + "** a dissous la faction **" + name + "**");
+                        "💥 Royaume supprimée",
+                        "**" + player.getName() + "** a dissous le royaume **" + name + "**");
                 }
             }
         } else {
-            player.sendMessage(formatMessage("&cErreur lors de la suppression de la faction."));
+            player.sendMessage(formatMessage("&cErreur lors de la suppression du royaume."));
         }
     }
 
     private void handleRename(Player player, String[] args) {
         if (args.length < 2) {
-            player.sendMessage(formatMessage("&cUsage : /f rename <nouveau_nom>"));
+            player.sendMessage(formatMessage("&cUsage : /r rename <nouveau_nom>"));
             return;
         }
 
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(formatMessage("&cVous n'êtes pas dans une faction."));
+            player.sendMessage(formatMessage("&cVous n'êtes pas dans un royaume."));
             return;
         }
         if (!faction.isLeader(player.getUniqueId())) {
@@ -396,13 +401,13 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
         }
 
         player.sendMessage(formatMessage(
-                "&aFaction renommée : &e" + oldName + " &a→ &e" + faction.getName()
+                "&aRoyaume renommée : &e" + oldName + " &a→ &e" + faction.getName()
                         + " &7(tag &e[" + faction.getTag() + "]&7)"));
         for (UUID memberUuid : faction.getMembers()) {
             Player member = Bukkit.getPlayer(memberUuid);
             if (member != null && member.isOnline() && !member.getUniqueId().equals(player.getUniqueId())) {
                 member.sendMessage(formatMessage(
-                        "&6[Faction] &e" + player.getName() + " &aa renommé la faction en &e"
+                        "&6[Royaume] &e" + player.getName() + " &aa renommé le royaume en &e"
                                 + faction.getName() + " &7[" + faction.getTag() + "]"));
             }
         }
@@ -416,7 +421,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
 
         Faction faction = factionManager.getFaction(args[1]);
         if (faction == null) {
-            player.sendMessage(formatMessage("&cFaction introuvable."));
+            player.sendMessage(formatMessage("&cRoyaume introuvable."));
             return;
         }
 
@@ -425,9 +430,9 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
 
     private void handleList(Player player) {
         List<Faction> factions = factionManager.getAllFactions();
-        player.sendMessage(formatMessage("&6=== Liste des factions ==="));
+        player.sendMessage(formatMessage("&6=== Liste des royaumes ==="));
         if (factions.isEmpty()) {
-            player.sendMessage(formatMessage("&7Aucune faction n'existe pour le moment."));
+            player.sendMessage(formatMessage("&7Aucun royaume n'existe pour le moment."));
         } else {
             for (Faction faction : factions) {
                 player.sendMessage(formatMessage("&7- &e" + faction.getName() + " &7(" + faction.getMemberCount() + " membres)"));
@@ -436,18 +441,18 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
     }
 
     private void handleJoin(Player player, String[] args) {
-        player.sendMessage(formatMessage("&7Pour rejoindre une faction, vous devez être invité."));
+        player.sendMessage(formatMessage("&7Pour rejoindre un royaume, vous devez être invité."));
     }
 
     private void handleKick(Player player, String[] args) {
         if (args.length < 2) {
-            player.sendMessage(formatMessage("&cUsage : /f kick <pseudo>"));
+            player.sendMessage(formatMessage("&cUsage : /r kick <pseudo>"));
             return;
         }
 
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(formatMessage("&cVous n'êtes pas dans une faction."));
+            player.sendMessage(formatMessage("&cVous n'êtes pas dans un royaume."));
             return;
         }
 
@@ -465,11 +470,11 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
         }
         UUID targetUuid = target.getUniqueId();
         if (!faction.isMember(targetUuid)) {
-            player.sendMessage(formatMessage("&c" + args[1] + " n'est pas dans votre faction."));
+            player.sendMessage(formatMessage("&c" + args[1] + " n'est pas dans votre royaume."));
             return;
         }
         if (faction.isLeader(targetUuid)) {
-            player.sendMessage(formatMessage("&cImpossible d'expulser le chef de faction."));
+            player.sendMessage(formatMessage("&cImpossible d'expulser le chef de royaume."));
             return;
         }
         // Un officier ne peut pas kick un autre officier (sauf le chef)
@@ -480,21 +485,21 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
         }
 
         factionManager.removeMember(faction.getId(), targetUuid);
-        player.sendMessage(formatMessage("&a" + args[1] + " a été expulsé de la faction."));
+        player.sendMessage(formatMessage("&a" + args[1] + " a été expulsé du royaume."));
         Player onlineTarget = Bukkit.getPlayer(targetUuid);
         if (onlineTarget != null && onlineTarget.isOnline()) {
-            onlineTarget.sendMessage(formatMessage("&cVous avez été expulsé de la faction " + faction.getName() + "."));
+            onlineTarget.sendMessage(formatMessage("&cVous avez été expulsé du royaume " + faction.getName() + "."));
         }
     }
 
     private void handleBan(Player player, String[] args) {
         if (args.length < 2) {
-            player.sendMessage(formatMessage("&cUsage : /f ban <pseudo>"));
+            player.sendMessage(formatMessage("&cUsage : /r ban <pseudo>"));
             return;
         }
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(formatMessage("&cVous n'êtes pas dans une faction."));
+            player.sendMessage(formatMessage("&cVous n'êtes pas dans un royaume."));
             return;
         }
         FactionRank rank = faction.getMemberRank(player.getUniqueId());
@@ -511,7 +516,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
     private void handleMembers(Player player) {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(formatMessage("&cVous n'êtes pas dans une faction."));
+            player.sendMessage(formatMessage("&cVous n'êtes pas dans un royaume."));
             return;
         }
         player.sendMessage(formatMessage("&6=== Membres de " + faction.getName() + " ==="));
@@ -525,9 +530,9 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
     }
 
     private void handlePromote(Player player, String[] args) {
-        if (args.length < 2) { player.sendMessage(formatMessage("&cUsage : /f promote <pseudo>")); return; }
+        if (args.length < 2) { player.sendMessage(formatMessage("&cUsage : /r promote <pseudo>")); return; }
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
-        if (faction == null) { player.sendMessage(formatMessage("&cVous n'êtes pas dans une faction.")); return; }
+        if (faction == null) { player.sendMessage(formatMessage("&cVous n'êtes pas dans un royaume.")); return; }
         if (!faction.isLeader(player.getUniqueId())) {
             player.sendMessage(formatMessage("&cSeul le chef peut promouvoir."));
             return;
@@ -547,9 +552,9 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
     }
 
     private void handleDemote(Player player, String[] args) {
-        if (args.length < 2) { player.sendMessage(formatMessage("&cUsage : /f demote <pseudo>")); return; }
+        if (args.length < 2) { player.sendMessage(formatMessage("&cUsage : /r demote <pseudo>")); return; }
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
-        if (faction == null) { player.sendMessage(formatMessage("&cVous n'êtes pas dans une faction.")); return; }
+        if (faction == null) { player.sendMessage(formatMessage("&cVous n'êtes pas dans un royaume.")); return; }
         if (!faction.isLeader(player.getUniqueId())) {
             player.sendMessage(formatMessage("&cSeul le chef peut rétrograder."));
             return;
@@ -578,7 +583,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
 
     private void handleSetWarp(Player player, String[] args) {
         if (args.length < 2) {
-            player.sendMessage(formatMessage("&cUsage : /fw create <nom> §7(alias /f setwarp)"));
+            player.sendMessage(formatMessage("&cUsage : /rw create <nom> §7(alias /r setwarp)"));
             return;
         }
         plugin.getFactionWarpManager().create(player, args[1]);
@@ -586,7 +591,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
 
     private void handleDelWarp(Player player, String[] args) {
         if (args.length < 2) {
-            player.sendMessage(formatMessage("&cUsage : /fw delete <nom> §7(alias /f delwarp)"));
+            player.sendMessage(formatMessage("&cUsage : /rw delete <nom> §7(alias /r delwarp)"));
             return;
         }
         plugin.getFactionWarpManager().delete(player, args[1]);
@@ -595,7 +600,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
     private void handleClaim(Player player, String[] args) {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(formatMessage("&cVous n'êtes pas dans une faction."));
+            player.sendMessage(formatMessage("&cVous n'êtes pas dans un royaume."));
             return;
         }
 
@@ -621,7 +626,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
         // Vérifier le quota max selon power
         int maxClaims = faction.getMaxClaims();
         if (faction.getClaimCount() >= maxClaims) {
-            player.sendMessage(formatMessage("&cQuota de claims atteint (" + maxClaims + "). Augmentez le pouvoir de votre faction."));
+            player.sendMessage(formatMessage("&cQuota de claims atteint (" + maxClaims + "). Augmentez le pouvoir de votre royaume."));
             return;
         }
 
@@ -631,7 +636,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
 
         // Distance minimale avec les claims d'autres factions
         if (factionManager.isTooCloseToOtherFaction(world, chunkX, chunkZ, faction.getId())) {
-            player.sendMessage(formatMessage("&cTrop proche des claims d'une autre faction ("
+            player.sendMessage(formatMessage("&cTrop proche des claims d'une autre royaume ("
                     + FactionManager.MIN_ENEMY_CLAIM_DISTANCE + " chunks minimum)."));
             return;
         }
@@ -639,7 +644,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
         // Claims contigus : doit toucher un claim existant (sauf premier claim du monde)
         if (!factionManager.isAdjacentToOwnClaimOrFirst(world, chunkX, chunkZ, faction.getId())) {
             player.sendMessage(formatMessage(
-                    "&cImpossible de claim ici : le chunk doit toucher un claim existant de votre faction "
+                    "&cImpossible de claim ici : le chunk doit toucher un claim existant de votre royaume "
                             + "(côtés N/S/E/O). Les claims séparés sont interdits."));
             return;
         }
@@ -654,7 +659,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
     private void handleUnclaim(Player player, String[] args) {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(formatMessage("&cVous n'êtes pas dans une faction."));
+            player.sendMessage(formatMessage("&cVous n'êtes pas dans un royaume."));
             return;
         }
 
@@ -672,7 +677,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
         // Sécurité : on ne peut unclaim que les chunks de SA propre faction
         Claim claim = factionManager.getClaimAt(world, chunkX, chunkZ);
         if (claim == null || claim.getFactionId() != faction.getId()) {
-            player.sendMessage(formatMessage("&cCe chunk n'est pas claimé par votre faction."));
+            player.sendMessage(formatMessage("&cCe chunk n'est pas claimé par votre royaume."));
             return;
         }
 
@@ -686,12 +691,12 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
     private void handleSpawn(Player player) {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(formatMessage("&cVous n'êtes pas dans une faction."));
+            player.sendMessage(formatMessage("&cVous n'êtes pas dans un royaume."));
             return;
         }
 
         if (faction.getSpawnX() == null || faction.getSpawnWorld() == null) {
-            player.sendMessage(formatMessage("&cVotre faction n'a pas de spawn défini. Utilisez /f setspawn dans un claim."));
+            player.sendMessage(formatMessage("&cVotre royaume n'a pas de spawn défini. Utilisez /r setspawn dans un claim."));
             return;
         }
 
@@ -701,12 +706,12 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
     private void handleGo(Player player) {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(formatMessage("&cVous n'êtes pas dans une faction."));
+            player.sendMessage(formatMessage("&cVous n'êtes pas dans un royaume."));
             return;
         }
 
         if (faction.getSpawnX() == null || faction.getSpawnWorld() == null) {
-            player.sendMessage(formatMessage("&cVotre faction n'a pas de spawn défini. Utilisez /f setspawn dans un claim."));
+            player.sendMessage(formatMessage("&cVotre royaume n'a pas de spawn défini. Utilisez /r setspawn dans un claim."));
             return;
         }
 
@@ -727,19 +732,19 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             faction.getSpawnZ()
         );
         plugin.getTeleportDelayManager().requestTeleport(player, spawnLoc, false, true, () ->
-                player.sendMessage(formatMessage("&aTéléporté au spawn de votre faction.")));
+                player.sendMessage(formatMessage("&aTéléporté au spawn de votre royaume.")));
     }
 
     private void handleSetSpawn(Player player) {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(formatMessage("&cVous n'êtes pas dans une faction."));
+            player.sendMessage(formatMessage("&cVous n'êtes pas dans un royaume."));
             return;
         }
 
         // Vérifier si le joueur est le chef
         if (!faction.getLeaderUuid().equals(player.getUniqueId())) {
-            player.sendMessage(formatMessage("&cSeul le chef de faction peut définir le spawn."));
+            player.sendMessage(formatMessage("&cSeul le chef de royaume peut définir le spawn."));
             return;
         }
 
@@ -747,7 +752,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
         org.bukkit.Chunk chunk = player.getLocation().getChunk();
         Claim claim = factionManager.getClaimAt(player.getWorld().getName(), chunk.getX(), chunk.getZ());
         if (claim == null || claim.getFactionId() != faction.getId()) {
-            player.sendMessage(formatMessage("&cVous devez être dans un claim de votre faction pour définir le spawn."));
+            player.sendMessage(formatMessage("&cVous devez être dans un claim de votre royaume pour définir le spawn."));
             return;
         }
 
@@ -762,7 +767,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             plugin.getClientMapBridge().refreshMarkersForFaction(faction);
         }
 
-        player.sendMessage(formatMessage("&aSpawn de faction défini à votre position."));
+        player.sendMessage(formatMessage("&aSpawn de royaume défini à votre position."));
     }
 
     private void handleBank(Player player, String[] args) {
@@ -770,13 +775,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
     }
 
     private void handlePower(Player player) {
-        Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
-        if (faction == null) {
-            player.sendMessage(formatMessage("&cVous n'êtes pas dans une faction."));
-            return;
-        }
-        plugin.getUIManager().getNavigationManager()
-                .openUI(player, new fr.cantale.plugin.ui.inventory.FactionPowerShopUI(plugin, player, faction));
+        player.sendMessage(formatMessage("&cLe pouvoir est retiré. Les quotas suivent le prestige : &e/r prestige&c."));
     }
 
     /**
@@ -784,6 +783,10 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
      * Le débit SQL est arithmétique ; la vie n'est accordée que si le joueur est encore à 0.
      */
     private void handleRevive(Player player, String[] args) {
+        if (!plugin.getConfigManager().isLivesGameplayEnabled()) {
+            player.sendMessage("§8[§6Cantale§8] §cLa réanimation est retirée. Le respawn est libre.");
+            return;
+        }
         if (args.length < 2) {
             plugin.messages().send(player, "faction.revive.usage");
             return;
@@ -874,7 +877,6 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             plugin.messages().send(player, "faction.skill.counts",
                     skills.count(faction, fr.cantale.plugin.skills.Skill.ARCHITECTE),
                     skills.count(faction, fr.cantale.plugin.skills.Skill.NEGOCIANT),
-                    skills.count(faction, fr.cantale.plugin.skills.Skill.ARTISAN),
                     skills.count(faction, fr.cantale.plugin.skills.Skill.CHEVALIER));
             plugin.messages().send(player, "faction.skill.choices");
             plugin.messages().send(player, "faction.skill.cost",
@@ -900,6 +902,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             case COOLDOWN -> "faction.skill.cooldown\u001f"
                     + (fr.cantale.plugin.skills.SkillFormulas.CHANGE_COOLDOWN_SECONDS / 3600);
             case FUNDS -> "faction.skill.funds\u001f" + (int) fr.cantale.plugin.skills.SkillFormulas.CHANGE_COST;
+            case RETIRED -> "faction.skill.retired";
             case NONE -> "faction.skill.none";
         };
         plugin.messages().sendEncoded(player, key);
@@ -961,48 +964,53 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
     }
 
     private void sendHelp(Player player) {
-        player.sendMessage(ChatColor.GOLD + "=== Commandes Factions ===");
-        player.sendMessage(ChatColor.GRAY + "/f create <nom> - Créer une faction");
-        player.sendMessage(ChatColor.GRAY + "/f rename <nouveau_nom> - Renommer (chef) — alias /f name");
-        player.sendMessage(ChatColor.GRAY + "/f invite <pseudo> - Inviter un joueur");
-        player.sendMessage(ChatColor.GRAY + "/f accept | /f deny - Répondre à une invitation");
-        player.sendMessage(ChatColor.GRAY + "/f leave - Quitter la faction");
-        player.sendMessage(ChatColor.GRAY + "/f kick <pseudo> - Expulser un membre");
-        player.sendMessage(ChatColor.GRAY + "/f promote|demote <pseudo> - Changer le rang");
-        player.sendMessage(ChatColor.GRAY + "/f info [nom] - Infos faction");
-        player.sendMessage(ChatColor.GRAY + "/f list - Liste des factions");
-        player.sendMessage(ChatColor.GRAY + "/f members - Liste des membres");
-        player.sendMessage(ChatColor.GRAY + "/f claim - Claim le chunk actuel");
-        player.sendMessage(ChatColor.GRAY + "/f unclaim - Unclaim le chunk actuel");
-        player.sendMessage(ChatColor.GRAY + "/f autoclaim on|off");
-        player.sendMessage(ChatColor.GRAY + "/f map - Carte GUI (claim/unclaim au clic)");
-        player.sendMessage(ChatColor.GRAY + "/f map chat - Ancienne grille chat 11×11 (cooldown 30 s)");
-        player.sendMessage(ChatColor.GRAY + "/f spawn | /f go | /f setspawn - Spawn de faction (interne)");
-        player.sendMessage(ChatColor.GRAY + "/fw | /fw <nom> | /fw create <nom> | /fw delete <nom> - Warps publics");
-        player.sendMessage(ChatColor.GRAY + "/f warp [nom] | /f setwarp <nom> | /f delwarp <nom> - alias des FW");
-        player.sendMessage(ChatColor.GRAY + "/f c [message] - Basculer ou envoyer un message dans le chat de faction");
-        player.sendMessage(ChatColor.GRAY + "/f bank - Banque GUI | /f bank power [n] (sans n = GUI pouvoir)");
-        plugin.messages().send(player, "faction.help.revive", FactionReviveRules.POWER_COST);
+        player.sendMessage(ChatColor.GOLD + "=== Commandes Royaumes ===");
+        player.sendMessage(ChatColor.GRAY + "/r create <nom> - Créer un royaume");
+        player.sendMessage(ChatColor.GRAY + "/r rename <nouveau_nom> - Renommer (chef) — alias /r name");
+        player.sendMessage(ChatColor.GRAY + "/r invite <pseudo> - Inviter un joueur");
+        player.sendMessage(ChatColor.GRAY + "/r accept | /r deny - Répondre à une invitation");
+        player.sendMessage(ChatColor.GRAY + "/r leave - Quitter le royaume");
+        player.sendMessage(ChatColor.GRAY + "/r kick <pseudo> - Expulser un membre");
+        player.sendMessage(ChatColor.GRAY + "/r promote|demote <pseudo> - Changer le rang");
+        player.sendMessage(ChatColor.GRAY + "/r info [nom] - Infos royaume");
+        player.sendMessage(ChatColor.GRAY + "/r list - Liste des royaumes");
+        player.sendMessage(ChatColor.GRAY + "/r members - Liste des membres");
+        player.sendMessage(ChatColor.GRAY + "/r claim - Claim le chunk actuel");
+        player.sendMessage(ChatColor.GRAY + "/r unclaim - Unclaim le chunk actuel");
+        player.sendMessage(ChatColor.GRAY + "/r autoclaim on|off");
+        player.sendMessage(ChatColor.GRAY + "/r map - Carte GUI (claim/unclaim au clic)");
+        player.sendMessage(ChatColor.GRAY + "/r map chat - Ancienne grille chat 11×11 (cooldown 30 s)");
+        player.sendMessage(ChatColor.GRAY + "/r spawn | /r go | /r setspawn - Spawn de royaume (interne)");
+        player.sendMessage(ChatColor.GRAY + "/r home [nom] | /r sethome <nom> | /r delhome <nom> | /r homes - Homes de royaume");
+        player.sendMessage(ChatColor.GRAY + "/r prestige | /prestige - Prestige royaume / joueur");
+        player.sendMessage(ChatColor.GRAY + "/rw | /rw <nom> | /rw create <nom> | /rw delete <nom> - Warps publics");
+        player.sendMessage(ChatColor.GRAY + "/r warp [nom] | /r setwarp <nom> | /r delwarp <nom> - alias des warps de royaume");
+        player.sendMessage(ChatColor.GRAY + "/r c [message] - Basculer ou envoyer un message dans le chat de royaume");
+        player.sendMessage(ChatColor.GRAY + "/r bank - Banque GUI");
+        player.sendMessage(ChatColor.GRAY + "/rshop - Coffres-shops de royaume (alias /fshop)");
+        if (plugin.getConfigManager().isLivesGameplayEnabled()) {
+            plugin.messages().send(player, "faction.help.revive", FactionReviveRules.POWER_COST);
+        }
         plugin.messages().send(player, "faction.help.skill");
         plugin.messages().send(player, "faction.help.vuln");
         plugin.messages().send(player, "faction.help.banner");
-        player.sendMessage(ChatColor.GRAY + "/f power - Pouvoir, quotas, paliers + achat (GUI)");
-        player.sendMessage(ChatColor.GRAY + "/f perms [grade] - Voir les permissions par grade");
-        player.sendMessage(ChatColor.GRAY + "/f secret - Activer le mode secret (1h)");
-        player.sendMessage(ChatColor.GRAY + "/f war <faction> - Déclarer la guerre (mutuel : démarre si l'ennemi déclare aussi)");
-        player.sendMessage(ChatColor.GRAY + "/f peace <faction> - Proposer la paix (mutuel : fin si l'ennemi propose aussi)");
-        player.sendMessage(ChatColor.GRAY + "/f surrender <faction> - Capituler (fin immédiate + réparations Cantox)");
-        player.sendMessage(ChatColor.GRAY + "/f raid - Déclarer un raid sur le claim ennemi actuel (sans guerre requise)");
+        player.sendMessage(ChatColor.GRAY + "/r claimrenforce - Convertir le claim actuel en claim renforcé");
+        player.sendMessage(ChatColor.GRAY + "/r perms - Matrice de permissions (GUI)");
+        player.sendMessage(ChatColor.GRAY + "/r war <royaume> - Déclarer la guerre (mutuel, 25 000 banque à l'acceptation)");
+        player.sendMessage(ChatColor.GRAY + "/r war restitute | /r war accept-casus - Réponse casus belli");
+        player.sendMessage(ChatColor.GRAY + "/r peace <royaume> - Proposer la paix (mutuel : fin si l'ennemi propose aussi)");
+        player.sendMessage(ChatColor.GRAY + "/r surrender <royaume> - Capituler (fin immédiate + réparations Cantox)");
+        player.sendMessage(ChatColor.GRAY + "/r ally <royaume> | /r unally <royaume> - Alliance mutuelle");
         if (player.hasPermission(AdminBypassManager.PERMISSION)) {
-            player.sendMessage(ChatColor.GRAY + "/f warend <facA> <facB> - Terminer une guerre de force (staff)");
-            player.sendMessage(ChatColor.GRAY + "/f bypass - Bypass admin des protections de claims (session uniquement)");
+            player.sendMessage(ChatColor.GRAY + "/r warend <royaumeA> <royaumeB> - Terminer une guerre de force (staff)");
+            player.sendMessage(ChatColor.GRAY + "/r bypass - Bypass admin des protections de claims (session uniquement)");
         }
     }
 
     public void handleChat(Player player, String[] args) {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(formatMessage("&cVous n'êtes pas dans une faction."));
+            player.sendMessage(formatMessage("&cVous n'êtes pas dans un royaume."));
             return;
         }
 
@@ -1012,9 +1020,9 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
         } else {
             boolean enabled = factionManager.toggleFactionChat(player.getUniqueId());
             if (enabled) {
-                player.sendMessage(formatMessage("&aChat de Faction &eACTIVÉ&a. Tous vos messages iront à votre faction. Tapez &e/f c &apour désactiver."));
+                player.sendMessage(formatMessage("&aChat de Royaume &eACTIVÉ&a. Tous vos messages iront à votre royaume. Tapez &e/r c &apour désactiver."));
             } else {
-                player.sendMessage(formatMessage("&cChat de Faction &eDÉSACTIVÉ&c. Vos messages repassent en chat global."));
+                player.sendMessage(formatMessage("&cChat de Royaume &eDÉSACTIVÉ&c. Vos messages repassent en chat global."));
             }
         }
     }
@@ -1040,7 +1048,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
     private void sendFactionInfo(Player player) {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(formatMessage("&cVous n'êtes pas dans une faction."));
+            player.sendMessage(formatMessage("&cVous n'êtes pas dans un royaume."));
             return;
         }
         displayFactionInfo(player, faction);
@@ -1054,7 +1062,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
         player.sendMessage(ChatColor.GRAY + "Claims: " + ChatColor.YELLOW + faction.getClaimCount());
         player.sendMessage(ChatColor.GRAY + "Type: " + ChatColor.YELLOW + faction.getType());
         
-        player.sendMessage(ChatColor.GRAY + "Pouvoir: " + ChatColor.YELLOW + faction.getPower());
+        player.sendMessage(ChatColor.GRAY + "Prestige: " + ChatColor.YELLOW + faction.getPrestige());
         player.sendMessage(ChatColor.GRAY + "Claims max: " + ChatColor.YELLOW + faction.getMaxClaims());
     }
 
@@ -1135,7 +1143,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
                     sawPasdic = true;
                     cell = here ? "§d+" : "§dP";
                     if (here) {
-                        standingOn = "§dPASDIC §7· §e" + claimFaction.getName()
+                        standingOn = "§dclaim renforcé §7· §e" + claimFaction.getName()
                                 + " §8[" + claimFaction.getTag() + "]";
                     }
                     if (playerFaction == null || claimFaction.getId() != playerFaction.getId()) {
@@ -1187,11 +1195,11 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
         // Légende dynamique : uniquement les symboles présents (moins de spam)
         StringBuilder legend = new StringBuilder("§7");
         legend.append("§b+§7 toi");
-        if (sawOwn) legend.append("  §a#§7 ta fac");
+        if (sawOwn) legend.append("  §a#§7 ton royaume");
         if (sawAlly) legend.append("  §b@§7 allié");
         if (sawEnemy) legend.append("  §cX§7 ennemi");
         if (sawOther) legend.append("  §e=§7 autre");
-        if (sawPasdic) legend.append("  §dP§7 PASDIC");
+        if (sawPasdic) legend.append("  §dP§7 claim renforcé");
         legend.append("  §8-§7 wild");
         player.sendMessage(legend.toString());
 
@@ -1217,13 +1225,13 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
 
     private void handleAutoclaim(Player player, String[] args) {
         if (args.length < 2) {
-            player.sendMessage(formatMessage("&cUsage : /f autoclaim <on|off>"));
+            player.sendMessage(formatMessage("&cUsage : /r autoclaim <on|off>"));
             return;
         }
 
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(formatMessage("&cVous devez être dans une faction pour utiliser l'auto-claim."));
+            player.sendMessage(formatMessage("&cVous devez être dans un royaume pour utiliser l'auto-claim."));
             return;
         }
 
@@ -1237,14 +1245,14 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
 
         boolean enable = args[1].equalsIgnoreCase("on");
         plugin.getFactionManager().setAutoClaim(player.getUniqueId(), enable);
-        player.sendMessage(formatMessage("&aAuto-claim " + (enable ? "activé" : "désactivé") + " pour votre faction !"));
+        player.sendMessage(formatMessage("&aAuto-claim " + (enable ? "activé" : "désactivé") + " pour votre royaume !"));
         if (enable) {
             player.sendMessage(formatMessage("&7Marchez dans la wilderness pour claim automatiquement."));
         }
     }
 
     private void handleSecret(Player player) {
-        player.sendMessage(formatMessage("&cLa commande /f secret n'existe plus. La protection de carte est désormais automatique (3 premiers jours de la faction et 24h après un raid)."));
+        player.sendMessage(formatMessage("&cLa commande /r secret n'existe plus. La protection de carte est désormais automatique (3 premiers jours du royaume et 24h après un raid)."));
     }
 
     private boolean chunkHasStorage(org.bukkit.Chunk chunk) {
@@ -1260,7 +1268,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
     private void handlePasdic(Player player, String[] args) {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(formatMessage("&cVous devez être dans une faction."));
+            player.sendMessage(formatMessage("&cVous devez être dans un royaume."));
             return;
         }
         FactionRank rank = faction.getMemberRank(player.getUniqueId());
@@ -1275,7 +1283,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             PasdicConfirmation conf = pendingPasdic.get(player.getUniqueId());
             long now = System.currentTimeMillis();
             if (conf == null || now - conf.timestamp > PASDIC_CONFIRM_TTL_MS) {
-                player.sendMessage(formatMessage("&cAucune confirmation PASDIC en attente."));
+                player.sendMessage(formatMessage("&cAucune confirmation claim renforcé en attente."));
                 return;
             }
             org.bukkit.Location loc = player.getLocation();
@@ -1297,7 +1305,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
                 }
                 double cost = plugin.getConfigManager().getPasdicCost();
                 if (faction.getBalance() < cost) {
-                    player.sendMessage(formatMessage("&cLa banque de faction n'a pas assez (" + String.format("%.0f", cost) + " Cantox requis)."));
+                    player.sendMessage(formatMessage("&cLa banque de royaume n'a pas assez (" + String.format("%.0f", cost) + " Cantox requis)."));
                     return;
                 }
                 faction.setBalance(faction.getBalance() - cost);
@@ -1305,11 +1313,11 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
                 factionManager.saveFaction(faction);
                 plugin.getBankManager().logTransaction(faction.getId(), player.getUniqueId(),
                         fr.cantale.plugin.economy.BankManager.ACTION_PASDIC, cost, faction.getBalance(),
-                        "Conversion claim en PASDIC");
-                player.sendMessage(formatMessage("&aCe claim est désormais un PASDIC."));
+                        "Conversion claim en claim renforcé");
+                player.sendMessage(formatMessage("&aCe claim est désormais un claim renforcé."));
             } else {
                 plugin.getPasdicService().setPasdic(current, false, loc.getChunk());
-                player.sendMessage(formatMessage("&cLe PASDIC a été retiré de ce claim."));
+                player.sendMessage(formatMessage("&cLe claim renforcé a été retiré de ce claim."));
             }
             pendingPasdic.remove(player.getUniqueId());
             return;
@@ -1318,12 +1326,12 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
         org.bukkit.Location loc = player.getLocation();
         Claim claim = factionManager.getClaimAt(loc.getWorld().getName(), loc.getChunk().getX(), loc.getChunk().getZ());
         if (claim == null || claim.getFactionId() != faction.getId()) {
-            player.sendMessage(formatMessage("&cTu dois être dans un claim de ta faction."));
+            player.sendMessage(formatMessage("&cTu dois être dans un claim de ton royaume."));
             return;
         }
         if (claim.isPasdic()) {
             pendingPasdic.put(player.getUniqueId(), new PasdicConfirmation(claim, false, System.currentTimeMillis()));
-            player.sendMessage(formatMessage("&eTape &a/f pasdic confirm &epour retirer le PASDIC de ce chunk (gratuit)."));
+            player.sendMessage(formatMessage("&eTape &a/r claimrenforce confirm &epour retirer le claim renforcé de ce chunk (gratuit)."));
         } else {
             if (chunkHasStorage(loc.getChunk())
                     && !player.isOp() && !player.hasPermission("cantale.admin")
@@ -1333,30 +1341,13 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             }
             double cost = plugin.getConfigManager().getPasdicCost();
             pendingPasdic.put(player.getUniqueId(), new PasdicConfirmation(claim, true, System.currentTimeMillis()));
-            player.sendMessage(formatMessage("&eTape &a/f pasdic confirm &epour convertir ce claim en PASDIC (&6"
+            player.sendMessage(formatMessage("&eTape &a/r claimrenforce confirm &epour convertir ce claim en claim renforcé (&6"
                     + String.format("%.0f", cost) + " Cantox&e)."));
         }
     }
 
     private void handleRaid(Player player) {
-        Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
-        if (faction == null) {
-            player.sendMessage(formatMessage("&cVous devez être dans une faction."));
-            return;
-        }
-        FactionRank rank = faction.getMemberRank(player.getUniqueId());
-        if (!faction.isLeader(player.getUniqueId())
-                && !permissionManager.hasPermission(faction.getId(), rank, FactionPermission.RAID)) {
-            player.sendMessage(formatMessage("&cRang insuffisant (Officier requis)."));
-            return;
-        }
-        org.bukkit.Location loc = player.getLocation();
-        Claim claim = factionManager.getClaimAt(loc.getWorld().getName(), loc.getChunk().getX(), loc.getChunk().getZ());
-        if (claim == null || claim.getFactionId() == faction.getId()) {
-            player.sendMessage(formatMessage("&cTu dois être dans un claim ennemi pour déclarer un raid."));
-            return;
-        }
-        plugin.getRaidManager().startRaid(player, claim);
+        player.sendMessage(formatMessage("&cLes raids hors guerre sont retirés. Déclare une guerre avec &e/r war&c."));
     }
 
     /**
@@ -1367,7 +1358,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
     private void handleWar(Player player, String[] args) {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(formatMessage("&cVous devez être dans une faction."));
+            player.sendMessage(formatMessage("&cVous devez être dans un royaume."));
             return;
         }
         FactionRank rank = faction.getMemberRank(player.getUniqueId());
@@ -1376,13 +1367,33 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             player.sendMessage(formatMessage("&cRang insuffisant (Officier requis)."));
             return;
         }
+        if (args.length >= 2 && args[1].equalsIgnoreCase("restitute")) {
+            String error = plugin.getCasusBelliManager() != null
+                    ? (plugin.getCasusBelliManager().findOpenForVictim(faction.getId()) != null
+                    ? plugin.getCasusBelliManager().restitute(faction, player)
+                    : plugin.getCasusBelliManager().offerRestitute(faction, player))
+                    : "Casus belli indisponible.";
+            if (error != null) {
+                player.sendMessage(formatMessage("&c" + error));
+            }
+            return;
+        }
+        if (args.length >= 2 && (args[1].equalsIgnoreCase("accept-casus") || args[1].equalsIgnoreCase("casus"))) {
+            String error = plugin.getCasusBelliManager() != null
+                    ? plugin.getCasusBelliManager().accept(faction)
+                    : "Casus belli indisponible.";
+            if (error != null) {
+                player.sendMessage(formatMessage("&c" + error));
+            }
+            return;
+        }
         if (args.length < 2) {
-            player.sendMessage(formatMessage("&cUsage : /f war <faction>"));
+            player.sendMessage(formatMessage("&cUsage : /r war <royaume> | restitute | accept-casus"));
             return;
         }
         Faction target = resolveFactionByName(args[1]);
         if (target == null) {
-            player.sendMessage(formatMessage("&cFaction introuvable."));
+            player.sendMessage(formatMessage("&cRoyaume introuvable."));
             return;
         }
         if (target.getId() == faction.getId()) {
@@ -1401,6 +1412,8 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             case ALREADY_DECLARED -> player.sendMessage(formatMessage(
                     "&cVotre déclaration de guerre contre " + target.getName()
                             + " est déjà en attente (réponse adverse requise)."));
+            case INSUFFICIENT_FUNDS -> player.sendMessage(formatMessage(
+                    "&cBanque insuffisante : 25 000 Cantox de chaque côté à l'acceptation."));
             case INVALID -> player.sendMessage(formatMessage("&cDéclaration impossible."));
         }
     }
@@ -1413,7 +1426,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
     private void handlePeace(Player player, String[] args) {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(formatMessage("&cVous devez être dans une faction."));
+            player.sendMessage(formatMessage("&cVous devez être dans un royaume."));
             return;
         }
         FactionRank rank = faction.getMemberRank(player.getUniqueId());
@@ -1423,12 +1436,12 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             return;
         }
         if (args.length < 2) {
-            player.sendMessage(formatMessage("&cUsage : /f peace <faction>"));
+            player.sendMessage(formatMessage("&cUsage : /r peace <royaume>"));
             return;
         }
         Faction target = resolveFactionByName(args[1]);
         if (target == null) {
-            player.sendMessage(formatMessage("&cFaction introuvable."));
+            player.sendMessage(formatMessage("&cRoyaume introuvable."));
             return;
         }
         var result = plugin.getDiplomatieManager().proposePeace(faction.getId(), target.getId());
@@ -1453,7 +1466,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
     private void handleSurrender(Player player, String[] args) {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(formatMessage("&cVous devez être dans une faction."));
+            player.sendMessage(formatMessage("&cVous devez être dans un royaume."));
             return;
         }
         FactionRank rank = faction.getMemberRank(player.getUniqueId());
@@ -1463,19 +1476,19 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             return;
         }
         if (args.length < 2) {
-            player.sendMessage(formatMessage("&cUsage : /f surrender <faction>"));
+            player.sendMessage(formatMessage("&cUsage : /r surrender <royaume>"));
             return;
         }
         Faction target = resolveFactionByName(args[1]);
         if (target == null) {
-            player.sendMessage(formatMessage("&cFaction introuvable."));
+            player.sendMessage(formatMessage("&cRoyaume introuvable."));
             return;
         }
         String error = plugin.getDiplomatieManager().surrender(faction.getId(), target.getId());
         if (error != null) {
             player.sendMessage(formatMessage("&c" + error));
         } else {
-            player.sendMessage(formatMessage("&eVotre faction a capitulé face à &c" + target.getName() + "&e."));
+            player.sendMessage(formatMessage("&eVotre royaume a capitulé face à &c" + target.getName() + "&e."));
         }
     }
 
@@ -1489,13 +1502,13 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             return;
         }
         if (args.length < 3) {
-            player.sendMessage(formatMessage("&cUsage : /f warend <factionA> <factionB>"));
+            player.sendMessage(formatMessage("&cUsage : /r warend <royaumeA> <royaumeB>"));
             return;
         }
         Faction factionA = resolveFactionByName(args[1]);
         Faction factionB = resolveFactionByName(args[2]);
         if (factionA == null || factionB == null) {
-            player.sendMessage(formatMessage("&cFaction introuvable (" + args[1] + " ou " + args[2] + ")."));
+            player.sendMessage(formatMessage("&cRoyaume introuvable (" + args[1] + " ou " + args[2] + ")."));
             return;
         }
         boolean ended = plugin.getDiplomatieManager()
@@ -1512,7 +1525,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
     private void handleAlly(Player player, String[] args) {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(formatMessage("&cVous devez être dans une faction."));
+            player.sendMessage(formatMessage("&cVous devez être dans un royaume."));
             return;
         }
         FactionRank rank = faction.getMemberRank(player.getUniqueId());
@@ -1522,12 +1535,12 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             return;
         }
         if (args.length < 2) {
-            player.sendMessage(formatMessage("&cUsage : /f ally <faction>"));
+            player.sendMessage(formatMessage("&cUsage : /r ally <royaume>"));
             return;
         }
         Faction target = resolveFactionByName(args[1]);
         if (target == null) {
-            player.sendMessage(formatMessage("&cFaction introuvable."));
+            player.sendMessage(formatMessage("&cRoyaume introuvable."));
             return;
         }
         if (target.getId() == faction.getId()) {
@@ -1538,8 +1551,50 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             player.sendMessage(formatMessage("&cVous êtes déjà alliés avec " + target.getName() + "."));
             return;
         }
-        plugin.getDiplomatieManager().proposeAlliance(faction.getId(), target.getId());
-        Bukkit.broadcastMessage(formatMessage("&a[Alliance] &e" + faction.getName() + " &7s'allie avec &e" + target.getName() + "&7."));
+        boolean alreadyPending = plugin.getDiplomatieManager().hasPendingAlliance(target.getId(), faction.getId());
+        if (!plugin.getDiplomatieManager().proposeAlliance(faction.getId(), target.getId())) {
+            player.sendMessage(formatMessage("&cImpossible de proposer cette alliance."));
+            return;
+        }
+        if (alreadyPending || plugin.getDiplomatieManager().isAllied(faction.getId(), target.getId())) {
+            Bukkit.broadcastMessage(formatMessage("&a[Alliance] &e" + faction.getName() + " &7et &e" + target.getName() + " &7sont alliés."));
+        } else {
+            player.sendMessage(formatMessage("&aProposition d'alliance envoyée à &e" + target.getName() + "&a. Elle expire dans 15 min."));
+            for (org.bukkit.entity.Player online : Bukkit.getOnlinePlayers()) {
+                Faction other = factionManager.getPlayerFaction(online.getUniqueId());
+                if (other != null && other.getId() == target.getId()) {
+                    online.sendMessage(formatMessage("&e" + faction.getName() + " &7propose une alliance. &e/r ally " + faction.getName()));
+                }
+            }
+        }
+    }
+
+    private void handleUnally(Player player, String[] args) {
+        Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
+        if (faction == null) {
+            player.sendMessage(formatMessage("&cVous devez être dans un royaume."));
+            return;
+        }
+        FactionRank rank = faction.getMemberRank(player.getUniqueId());
+        if (!faction.isLeader(player.getUniqueId())
+                && !permissionManager.hasPermission(faction.getId(), rank, FactionPermission.WAR)) {
+            player.sendMessage(formatMessage("&cRang insuffisant (Officier requis)."));
+            return;
+        }
+        if (args.length < 2) {
+            player.sendMessage(formatMessage("&cUsage : /r unally <royaume>"));
+            return;
+        }
+        Faction target = resolveFactionByName(args[1]);
+        if (target == null) {
+            player.sendMessage(formatMessage("&cRoyaume introuvable."));
+            return;
+        }
+        if (!plugin.getDiplomatieManager().endAlliance(faction.getId(), target.getId())) {
+            player.sendMessage(formatMessage("&cVous n'êtes pas alliés avec " + target.getName() + "."));
+            return;
+        }
+        Bukkit.broadcastMessage(formatMessage("&e[Alliance] &e" + faction.getName() + " &7rompt l'alliance avec &e" + target.getName() + "&7."));
     }
 
     private Faction resolveFactionByName(String input) {
@@ -1558,7 +1613,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
     private void handlePerms(Player player, String[] args) {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage(formatMessage("&cVous devez être dans une faction."));
+            player.sendMessage(formatMessage("&cVous devez être dans un royaume."));
             return;
         }
 
@@ -1570,18 +1625,27 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             }
         }
 
-        player.sendMessage(formatMessage("&7=== Permissions par grade (fixes) ==="));
+        if (args.length < 2) {
+            plugin.getUIManager().getNavigationManager()
+                    .openUI(player, new fr.cantale.plugin.ui.inventory.FactionPermsUI(plugin, player, faction));
+            return;
+        }
+
+        player.sendMessage(formatMessage("&7=== Permissions par grade ==="));
         for (FactionRank rank : ranks) {
             player.sendMessage(formatMessage("&6" + rank.getDisplayName() + " &7:"));
-            for (FactionPermission perm : FactionPermissions.getGranted(rank)) {
-                player.sendMessage(formatMessage("  &a✓ &7" + formatPermissionLabel(perm)));
+            for (FactionPermission perm : FactionPermission.values()) {
+                if (!perm.visibleInMatrix()) continue;
+                if (permissionManager.hasPermission(faction.getId(), rank, perm)) {
+                    player.sendMessage(formatMessage("  &a✓ &7" + formatPermissionLabel(perm)));
+                }
             }
             if (rank == FactionRank.RECRUIT) {
                 player.sendMessage(formatMessage("  &8(grade minimal — peu de droits)"));
             }
         }
         player.sendMessage(formatMessage("&7Le &6Leader &7(créateur) a toutes les permissions."));
-        player.sendMessage(formatMessage("&7Promouvez vos membres avec &e/f promote &7pour leur donner plus de droits."));
+        player.sendMessage(formatMessage("&7Promouvez vos membres avec &e/r promote &7pour leur donner plus de droits."));
     }
 
     private String formatPermissionLabel(FactionPermission perm) {
@@ -1600,9 +1664,131 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             case CULTURES -> "Fermes publiques (récolte par non-membres)";
             case SET_PERMS -> "Gérer les permissions";
             case RAID -> "Déclarer des raids";
-            case PASDIC -> "Gérer les PASDIC";
+            case PASDIC -> "Gérer les claims renforcés";
             case WAR -> "Déclarer la guerre / la paix";
+            case BUILD -> "Poser / casser";
+            case CONTAINERS -> "Ouvrir les coffres";
+            case SPAWNERS -> "Spawners";
+            case HOME_TP -> "Homes : téléportation";
+            case HOME_SET -> "Homes : poser / retirer";
+            case SHOP -> "Rshop";
         };
+    }
+
+    private void handleKingdomPrestige(Player player) {
+        Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
+        if (faction == null) {
+            player.sendMessage(formatMessage("&cVous n'êtes pas dans un royaume."));
+            return;
+        }
+        int points = faction.getPrestige();
+        int tier = fr.cantale.plugin.prestige.PrestigeRules.kingdomTier(points);
+        player.sendMessage(formatMessage("&7Prestige royaume &eR" + tier + " &7— &e" + points + " &7pts"));
+        player.sendMessage(formatMessage("&7Claims &e" + faction.getClaimCount() + "&7/&e" + faction.getMaxClaims()
+                + " &7· homes max &e" + faction.getMaxHomes()
+                + " &7· warps max &e" + faction.getMaxWarps()));
+        int next = fr.cantale.plugin.prestige.PrestigeRules.nextKingdomThreshold(points);
+        if (tier < 5) {
+            player.sendMessage(formatMessage("&7Prochain palier R" + (tier + 1) + " à &e" + next + " &7pts."));
+        }
+    }
+
+    private void handleKingdomHome(Player player, String[] args) {
+        Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
+        if (faction == null) {
+            player.sendMessage(formatMessage("&cVous n'êtes pas dans un royaume."));
+            return;
+        }
+        FactionHomeDAO dao = new FactionHomeDAO(plugin);
+        if (args.length < 2 || args[0].equalsIgnoreCase("homes")) {
+            List<FactionHome> homes = dao.list(faction.getId());
+            if (homes.isEmpty()) {
+                player.sendMessage(formatMessage("&7Aucun home de royaume. Officier+ : &e/r sethome <nom>"));
+                return;
+            }
+            player.sendMessage(formatMessage("&6Homes de royaume &7(" + homes.size() + "/" + faction.getMaxHomes() + ")"));
+            for (FactionHome home : homes) {
+                player.sendMessage(formatMessage("&e" + home.name() + " &7— /r home " + home.name()));
+            }
+            return;
+        }
+        if (!permissionManager.hasPermission(faction, player.getUniqueId(), FactionPermission.HOME_TP)) {
+            player.sendMessage(formatMessage("&cTu n'as pas la permission d'utiliser les homes de royaume."));
+            return;
+        }
+        FactionHome home = dao.find(faction.getId(), args[1]);
+        if (home == null) {
+            player.sendMessage(formatMessage("&cHome introuvable."));
+            return;
+        }
+        org.bukkit.World world = Bukkit.getWorld(home.world());
+        if (world == null) {
+            player.sendMessage(formatMessage("&cLe monde de ce home n'est plus chargé."));
+            return;
+        }
+        org.bukkit.Location loc = new org.bukkit.Location(world, home.x(), home.y(), home.z());
+        plugin.getTeleportDelayManager().requestTeleport(player, loc, false, true, () ->
+                player.sendMessage(formatMessage("&aTéléporté au home &e" + home.name() + "&a.")));
+    }
+
+    private void handleSetKingdomHome(Player player, String[] args) {
+        Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
+        if (faction == null) {
+            player.sendMessage(formatMessage("&cVous n'êtes pas dans un royaume."));
+            return;
+        }
+        if (!permissionManager.hasPermission(faction, player.getUniqueId(), FactionPermission.HOME_SET)) {
+            player.sendMessage(formatMessage("&cTu n'as pas la permission de poser un home de royaume."));
+            return;
+        }
+        if (args.length < 2) {
+            player.sendMessage(formatMessage("&cUsage : /r sethome <nom>"));
+            return;
+        }
+        if (!fr.cantale.plugin.world.WorldRules.claimsAllowed(player.getWorld().getName())) {
+            player.sendMessage(formatMessage("&cLes homes de royaume se posent dans le monde Build."));
+            return;
+        }
+        Claim claim = factionManager.getClaimAt(player.getWorld().getName(),
+                player.getLocation().getChunk().getX(), player.getLocation().getChunk().getZ());
+        if (claim == null || claim.getFactionId() != faction.getId()) {
+            player.sendMessage(formatMessage("&cLe home doit être dans un claim de votre royaume."));
+            return;
+        }
+        String name = args[1];
+        FactionHomeDAO dao = new FactionHomeDAO(plugin);
+        FactionHome existing = dao.find(faction.getId(), name);
+        if (existing == null && dao.list(faction.getId()).size() >= faction.getMaxHomes()) {
+            player.sendMessage(formatMessage("&cQuota de homes atteint (&e" + faction.getMaxHomes() + "&c). Montez le prestige du royaume, ou achetez un slot extra à R5 via /shop custom."));
+            return;
+        }
+        org.bukkit.Location loc = player.getLocation();
+        if (!dao.upsert(faction.getId(), player.getUniqueId(), name, loc.getWorld().getName(), loc.getX(), loc.getY(), loc.getZ())) {
+            player.sendMessage(formatMessage("&cImpossible d'enregistrer le home."));
+            return;
+        }
+        player.sendMessage(formatMessage("&aHome de royaume &e" + name + " &adéfini."));
+    }
+
+    private void handleDelKingdomHome(Player player, String[] args) {
+        Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
+        if (faction == null) {
+            player.sendMessage(formatMessage("&cVous n'êtes pas dans un royaume."));
+            return;
+        }
+        if (!permissionManager.hasPermission(faction, player.getUniqueId(), FactionPermission.HOME_SET)) {
+            player.sendMessage(formatMessage("&cTu n'as pas la permission de retirer un home de royaume."));
+            return;
+        }
+        if (args.length < 2) {
+            player.sendMessage(formatMessage("&cUsage : /r delhome <nom>"));
+            return;
+        }
+        if (!new FactionHomeDAO(plugin).delete(faction.getId(), args[1])) {
+            player.sendMessage(formatMessage("&cHome introuvable."));
+            return;
+        }
+        player.sendMessage(formatMessage("&aHome &e" + args[1] + " &aretiré."));
     }
 
     private String formatMessage(String msg) {
@@ -1616,10 +1802,10 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             String prefix = args[0].toLowerCase();
             List<String> subs = new ArrayList<>(Arrays.asList("create", "rename", "name", "renommer", "invite", "accept", "deny", "leave", "info", "list", "members",
                     "join", "kick", "ban", "promote", "demote", "claim", "unclaim", "autoclaim",
-                    "spawn", "go", "setspawn", "warp", "setwarp", "delwarp",
-                    "map", "bank", "power", "pouvoir", "secret", "pasdic", "protect", "raid", "revive", "reanimer",
+                    "spawn", "go", "setspawn", "home", "homes", "sethome", "delhome", "prestige", "warp", "setwarp", "delwarp",
+                    "map", "bank", "power", "pouvoir", "secret", "claimrenforce", "renforce", "pasdic", "protect", "raid", "revive", "reanimer",
                     "metier", "skill", "vuln", "creneau", "banniere", "siege",
-                    "war", "enemy", "peace", "surrender", "ally", "perms", "help", "disband"));
+                    "war", "enemy", "peace", "surrender", "ally", "unally", "neutral", "perms", "help", "disband"));
             // Sous-commandes staff : ne pas les suggérer aux joueurs sans la permission.
             if (sender instanceof Player p && p.hasPermission(AdminBypassManager.PERMISSION)) {
                 subs.add("bypass");
@@ -1653,7 +1839,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
                         .filter(s -> s.startsWith(args[1].toLowerCase()))
                         .collect(Collectors.toList());
             }
-            if (sub.equals("pasdic") || sub.equals("protect")) {
+            if (sub.equals("claimrenforce") || sub.equals("renforce") || sub.equals("pasdic") || sub.equals("protect")) {
                 return Arrays.asList("confirm").stream()
                         .filter(s -> s.startsWith(args[1].toLowerCase()))
                         .collect(Collectors.toList());
@@ -1674,8 +1860,14 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
                         .filter(n -> n.toLowerCase().startsWith(prefix))
                         .collect(Collectors.toList());
             }
-            if (sub.equals("war") || sub.equals("enemy") || sub.equals("peace") || sub.equals("surrender")
-                    || sub.equals("ally") || sub.equals("warend")) {
+            if (sub.equals("war")) {
+                List<String> war = new ArrayList<>(Arrays.asList("restitute", "accept-casus"));
+                factionManager.getAllFactions().stream().map(Faction::getName).forEach(war::add);
+                String prefix = args[1].toLowerCase();
+                return war.stream().filter(n -> n.toLowerCase().startsWith(prefix)).collect(Collectors.toList());
+            }
+            if (sub.equals("enemy") || sub.equals("peace") || sub.equals("surrender")
+                    || sub.equals("ally") || sub.equals("unally") || sub.equals("neutral") || sub.equals("warend")) {
                 String prefix = args[1].toLowerCase();
                 return factionManager.getAllFactions().stream()
                         .map(Faction::getName)

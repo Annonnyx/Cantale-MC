@@ -51,7 +51,7 @@ public class HarvestDepositUI implements Listener {
             inventory.setItem(i, pane(Material.GRAY_STAINED_GLASS_PANE, " "));
         }
         inventory.setItem(30, pane(Material.LIME_CONCRETE, "§a§lDéposer",
-                "§7Convertit le " + label + " en points faction."));
+                "§7Convertit le " + label + " en points royaume."));
         inventory.setItem(32, pane(Material.RED_CONCRETE, "§c§lAnnuler",
                 "§7Ferme et te rend les items."));
         inventory.setItem(31, pane(icon, "§e§l" + label,

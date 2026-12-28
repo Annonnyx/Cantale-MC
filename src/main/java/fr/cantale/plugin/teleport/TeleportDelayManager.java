@@ -54,6 +54,11 @@ public class TeleportDelayManager implements Listener {
         if (player.hasPermission("cantale.admin")) {
             return true;
         }
+        if (plugin.getSubscriptionManager() != null
+                && fr.cantale.plugin.rank.SubscriptionRules.instantTeleport(
+                        plugin.getSubscriptionManager().perkRank(player.getUniqueId()))) {
+            return true;
+        }
         var modCmd = plugin.getModerationCommand();
         return modCmd != null
                 && modCmd.getTraceManager() != null

@@ -24,7 +24,7 @@ const SOURCE_LABEL: Record<ChatSource, string> = {
   discord: "Discord",
   web: "Web",
   system: "Système",
-  faction: "Fac",
+  faction: "Royaume",
 };
 
 function formatTime(iso: string): string {
@@ -205,9 +205,9 @@ export function ChatPanel({
                 ? "border-ember text-ember-glow"
                 : "border-iron-line text-steel-light hover:text-bone"
             }`}
-            title={hasFaction ? factionName ?? "Faction" : "Rejoins une faction pour ouvrir cet onglet"}
+            title={hasFaction ? factionName ?? "Royaume" : "Rejoins un royaume pour ouvrir cet onglet"}
           >
-            Faction{factionName ? ` · ${factionName}` : ""}
+            Royaume{factionName ? ` · ${factionName}` : ""}
           </button>
         </div>
         <span
@@ -226,7 +226,7 @@ export function ChatPanel({
         {messages.length === 0 ? (
           <p className="font-tech text-xs uppercase tracking-[0.2em] text-steel">
             {scope === "faction"
-              ? "Aucun message de faction pour l'instant. En jeu : /fc ou /f c"
+              ? "Aucun message de royaume pour l'instant. En jeu : /rc"
               : "Le fil est silencieux — les messages du serveur apparaîtront ici."}
           </p>
         ) : (
@@ -260,7 +260,7 @@ export function ChatPanel({
                 onChange={(e) => setDraft(e.target.value)}
                 placeholder={
                   scope === "faction"
-                    ? `Faction${factionName ? ` ${factionName}` : ""}…`
+                    ? `Royaume${factionName ? ` ${factionName}` : ""}…`
                     : speaker
                       ? `Parler en tant que ${speaker}…`
                       : "Ton message…"
@@ -281,14 +281,14 @@ export function ChatPanel({
             )}
             <p className="font-tech text-[10px] uppercase tracking-[0.2em] text-steel">
               {scope === "faction"
-                ? "Visible uniquement pour ta faction (~2 s). En jeu : /fc"
+                ? "Visible uniquement pour ton royaume (~2 s). En jeu : /rc"
                 : "Visible en jeu sous [Web] — délai ~2 s."}
             </p>
           </form>
         ) : scope === "faction" ? (
           <p className="text-sm text-steel-light">
-            Rejoins une faction (compte lié) pour utiliser cet onglet. En jeu :{" "}
-            <span className="font-tech text-ember-glow">/fc</span> bascule le chat faction.
+            Rejoins un royaume (compte lié) pour utiliser cet onglet. En jeu :{" "}
+            <span className="font-tech text-ember-glow">/rc</span> bascule le chat de royaume.
           </p>
         ) : (
           <p className="text-sm leading-relaxed text-steel-light">

@@ -16,7 +16,13 @@ public enum FactionPermission {
     SECRET("secret", false),
     RAID("raid", false),
     PASDIC("pasdic", false),
-    WAR("war", false);
+    WAR("war", false),
+    BUILD("build", false),
+    CONTAINERS("containers", false),
+    SPAWNERS("spawners", false),
+    HOME_TP("hometp", false),
+    HOME_SET("homeset", false),
+    SHOP("shop", false);
 
     private final String name;
     private final Object defaultValue;
@@ -30,14 +36,23 @@ public enum FactionPermission {
         return "Cantale." + name;
     }
 
+    public String storageKey() {
+        return name;
+    }
+
     public Object getDefaultValue() {
         return defaultValue;
+    }
+
+    /** Permissions visibles dans la matrice S1. RAID / SECRET restent dans le code, hors GUI. */
+    public boolean visibleInMatrix() {
+        return this != SECRET && this != RAID;
     }
 
     public static FactionPermission fromString(String name) {
         String cleanName = name.startsWith("Cantale.") ? name.substring(8) : name;
         for (FactionPermission perm : values()) {
-            if (perm.name.equalsIgnoreCase(cleanName)) {
+            if (perm.name.equalsIgnoreCase(cleanName) || perm.name().equalsIgnoreCase(cleanName)) {
                 return perm;
             }
         }

@@ -1,5 +1,8 @@
 # TODO Cantale
 
+> **Saison 1 (refonte)** — la todo séquencée d’implémentation est dans [`docs/TODO_SAISON_1.md`](docs/TODO_SAISON_1.md). Source de vérité : [`docs/CAHIER_DES_CHARGES_REFONTE.md`](docs/CAHIER_DES_CHARGES_REFONTE.md) v1.1. Le contenu historique ci-dessous est conservé.
+> Preview site : `http://localhost:3010` · planches DA : `http://localhost:3010/design` (7 planches). Live : L’Oriflamme, fond plat, header sombre. Wiki et vitrine alignés sur le serveur S1 fini. Observatoire `/stats` : KPI + courbes ECharts, filtres, états vides. Plugin compilé Paper 26.3 / Java 25 (`docs/PORTAGE_PAPER_26_3.md`). FAQ S1, `/guide`, `/mondes`, `/faq` joueur, kit, respawn libre, prestige P/R, homes de royaume, `/r perms`, claim renforcé, patrimoine, alliance mutuelle, PNJ hub, `/sell`, `/boutique`, daily 1 000, spawners 8 s. Bot Discord : `/help` `/aide` S1, sanctions en jeu relayées vers mod-logs. Lot 5 livré (`/rshop`, `/ec` 54, caisses S1, items Vie/Rune hors gameplay). Lots 6–7 plugin : loot par lieu, guerre mutuelle, casus belli, fenêtre 18h–22h, kit de siège, `/top` 4 boards, saison 90 j, soft reset. Site : prestige / diplomatie live, 4 classements S1, `/connexion` Bedrock Floodgate. Pack S1 sources + zip (SHA-1 `3de371b22fcd9af4c6a568c3e6cfeb1c4f131ed0`). Fabric 26.3 compilé (`ClientMod/build/libs/cantale-client-1.0.0.jar`). Boutique : abonnements 2,99 / 5,99 / 13,99 € (Aventurier bleu, VIP rouge, GOAT doré), tableau comparatif, roulette hebdo, paiement bientôt. Site prod Vercel `site-cantale` (`dpl_GkiUWQknYqkYKuP6FVNQbh3KsZR7`) aliasé sur www.cantale.world. Mondes S1 alignés CDC : PvP par monde, homes Build, coffres farm Ressources, bordure 528, RTP zone / hors claims, timer `/mondes`. Homes perso : 3 / 5 / 8 / 13 selon grade. Shop `/shop custom` : slots, clés, outils, Statio-Lytras. Restent : paiement réel, jars Via / Geyser / Floodgate / Grim, retest bêta, recette CDC §20, boot serveur, SHA pack live, refonte visuelle quêtes / collections.
+
 ## Ajouts & Correctifs Plugin (fin août 2026)
 - [x] **`/fw` warps de faction publics (fusion check + local)** : commande top-level `/fw` (aliases `/fwarp` `/fwarps`). Live = table historique `faction_warps` (données existantes, quota pouvoir, create dans un claim, UI faction, permission Officier+ `FWARP`, noms uniques globaux). `/fw` liste serveur, `/fw <nom>` TP public (warmup `/warp`), `/fw create` / `/fw delete`. Alias `/f setwarp` / `/f warp` / `/f delwarp` conservés. Spawn fac (`/f setspawn`) non touché. Le commit `check` apportait une 2e table `fwarps` (sans quota ni claim) — classes conservées, non branchées sur `/fw`.
 - [x] **Shop Update (Loots de Mobs)** : Ajout de la chair putréfiée, slimeball, œil d'araignée, crème de magma, larme de ghast, etc. dans `MOB_DROPS`. SAND et GUNPOWDER restent absents (anti-farm TNT).
@@ -26,6 +29,7 @@
 ## Phase 3 — mondes, sièges, métiers (2026-11-07)
 
 - [x] **3.1 Mondes** : `world_hub` (sanctuaire, pas de PvP ni de faim), `world_factions` (citadelles, claims), `world_resources` (aucun claim, filons reposés toutes les 6 h sur les blocs naturels, camp central épargné), `world_warzone` (aucun claim, PvP forcé, gisements rares toutes les 12 h, KOTH 3 min, +400 Cantox de banque, 4 prises/faction/jour, 45 min entre deux). Création au démarrage sans effacer un monde déjà là. Relief amplifié pour citadelles et warzone (pas de datapack versionné dans le dépôt). `/claim` refusé hors `world_factions` et l'overworld historique `world`. `/spawn` va au sanctuaire. `/rtp` ne dépose pas en warzone depuis un autre monde. Warp, home, tpa et spawn de faction sont des destinations choisies.
+- [x] **Mondes S1 CDC** : PvP hub / Ressources / wilderness Build interdit hors event PvP global ; claims Build gardent siège / guerre / fenêtre ; combattant et staff bypass. Chute et portails hub annulés. Homes perso uniquement monde Build. Coffres / tonneaux / shulkers autorisés en wilderness Ressources. Bordure 528 blocs centrée 0,0 sur Ressources et Warzone. `/rtp` Ressources dans la zone de farm ; `/rtp` Build refuse un chunk claimé. `/mondes` affiche le prochain reset 6 h / 12 h ; Retour spawn en slot 18, Fermer en 22.
 - [x] **3.2 Sièges** : bannière (`/f banniere`) posée par un officier dans un claim ennemi. Son serveur + Discord (log explicite si le bot ou le salon factions manque). Créneau par faction, défaut 18:00–22:00 (`/f vuln`). Hors créneau, le raid ne démarre pas et le grief de siège ne passe pas. Un seul siège actif par attaquant et par défenseur, y compris tant que la régénération n'est pas finie. Blocs cassés ou posés dans `siege_block_changes`. 30 min après la fin, restauration progressive. Un redémarrage reprend la file. Le PvP de claim pendant le siège actif (dans le créneau) reprend la règle du raid. Une guerre seule ne l'ouvre pas. PASDIC bloque avant.
 - [x] **3.3 Métiers** : un choix par membre (`/f metier`), table `player_skills`. Premier choix gratuit, puis 2 500 Cantox (débit atomique) et 6 h, refusé en combat. Plafond 5 membres. Architecte : jusqu'à 4 tentatives pour casser un bloc de siège. Négociant : jusqu'à −20 % sur la taxe de territoire et l'achat de pouvoir (pas de monnaie créée). Artisan : enclume jamais sous 1 niveau, potions +15 s par artisan jusqu'à +60 s. Chevalier : en `world_warzone` seulement, +3 %/membre jusqu'à +15 % infligés, −2 %/membre jusqu'à −10 % reçus.
 
@@ -851,6 +855,8 @@
 - [x] Fix vote : toujours 1–3 Cadeaux du Roi (plus de loot Rare/Épique au vote), matching Votifier souple (serveur-prive / serveurliste / top-serveurs), messages publics corrects, `/vote` sans liste Rare|Épique
 - [x] Mise à jour des URLs de vote et suppression des sites obsolètes (config.yml)
 - [x] Onglet statistiques dans `/profile`
+- [x] Page publique `/stats` : observatoire S1 dense (KPI, ECharts, filtres, états vides) — chiffres réels uniquement, courbes prêtes si le registre est vide
+- [x] Vérif visuelle `/stats` : canvas ECharts hydratés, filtres OK ; correctifs hydratation titres (`TitleMotion` après la page), libellés vides hors axes, donuts à zéro sans parts égales fictives, dates de courbes sans chevauchement
 - [x] Message d'obtention de tag invitant à activer dans `/profile`
 - [x] Commande admin `/tag color`
 - [x] Unification rank / permissions + ajout du grade `ADMIN`
@@ -1199,3 +1205,38 @@
   `textures/item/README.md`).
 - [ ] **Manuel** : remplir `plugins/CantalePlugin/crate.yml` avec les coords spawn (F3 Looking at / 2 coins fontaine) puis `/crate reload`
 - [ ] Tester en jeu : clef sur coffre spawn, boîte aux lettres, autel, jet pièce dans zone fontaine uniquement
+
+## CDC refonte S1 — raretés Couronnes (27 décembre 2026)
+- [x] **Documentation uniquement** : `docs/CAHIER_DES_CHARGES_REFONTE.md` passé en **1.1**. Grille boutique : Commun 10, Rare 45, Épique 250, Mythique 1 000 Couronnes ; Légendaire via ticket d’or. Solde unique. Interprétation A (paliers boutique) retenue. Prix euros, quantités gagnées vs achetées, et palier pass / abonnement encore ouverts. Aucun gameplay implémenté.
+- [ ] Trancher les points ouverts §21 (euros, earn vs buy, lecture A/B si correction, fusion ticket d’or / ticket caisse Légendaire).
+
+## Site — découvrabilité Google et assistants IA (27 décembre 2026)
+- [x] **SEO S1** : `robots.ts` (pages publiques, CSS/JS, sitemap www), `sitemap.ts` (routes S1 + `/a-propos` + fiches royaume), canonical / OG / Twitter, JSON-LD Organization + WebSite + VideoGame + FAQ, `/llms.txt` et `/llms-full.txt`, page `/a-propos`. Hôte canonique `https://www.cantale.world`. IP `play.cantale.world`.
+
+## Saison 1 — pack, HUD, copy, Bedrock (27 décembre 2026)
+- [x] Resource pack S1 : `pack.mcmeta` sans « Trois vies », format 26.3 `[97, 1]`, lang mort/respawn libre, police sans glyphes de cœurs. PNG `vie.png` / `cantale_life_*.png` conservés, plus branchés. Zip `cantale-resourcepack.zip` / `resourcepack.zip` régénérés.
+- [x] Mod Fabric 26.3 : HUD sans vies, libellés royaume / claim renforcé. Compile `./gradlew build` OK (`cantale-client-1.0.0.jar`, Java 25).
+- [x] Copy plugin : `/r info` prestige, banque sans achat de pouvoir, events sans pouvoir, bossbar prestige, aide revive masquée.
+- [ ] Ops pack : héberger le zip et poser SHA-1 live. Art caisses / garde encore manuel.
+
+## Saison 1 — suite plugin (27 décembre 2026)
+- [x] Wanted S1 : chasseurs `/wanted join|leave`, pings hors hub / hors claim, alertes co/deco, prime staff, Serial Killer hors gameplay.
+- [x] Mini-jeux / tournois / KOTH d’event + bossbar ; keep inventory ; Cantalame confisquée.
+- [x] `/waradmin`, `/jury`, relais Discord guerres / wanted / events / VoteParty / saison / kick-mute.
+- [x] `/link` Bedrock Floodgate (plugin). Site `/connexion` Bedrock Floodgate : même `/link`, UUID distinct, skins Geyser.
+- [x] Quêtes mensuelles ; pass piste Couronnes (`/pass premium`, prix §21).
+- [ ] Ops : jars Via / Geyser / Floodgate / Grim sur Paper 26.3 ; publier le zip pack S1 (SHA-1 `3de371b22fcd9af4c6a568c3e6cfeb1c4f131ed0`).
+- [x] Site : fiches prestige / diplomatie live + 4 classements S1. Boutique refondue : abonnements, roulette, Couronnes, jamais Cantox. Paiement bientôt.
+- [ ] Recalibrage éco bêta ~100 M (CDC §8.2, §19) après mesures live.
+- [x] GUI Bedrock clic simple : claims, warps, carte monde, shop mode vente.
+- [x] Exemption fly claim : `/fly` + `GrimBridge` si `allowFlight`. Jar Grim live = ops.
+
+## Site — corrections revue IA (27 décembre 2026)
+- [x] Compteur header : « Serveur ouvert » si l’API échoue ou si moins de 3 joueurs ; jamais de faux compte. Split-flap : tuiles `aria-hidden`, une lecture `sr-only`, hold 6,5 s conservé. Contact public `contact@cantale.world`. Canonical www. Accueil : jargon simplifié, leftover vies limitées retiré, guide Java/Bedrock. Menu : Discord + Boutique. `/boutique` vitrine Couronnes. Mobile / coarse / reduced-motion : Threads, Lenis, GSAP, particules allégés.
+- [x] Passe visuelle preview `:3010` : tampon boutique `w-fit` (plus de barre pleine largeur), menu mobile opaque et scrollable, grille `/a-propos` sans dalle crème sur la case vide, tuiles split-flap contrastées, jargon « claims » retiré de l’accueil.
+- [ ] **Ops** : 301 apex → www (Vercel encore en 307), MX/alias `contact@cantale.world`, redirections DNS `.fun` / `.store` hors dépôt, confirmer le port Bedrock 19132. Légal micro-entreprise / CGV / médiateur / remboursement mineurs : plus tard.
+
+## Documentation interfaces / GUI (28 décembre 2026)
+- [x] Inventaire exhaustif : `docs/INTERFACES_GUI.md` (GUI, conditions, slots, items custom, pack, HUD Fabric, écarts pack vs code). Guides UI / pack historiques liés vers ce document maître.
+- [x] Aperçu hors-jeu des interfaces : `docs/gui-preview/index.html` (console `/cantale` `/f` `/ah` `/shop` `/boutique`, GUI Paper, items custom, HUD Fabric). Ouvrir sans lancer Minecraft.
+- [x] `docs/INTERFACES_GUI.md` : index S1 sans vies / `LifeUI` / runes de fortification ; reliquats hors S1 documentés ; claim renforcé sous le nom joueur.

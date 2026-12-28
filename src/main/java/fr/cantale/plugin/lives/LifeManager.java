@@ -11,6 +11,13 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.UUID;
 
+/**
+ * Système de vies de l'ancienne identité hardcore.
+ * Conservé pour compatibilité dépôt ; hors identité Saison 1 (respawn libre, lot 6).
+ *
+ * @deprecated Saison 1 : respawn infini, plus de vies.
+ */
+@Deprecated
 public class LifeManager {
 
     private final CantalePlugin plugin;
@@ -62,6 +69,11 @@ public class LifeManager {
     public void handleDeath(Player player, ItemStack[] inventorySnapshot) {
         UUID uuid = player.getUniqueId();
         Location deathLoc = player.getLocation();
+
+        if (!plugin.getConfigManager().isLivesGameplayEnabled()) {
+            playerDAO.incrementDeaths(uuid, deathLoc, inventorySnapshot);
+            return;
+        }
         
         // Les admins ont des vies illimitées (pas de keepInventory forcé ici)
         if (player.hasPermission("cantale.admin")) {
@@ -92,6 +104,14 @@ public class LifeManager {
      */
     public void handleCombatDisconnect(Player player) {
         UUID uuid = player.getUniqueId();
+        if (!plugin.getConfigManager().isLivesGameplayEnabled()) {
+            // Loot S1 déjà appliqué par CombatTagManager avant la fin du tag.
+            if (plugin.getDeathLootListener() == null) {
+                dropCombatLogInventory(player);
+            }
+            playerDAO.incrementDeaths(uuid, player.getLocation());
+            return;
+        }
         int currentLives = getLives(uuid);
 
         playerDAO.incrementDeaths(uuid, player.getLocation());
@@ -112,6 +132,7 @@ public class LifeManager {
 
     public void enforceMaxLives(Player player) {
         if (player == null) return;
+        if (!plugin.getConfigManager().isLivesGameplayEnabled()) return;
         UUID uuid = player.getUniqueId();
         int current = getLives(uuid);
         if (current > 3) {
@@ -146,6 +167,20 @@ public class LifeManager {
      */
     public boolean grantLifeIfDepleted(UUID uuid) {
         return playerDAO.grantLifeIfDepleted(uuid, LifeRules.LIVES_ON_RETURN);
+    }
+
+    /** Déco combat S1 : drop le stuff (hors EC/PC) puis vide l'inventaire. */
+    private void dropCombatLogInventory(Player player) {
+        if (player == null || !player.isOnline()) {
+            return;
+        }
+        Location loc = player.getLocation();
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (item != null && !item.getType().isAir()) {
+                player.getWorld().dropItemNaturally(loc, item.clone());
+            }
+        }
+        player.getInventory().clear();
     }
 
     private void banPlayer(Player player) {

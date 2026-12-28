@@ -36,7 +36,7 @@ public class FactionMembersUI extends BaseUI {
 
         setItem(4, Material.PLAYER_HEAD, "§6§l" + faction.getName(),
             "§7Membres : §e" + faction.getMemberCount(),
-            "§7Power : §e" + faction.getPower());
+            "§7Prestige : §e" + faction.getPrestige());
 
         int slot = 9;
         for (UUID uuid : memberList) {

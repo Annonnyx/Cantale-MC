@@ -19,14 +19,14 @@ export async function requireFactionLeader(slug: string): Promise<FactionLeaderC
 
   const faction = await getFactionBySlug(slug);
   if (!faction) {
-    return { ok: false, response: Response.json({ error: "Faction inconnue." }, { status: 404 }) };
+    return { ok: false, response: Response.json({ error: "Royaume inconnu." }, { status: 404 }) };
   }
 
   if (check.user.mc?.uuid !== faction.leaderUuid) {
     return {
       ok: false,
       response: Response.json(
-        { error: "Seul le leader de cette faction peut faire ça." },
+        { error: "Seul le chef de ce royaume peut faire ça." },
         { status: 403 },
       ),
     };

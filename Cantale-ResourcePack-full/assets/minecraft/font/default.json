@@ -5,20 +5,6 @@
       "advances": { " ": 4, "\u200c": -1 }
     },
     {
-      "type": "bitmap",
-      "file": "minecraft:gui/sprites/hud/cantale_life_full.png",
-      "ascent": 8,
-      "height": 9,
-      "chars": ["\uE000"]
-    },
-    {
-      "type": "bitmap",
-      "file": "minecraft:gui/sprites/hud/cantale_life_empty.png",
-      "ascent": 8,
-      "height": 9,
-      "chars": ["\uE001"]
-    },
-    {
       "type": "reference",
       "id": "minecraft:include/default"
     },

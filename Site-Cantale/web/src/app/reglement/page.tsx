@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Stamp } from "@/components/ui/stamp";
+import { publicPageMetadata } from "@/lib/site-seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
   title: "Règlement",
   description:
-    "Le règlement officiel de CANTALE : respect, gameplay hardcore à trois vies, factions, économie, grades premium et modération. En jouant, tu l'acceptes dans son intégralité.",
-};
+    "Le règlement officiel de CANTALE Saison 1 : respect, royaumes, quatre mondes, économie, Couronnes et modération. En jouant, tu l'acceptes dans son intégralité.",
+  path: "/reglement",
+});
 
 type SeverityTone = "ember" | "gold" | "steel";
 
@@ -30,7 +32,7 @@ type RuleSection = {
   rules: Rule[];
 };
 
-const LAST_UPDATE = "Août 2026";
+const LAST_UPDATE = "Décembre 2026";
 
 function Cmd({ children }: { children: ReactNode }) {
   return (
@@ -83,28 +85,40 @@ const SECTIONS: RuleSection[] = [
   {
     id: "gameplay",
     num: "02",
-    label: "Trois vies, une légende",
-    title: "Gameplay & vies",
-    nav: "Gameplay & Vies",
+    label: "Survie & royaumes",
+    title: "Gameplay",
+    nav: "Gameplay",
     rules: [
       {
-        title: "Trois vies, pas une de plus",
+        title: "Respawn libre",
         description:
-          "Chaque mort retire une vie. À zéro vie, le bannissement est automatique. Les admins ne redonnent pas de vies, sauf circonstances exceptionnelles documentées.",
-        severity: { tone: "ember", label: "Automatique & irréversible" },
+          "La Saison 1 n’a pas de vies limitées. Tu réapparais après chaque mort. Le stuff suit les règles du lieu : warzone et siège, drop au sol ailleurs, keep inventory en event.",
+        severity: { tone: "steel", label: "Info" },
       },
       {
-        title: "Le PvP est ouvert",
+        title: "Le PvP suit le monde",
         description:
-          "N’importe qui peut attaquer n’importe qui hors des zones protégées. C’est la loi de Cantale.",
+          "Hub, monde Build et monde Ressources : PvP coupé hors guerre. Warzone : PvP forcé. En guerre, les claims ne sont vulnérables que pendant la fenêtre 18h–22h.",
         severity: { tone: "steel", label: "Info" },
+      },
+      {
+        title: "Bedrock est supporté",
+        description:
+          "Les joueurs Bedrock rejoignent dès la Saison 1. La minimap officielle Fabric reste Java uniquement. Les claims se lisent via /r map et les messages d’entrée.",
+        severity: { tone: "steel", label: "Info" },
+      },
+      {
+        title: "Minimaps tierces interdites",
+        description:
+          "JourneyMap, Xaero, VoxelMap et toute autre minimap tierce sont interdites. Le mod Fabric Cantale est optionnel.",
+        severity: { tone: "gold", label: "Sanction" },
       },
       {
         title: "Items custom non craftables",
         description: (
           <>
             Les items forgés s’obtiennent uniquement via <Cmd>/ah</Cmd>, les échanges{" "}
-            <Cmd>/trade</Cmd> ou les récompenses de grade. Aucun craft possible.
+            <Cmd>/trade</Cmd>, les caisses ou les événements. Aucun craft possible.
           </>
         ),
         severity: { tone: "steel", label: "Info" },
@@ -127,31 +141,31 @@ const SECTIONS: RuleSection[] = [
     id: "factions",
     num: "03",
     label: "Territoire & alliances",
-    title: "Factions & territoire",
-    nav: "Factions",
+    title: "Royaumes & territoire",
+    nav: "Royaumes",
     rules: [
       {
-        title: "Noms de faction appropriés",
+        title: "Noms de royaume appropriés",
         description:
           "Pas de noms offensants, racistes ou à connotation illégale. La sanction tombe sans avertissement.",
-        severity: { tone: "gold", label: "Dissolution de faction" },
+        severity: { tone: "gold", label: "Dissolution de royaume" },
       },
       {
-        title: "Les claims sont définitifs sauf conquête",
+        title: "Les claims protègent le monde Build",
         description: (
           <>
-            Utilise <Cmd>/f claim</Cmd> pour revendiquer un territoire. L’unclaim est possible
-            uniquement par les officiers et les leaders de la faction.
+            Utilise <Cmd>/r claim</Cmd> (<Cmd>/f claim</Cmd> reste un alias). Hors guerre, un
+            étranger ne pose pas, ne casse pas, n’ouvre pas les coffres.
           </>
         ),
         severity: { tone: "steel", label: "Info" },
       },
       {
-        title: "Le mode PASDIC",
+        title: "Claim renforcé",
         description: (
           <>
-            Protège les chunks critiques de ta faction. Son activation nécessite un vote interne.
-            Voir <Cmd>/pasdic</Cmd>.
+            Un claim peut être renforcé via <Cmd>/r reinforce</Cmd>. En guerre, il ne cède
+            qu’au kit de siège, pendant la fenêtre. Le patrimoine staff reste indestructible.
           </>
         ),
         severity: { tone: "steel", label: "Info" },
@@ -160,20 +174,16 @@ const SECTIONS: RuleSection[] = [
         title: "Banques gérées par les officiers",
         description: (
           <>
-            Le retrait des fonds de faction est soumis aux permissions de grade. Voir{" "}
-            <Cmd>/f bank</Cmd>.
+            Le retrait des fonds de royaume est soumis aux permissions de grade. Voir{" "}
+            <Cmd>/r bank</Cmd>.
           </>
         ),
         severity: { tone: "steel", label: "Info" },
       },
       {
-        title: "Mode secret — 24 h",
-        description: (
-          <>
-            Un cooldown de 24 heures s’applique entre chaque activation. Voir{" "}
-            <Cmd>/f secret</Cmd>.
-          </>
-        ),
+        title: "Guerre déclarée par les joueurs",
+        description:
+          "Un officier déclare, l’autre royaume accepte. Le staff arbitre les litiges, il ne valide pas chaque guerre.",
         severity: { tone: "steel", label: "Info" },
       },
     ],
@@ -189,8 +199,9 @@ const SECTIONS: RuleSection[] = [
         title: "Les Cantox sont la monnaie officielle",
         description: (
           <>
-            Utilise <Cmd>/pay</Cmd> pour payer un joueur et <Cmd>/balance</Cmd> pour consulter ton
-            solde. Aucune autre monnaie n’est reconnue.
+            Utilise <Cmd>/pay</Cmd> pour payer un joueur et <Cmd>/balance</Cmd> pour consulter tes
+            soldes. Les Cantox restent la monnaie de jeu. Les Couronnes servent uniquement
+            aux cosmétiques et au confort.
           </>
         ),
         severity: { tone: "steel", label: "Info" },
@@ -222,44 +233,32 @@ const SECTIONS: RuleSection[] = [
   {
     id: "grades",
     num: "05",
-    label: "Aventurier · VIP · Chèvre",
-    title: "Grades premium",
-    nav: "Grades Premium",
+    label: "Couronnes & prestige",
+    title: "Boutique & confort",
+    nav: "Couronnes",
     rules: [
       {
-        title: "Trois grades : Aventurier, VIP, Chèvre",
+        title: "Les Couronnes ne sont pas des Cantox",
         description:
-          "Chaque grade inclut les avantages du grade inférieur. Consulte la boutique pour le détail complet de chacun.",
+          "Un achat en argent réel crédite des Couronnes, jamais des Cantox. Les Couronnes n’achètent ni spawners, ni kit de siège, ni avantage PvP.",
         severity: { tone: "steel", label: "Info" },
       },
       {
-        title: "Avantages personnels",
+        title: "Paliers boutique",
         description:
-          "Partager un coffre privé ou prêter un Statio-Lytra est toléré, mais l’abus sera sanctionné.",
-        severity: { tone: "gold", label: "Abus sanctionné" },
-      },
-      {
-        title: "Bonus Cantox limité à 1× par jour",
-        description:
-          "Se déconnecter puis se reconnecter ne donne aucun bonus supplémentaire. Seule la première connexion du jour compte.",
+          "Commun 10, Rare 45, Épique 250, Mythique 1 000 Couronnes. Un article Légendaire passe par un ticket d’or staff / Discord.",
         severity: { tone: "steel", label: "Info" },
       },
       {
-        title: "Vies mensuelles — items consommables",
+        title: "Le confort F2P reste possible",
         description:
-          "1 vie par mois (Aventurier), 2 (VIP), 3 (Chèvre). Ce sont des items stockables, utilisables quand tu veux d’un simple clic droit.",
+          "Le prestige joueur P6 donne le même confort que l’abonnement Couronnes haut de gamme, dont le vol dans ses propres claims.",
         severity: { tone: "steel", label: "Info" },
       },
       {
-        title: "Vol créatif Chèvre — claims uniquement",
+        title: "Vol QoL — claims du royaume uniquement",
         description:
-          "Le vol créatif ne fonctionne que dans les claims de ta propre faction. Hors claims, la chute est normale.",
-        severity: { tone: "steel", label: "Info" },
-      },
-      {
-        title: "Coffres privés — conservation 30 jours",
-        description:
-          "Les items des coffres privés sont conservés 30 jours après l’expiration du grade. Au-delà, ils sont définitivement supprimés.",
+          "Le vol de confort ne fonctionne que dans les claims de ton royaume. Hors claims, la chute est normale. Il se coupe en combat ou pendant une guerre active.",
         severity: { tone: "steel", label: "Info" },
       },
     ],
@@ -282,12 +281,6 @@ const SECTIONS: RuleSection[] = [
         description:
           "Avertissement → mute → kick → bannissement temporaire → bannissement permanent. Selon la gravité des faits, des étapes peuvent être sautées.",
         severity: { tone: "steel", label: "Info" },
-      },
-      {
-        title: "Bannissement à zéro vie — automatique",
-        description:
-          "Ce n’est pas une sanction du staff : c’est le système de vies hardcore. Irréversible par nature.",
-        severity: { tone: "ember", label: "Système automatique" },
       },
       {
         title: "Signalements via /moderation",

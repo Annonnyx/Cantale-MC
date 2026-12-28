@@ -139,7 +139,7 @@ public class WebAdminBridge {
         mark(pending.id(), "processing", null);
         var service = plugin.getPasdicService();
         if (service == null) {
-            mark(pending.id(), "failed", "service PASDIC indisponible");
+            mark(pending.id(), "failed", "service claim renforcé indisponible");
             return;
         }
         try {
@@ -204,6 +204,9 @@ public class WebAdminBridge {
     }
 
     private String setLives(UUID uuid, String name, String payload, boolean add) {
+        if (!plugin.getConfigManager().isLivesGameplayEnabled()) {
+            return "vies retirées en Saison 1";
+        }
         UUID id = resolveUuid(uuid, name);
         if (id == null)
             return "joueur introuvable";
@@ -247,6 +250,7 @@ public class WebAdminBridge {
         String reason = payload.isBlank() ? "Ban admin (site)" : payload;
         Player online = resolveOnline(uuid, name);
         if (online != null) {
+            relayBan(online.getName(), reason);
             try {
                 online.ban(reason, (java.time.Instant) null, "Cantale-Web", true);
                 return null;
@@ -267,6 +271,7 @@ public class WebAdminBridge {
                     offline.getName(), reason, (java.util.Date) null, "Cantale-Web");
         } catch (Exception ignored) {
         }
+        relayBan(offline.getName(), reason);
         return null;
     }
 
@@ -293,7 +298,16 @@ public class WebAdminBridge {
             } catch (Exception ignored) {
             }
         }
+        if (plugin.getSanctionRelay() != null) {
+            plugin.getSanctionRelay().unban(playerName, "Site", "Unban admin (site)");
+        }
         return null;
+    }
+
+    private void relayBan(String playerName, String reason) {
+        if (plugin.getSanctionRelay() != null) {
+            plugin.getSanctionRelay().ban(playerName, "Site", reason);
+        }
     }
 
     private String msg(UUID uuid, String name, String payload) {
@@ -361,8 +375,15 @@ public class WebAdminBridge {
             root.add("effects", AdminInspectSerializer.effects(online.getActivePotionEffects()));
 
             JsonObject ec = new JsonObject();
-            ec.addProperty("source", "vanilla");
-            ec.add("items", AdminInspectSerializer.items(online.getEnderChest().getContents()));
+            PrivateChestService pcsOnline = plugin.getPrivateChestService();
+            if (pcsOnline != null && pcsOnline.getEcSlots(online.getUniqueId()) >= 54) {
+                pcsOnline.syncEnderChestMode(online);
+                ec.addProperty("source", "virtual54");
+                ec.add("items", AdminInspectSerializer.items(pcsOnline.peekStorage(online.getUniqueId(), ChestType.EC)));
+            } else {
+                ec.addProperty("source", "vanilla");
+                ec.add("items", AdminInspectSerializer.items(online.getEnderChest().getContents()));
+            }
             root.add("ender_chest", ec);
         } else {
             inventory.addProperty("note", "Inventaire et effets disponibles uniquement en ligne.");
@@ -392,14 +413,13 @@ public class WebAdminBridge {
         root.add("inventory", inventory);
 
         PrivateChestService pcs = plugin.getPrivateChestService();
-        PlayerRank rank = plugin.getRankManager().getRank(id);
         JsonObject pcsJson = new JsonObject();
         for (ChestType type : new ChestType[] { ChestType.PC1, ChestType.PC2, ChestType.PC3 }) {
             JsonObject chest = new JsonObject();
-            boolean access = pcs != null && pcs.canAccess(rank, type);
+            boolean access = pcs != null && pcs.getPrivateChestCount(id) >= (type == ChestType.PC3 ? 3 : type == ChestType.PC2 ? 2 : 1);
             chest.addProperty("accessible", access);
             if (pcs != null) {
-                chest.addProperty("size", pcs.getPrivateChestSize(rank));
+                chest.addProperty("size", pcs.getPrivateChestSize(id, type));
                 if (access) {
                     chest.add("items", AdminInspectSerializer.items(pcs.peekStorage(id, type)));
                 } else {

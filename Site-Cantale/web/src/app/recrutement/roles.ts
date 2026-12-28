@@ -30,7 +30,7 @@ export const RECRUITMENT_ROLES: RoleDefinition[] = [
     title: "Modération",
     tagline: "Garder le serveur propre et juste",
     description:
-      "Surveiller le chat et le jeu, traiter les signalements, appliquer le règlement sans abuser ni faiblir. Sur un serveur trois vies, chaque sanction pèse.",
+      "Surveiller le chat et le jeu, traiter les signalements, appliquer le règlement sans abuser ni faiblir. Chaque sanction pèse sur un royaume.",
     fields: [
       {
         id: "disponibilites",
@@ -64,7 +64,7 @@ export const RECRUITMENT_ROLES: RoleDefinition[] = [
     title: "Réseaux sociaux",
     tagline: "Faire connaître Cantale hors du jeu",
     description:
-      "Alimenter TikTok, Instagram, YouTube et X : formats courts, annonces, storytelling de factions. Tu transformes la vie du serveur en contenu qui donne envie.",
+      "Alimenter TikTok, Instagram, YouTube et X : formats courts, annonces, storytelling de royaumes. Tu transformes la vie du serveur en contenu qui donne envie.",
     fields: [
       {
         id: "reseaux_geres",
@@ -171,7 +171,7 @@ export const RECRUITMENT_ROLES: RoleDefinition[] = [
       {
         id: "stack",
         label: "Stack technique",
-        placeholder: "Ex. Java 21, Paper API, TypeScript, Next.js, MySQL, Redis…",
+        placeholder: "Ex. Java 25, Paper 26.3, TypeScript, Next.js, MySQL, Redis…",
         type: "text",
         required: true,
         maxLength: 200,
@@ -200,12 +200,12 @@ export const RECRUITMENT_ROLES: RoleDefinition[] = [
     title: "Animation / Communauté",
     tagline: "Faire vivre le serveur entre les guerres",
     description:
-      "Events hebdomadaires, tournois, défis de factions, vie du Discord : tu crées les rendez-vous qui font revenir les joueurs, semaine après semaine.",
+      "Events hebdomadaires, tournois, défis de royaumes, vie du Discord : tu crées les rendez-vous qui font revenir les joueurs, semaine après semaine.",
     fields: [
       {
         id: "idees_events",
         label: "Events que tu imaginerais sur Cantale",
-        placeholder: "Décris deux ou trois formats d'events adaptés à un PvP factions trois vies.",
+        placeholder: "Décris deux ou trois formats d'events adaptés à un serveur survie et royaumes.",
         type: "textarea",
         required: true,
         maxLength: 800,

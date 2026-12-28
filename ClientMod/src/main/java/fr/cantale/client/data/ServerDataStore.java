@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.multiplayer.ClientLevel;
 
 /**
  * Stockage thread-safe des données reçues du serveur Cantale (canal {@code cantale:map}).
@@ -402,9 +402,9 @@ public final class ServerDataStore {
 	}
 
 	/** Nom de monde serveur correspondant à la dimension actuellement affichée côté client. */
-	public static String currentServerWorld(ClientWorld world) {
+	public static String currentServerWorld(ClientLevel world) {
 		if (world == null) return "world";
-		String dim = world.getRegistryKey().getValue().getPath();
+		String dim = world.dimension().identifier().getPath();
 		return dimToWorld.getOrDefault(dim, dim);
 	}
 

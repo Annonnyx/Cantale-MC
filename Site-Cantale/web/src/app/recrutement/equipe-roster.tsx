@@ -15,7 +15,7 @@ function MemberCard({ member }: { member: EquipeMember }) {
         // eslint-disable-next-line @next/next/no-img-element -- proxy MC / CDN Discord
         <img
           src={member.avatarUrl}
-          alt=""
+          alt={`Avatar de ${member.displayName}`}
           width={40}
           height={40}
           loading="lazy"

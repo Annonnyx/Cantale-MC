@@ -7,7 +7,14 @@ import java.util.UUID;
  */
 public final class ListingPurchase {
 
+    /** Taxe de vente HDV S1 : 5 % prélevés sur le vendeur. */
+    public static final double SALE_TAX_RATE = 0.05;
+
     private ListingPurchase() {
+    }
+
+    public static double sellerProceeds(double total) {
+        return total * (1.0 - SALE_TAX_RATE);
     }
 
     public enum Status {
@@ -71,14 +78,15 @@ public final class ListingPurchase {
             if (!ledger.tryDebit(buyerId, total)) {
                 return Outcome.of(Status.INSUFFICIENT_FUNDS);
             }
-            if (!ledger.tryCredit(stock.sellerId(), total)) {
+            double proceeds = sellerProceeds(total);
+            if (!ledger.tryCredit(stock.sellerId(), proceeds)) {
                 ledger.tryCredit(buyerId, total);
                 return Outcome.of(Status.INSUFFICIENT_FUNDS);
             }
             try {
                 stock.applySale(buyerId, qty);
             } catch (RuntimeException failure) {
-                if (ledger.tryDebit(stock.sellerId(), total)) {
+                if (ledger.tryDebit(stock.sellerId(), proceeds)) {
                     ledger.tryCredit(buyerId, total);
                 }
                 throw failure;

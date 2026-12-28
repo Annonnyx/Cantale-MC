@@ -41,7 +41,7 @@ public class ShopManager {
         ShopItem item = config.resolve(material);
         if (item == null || item.getDailySellCap() <= 0) return -1;
         int used = shopDAO.getSoldToday(player.getUniqueId(), material);
-        return Math.max(0, item.getDailySellCap() - used);
+        return Math.max(0, prestigeSellCap(player, item.getDailySellCap()) - used);
     }
 
     /** Quantité restante que ce joueur peut encore acheter aujourd'hui pour ce Material, ou -1 si illimité. */
@@ -119,7 +119,7 @@ public class ShopManager {
 
         if (item.getDailySellCap() > 0) {
             int already = shopDAO.getSoldToday(player.getUniqueId(), material);
-            int remaining = item.getDailySellCap() - already;
+            int remaining = prestigeSellCap(player, item.getDailySellCap()) - already;
             if (remaining <= 0) {
                 return ShopResult.fail("Limite quotidienne de vente atteinte pour cet item (reset à minuit).");
             }
@@ -132,6 +132,23 @@ public class ShopManager {
         }
         quantity = Math.min(quantity, available);
 
+        int points = plugin.getPrestigeManager() == null ? 0
+                : plugin.getPrestigeManager().getPlayerPoints(player.getUniqueId());
+        int valueCap = fr.cantale.plugin.prestige.PrestigeRules.dailySellValueCap(points);
+        int alreadyValue = shopDAO.getSoldValueToday(player.getUniqueId());
+        int remainingValue = valueCap - alreadyValue;
+        if (remainingValue <= 0) {
+            return ShopResult.fail("Plafond quotidien de vente atteint (" + valueCap + " Cantox, reset à minuit).");
+        }
+        double unit = item.getSellPrice();
+        if (unit > 0) {
+            int maxByValue = (int) Math.floor(remainingValue / unit);
+            if (maxByValue <= 0) {
+                return ShopResult.fail("Plafond quotidien de vente atteint (" + valueCap + " Cantox, reset à minuit).");
+            }
+            quantity = Math.min(quantity, maxByValue);
+        }
+
         removeSellable(player, material, quantity);
 
         double totalPrice = item.getSellPrice() * quantity;
@@ -140,11 +157,44 @@ public class ShopManager {
         if (item.getDailySellCap() > 0) {
             shopDAO.addSold(player.getUniqueId(), material, quantity);
         }
+        shopDAO.addSoldValue(player.getUniqueId(), (int) Math.round(totalPrice));
 
         plugin.getActionLogger().logAction("SHOP_SELL", player.getName(),
                 material.name() + " x" + quantity + " pour " + format(totalPrice) + " Cantox");
 
         return ShopResult.success(quantity, totalPrice);
+    }
+
+    private int prestigeSellCap(Player player, int baseCap) {
+        if (plugin.getPrestigeManager() == null) {
+            return baseCap;
+        }
+        int points = plugin.getPrestigeManager().getPlayerPoints(player.getUniqueId());
+        return fr.cantale.plugin.prestige.PrestigeRules.scaledSellCap(baseCap, points);
+    }
+
+    /** Vend tout ce qui est rachetable dans l'inventaire, dans la limite des plafonds restants. */
+    public ShopResult sellAll(Player player) {
+        int sold = 0;
+        double earned = 0;
+        for (org.bukkit.Material material : org.bukkit.Material.values()) {
+            if (countSellable(player, material) <= 0) {
+                continue;
+            }
+            ShopItem item = config.resolve(material);
+            if (item == null || !item.isSellEnabled()) {
+                continue;
+            }
+            ShopResult result = sell(player, material, Integer.MAX_VALUE);
+            if (result.isSuccess()) {
+                sold += result.getQuantity();
+                earned += result.getTotal();
+            }
+        }
+        if (sold <= 0) {
+            return ShopResult.fail("Rien à vendre dans l'inventaire.");
+        }
+        return ShopResult.success(sold, earned);
     }
 
     /** Nombre d'exemplaires réellement vendables (exclut les items custom Cantale et les items renommés). */

@@ -1,7 +1,6 @@
 package fr.cantale.plugin.commands;
 
 import fr.cantale.plugin.CantalePlugin;
-import fr.cantale.plugin.rank.PlayerRank;
 import org.bukkit.ChatColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -11,7 +10,7 @@ import org.bukkit.entity.Player;
 public class DailyCommand implements CommandExecutor {
 
     private final CantalePlugin plugin;
-    /** Base versée à tout le monde. Les grades ajoutent {@link fr.cantale.plugin.rank.PlayerRank#getDailyCantox()}. */
+    /** Base versée à tout le monde. S1 : plus de bonus de grade payant. */
     public static final int BASE_DAILY_CANTOX = 1000;
 
     public DailyCommand(CantalePlugin plugin) {
@@ -29,17 +28,14 @@ public class DailyCommand implements CommandExecutor {
         if (granted <= 0) {
             plugin.messages().send(player, "daily.already");
         } else {
-            PlayerRank rank = plugin.getRankManager().getRank(player);
-            int rankBonus = rank.getDailyCantox();
-            int base = granted - rankBonus;
-            if (rankBonus > 0) {
-                plugin.messages().send(player, "daily.bonus", base, rankBonus, rank.getDisplayName());
-            } else {
-                plugin.messages().send(player, "daily.base", granted);
-            }
+            plugin.messages().send(player, "daily.base", granted);
             if (plugin.getSeasonPass() != null) {
                 plugin.getSeasonPass().grantPlayXp(player.getUniqueId(),
                         fr.cantale.plugin.cosmetics.SeasonPassRules.XP_DAILY);
+            }
+            if (plugin.getPrestigeManager() != null) {
+                plugin.getPrestigeManager().addPlayerPoints(player.getUniqueId(),
+                        fr.cantale.plugin.prestige.PrestigeRules.DAILY_PLAYER_POINTS);
             }
         }
         return true;

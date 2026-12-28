@@ -18,10 +18,10 @@ public class QuestMainUI extends BaseUI {
                 "§7Quêtes individuelles",
                 "§7• Journalières, Hebdomadaires, Saisonnières",
                 "§eClic pour ouvrir le menu Solo");
-        setItem(15, Material.SHIELD, "§b🛡️ Quêtes de Faction",
-                "§7Defis et courses de faction",
+        setItem(15, Material.SHIELD, "§b🛡️ Quêtes de Royaume",
+                "§7Defis et courses de royaume",
                 "§7• Journalières, Hebdomadaires, Saisonnières",
-                "§eClic pour ouvrir le menu Faction");
+                "§eClic pour ouvrir le menu Royaume");
         addNavigationBar(true, true);
     }
 

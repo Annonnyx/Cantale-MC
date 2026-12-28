@@ -6,13 +6,15 @@ import {
   getArticleHref,
   getFeaturedArticles,
 } from "@/lib/wiki-content";
+import { publicPageMetadata } from "@/lib/site-seo";
 import { WikiSearch } from "./wiki-search";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
   title: "Wiki",
   description:
-    "Le registre complet du serveur CANTALE : commandes, factions, économie, vies, événements et items forgés.",
-};
+    "Le registre complet du serveur CANTALE : commandes, royaumes, économie, quatre mondes, événements et items forgés.",
+  path: "/wiki",
+});
 
 export default function WikiPage() {
   const featured = getFeaturedArticles();
@@ -28,8 +30,8 @@ export default function WikiPage() {
           Wiki
         </h1>
         <p className="max-w-2xl text-base leading-relaxed text-steel">
-          Tout ce que le registre consigne : commandes exactes, mécaniques des trois vies,
-          factions et claims, économie Cantox, événements et items forgés.{" "}
+          Tout ce que le registre consigne : commandes exactes, royaumes et claims,
+          quatre mondes, économie Cantox, Couronnes, événements et items forgés.{" "}
           {totalArticles} articles, zéro rumeur.
         </p>
         <div className="mt-4 max-w-xl">

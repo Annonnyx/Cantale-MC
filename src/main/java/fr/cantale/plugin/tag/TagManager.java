@@ -288,7 +288,9 @@ public class TagManager {
 
         // 2. Tag de Grade/Rank (Optionnel)
         if (isRankTagShown(uuid)) {
-            PlayerRank rank = plugin.getRankManager().getRank(uuid);
+            PlayerRank rank = plugin.getSubscriptionManager() != null
+                    ? plugin.getSubscriptionManager().displayRank(uuid)
+                    : plugin.getRankManager().getRank(uuid);
             if (rank != PlayerRank.NONE) {
                 String rankColor = switch (rank) {
                     case AVENTURIER -> "§b";
@@ -299,7 +301,9 @@ public class TagManager {
                     case OWNER -> "§4";
                     default -> "§r";
                 };
-                prefix.append(rankColor).append("[").append(rank.getDisplayName()).append("] §r");
+                prefix.append(rankColor).append("[")
+                        .append(fr.cantale.plugin.rank.SubscriptionRules.chatLabel(rank))
+                        .append("] §r");
             }
         }
 

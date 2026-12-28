@@ -170,7 +170,7 @@ export type SessionUser = {
   tier: SessionTier;
   discordUser: DiscordUser | null;
   /** Compte Minecraft lié, si la liaison existe en base. */
-  mc: { uuid: string; username: string | null } | null;
+  mc: { uuid: string; username: string | null; bedrock: boolean } | null;
   capabilities: DiscordCapabilities;
 };
 
@@ -183,7 +183,7 @@ const NO_CAPABILITIES: DiscordCapabilities = {
 
 export type SessionIdentity = {
   discordUser: DiscordUser | null;
-  mc: { uuid: string; username: string | null } | null;
+  mc: { uuid: string; username: string | null; bedrock: boolean } | null;
 };
 
 /**
@@ -197,7 +197,7 @@ export async function getSessionIdentity(): Promise<SessionIdentity> {
   const link = await getMinecraftLinkByDiscordId(session.user.id).catch(() => null);
   return {
     discordUser: session.user,
-    mc: link ? { uuid: link.uuid, username: link.username } : null,
+    mc: link ? { uuid: link.uuid, username: link.username, bedrock: link.bedrock } : null,
   };
 }
 
@@ -230,7 +230,7 @@ export async function getSessionUser(): Promise<SessionUser> {
   if (guildOwnerId && guildOwnerId === session.user.id) {
     capabilities.isDirection = true;
   }
-  const mc = link ? { uuid: link.uuid, username: link.username } : null;
+  const mc = link ? { uuid: link.uuid, username: link.username, bedrock: link.bedrock } : null;
 
   const tier: SessionTier = !mc ? "discord" : capabilities.isLeader ? "leader" : "linked";
   return { tier, discordUser: session.user, mc, capabilities };

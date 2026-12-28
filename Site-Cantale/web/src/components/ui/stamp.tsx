@@ -20,7 +20,7 @@ export function Stamp({
 }) {
   return (
     <span
-      className={`stamp-ink inline-block border-2 px-2.5 py-1 font-tech text-[10px] font-bold uppercase tracking-[0.24em] ${TONE_CLASSES[tone]}`}
+      className={`stamp-ink inline-block w-fit border-2 px-2.5 py-1 font-tech text-[10px] font-bold uppercase tracking-[0.24em] ${TONE_CLASSES[tone]}`}
       style={{ "--stamp-rot": `${rotation}deg` } as CSSProperties}
     >
       {children}

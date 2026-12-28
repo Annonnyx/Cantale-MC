@@ -1,6 +1,9 @@
 package fr.cantale.plugin.commands;
 
 import fr.cantale.plugin.CantalePlugin;
+import fr.cantale.plugin.factions.Claim;
+import fr.cantale.plugin.world.ResourceCyclePlanner;
+import fr.cantale.plugin.world.WorldRules;
 import fr.cantale.plugin.world.WorldTransit;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -25,7 +28,7 @@ public class RtpCommand implements CommandExecutor {
     private final CantalePlugin plugin;
     private static final int MIN_DISTANCE = 500;
     private static final int MAX_DISTANCE = 5000;
-    private static final int MAX_ATTEMPTS = 16;
+    private static final int MAX_ATTEMPTS = 32;
     private static final long SEARCH_TIMEOUT_SECONDS = 15L;
 
     private final Set<UUID> searching = ConcurrentHashMap.newKeySet();
@@ -58,17 +61,30 @@ public class RtpCommand implements CommandExecutor {
             player.sendMessage("§8[§6Cantale§8] §cLe monde de téléportation est introuvable.");
             return true;
         }
-        Location origin = world.equals(player.getWorld())
+        boolean harvestZone = WorldRules.rtpInsideHarvestZone(world.getName());
+        Location origin = harvestZone
+                ? new Location(world, 0.5, world.getSpawnLocation().getY(), 0.5)
+                : (world.equals(player.getWorld())
                 ? player.getLocation().clone()
-                : world.getSpawnLocation().clone();
+                : world.getSpawnLocation().clone());
 
         WorldBorder border = world.getWorldBorder();
         double borderCenterX = border.getCenter().getX();
         double borderCenterZ = border.getCenter().getZ();
-        double borderRadius = Math.max(200, border.getSize() / 2.0 - 50);
+        double borderRadius = harvestZone
+                ? Math.max(48, border.getSize() / 2.0 - 16)
+                : Math.max(200, border.getSize() / 2.0 - 50);
 
-        int minDist = (int) Math.min(MIN_DISTANCE, borderRadius * 0.5);
-        int maxDist = (int) Math.max(minDist + 250, Math.min(MAX_DISTANCE, borderRadius));
+        int minDist;
+        int maxDist;
+        if (harvestZone) {
+            minDist = 48;
+            maxDist = (int) Math.min(ResourceCyclePlanner.harvestRtpMaxDistance(), borderRadius);
+            maxDist = Math.max(minDist + 16, maxDist);
+        } else {
+            minDist = (int) Math.min(MIN_DISTANCE, borderRadius * 0.5);
+            maxDist = (int) Math.max(minDist + 250, Math.min(MAX_DISTANCE, borderRadius));
+        }
 
         player.sendMessage("§8[§6Cantale§8] §7Téléportation aléatoire...");
 
@@ -99,7 +115,7 @@ public class RtpCommand implements CommandExecutor {
                 return false;
             }
             Location stillSafe = inspectIfSafe(world, target.getBlockX(), target.getBlockZ());
-            if (stillSafe == null) {
+            if (stillSafe == null || landsInClaim(world, stillSafe.getBlockX(), stillSafe.getBlockZ())) {
                 player.sendMessage("§8[§6Cantale§8] §cPosition devenue dangereuse. Réessaie /rtp.");
                 return false;
             }
@@ -142,6 +158,14 @@ public class RtpCommand implements CommandExecutor {
         }
 
         World world = request.world();
+        if (WorldRules.rtpInsideHarvestZone(world.getName()) && !WorldRules.insideHarvestBlocks(x, z)) {
+            tryAttempt(attempt + 1, request, result);
+            return;
+        }
+        if (landsInClaim(world, x, z)) {
+            tryAttempt(attempt + 1, request, result);
+            return;
+        }
         int chunkX = x >> 4;
         int chunkZ = z >> 4;
 
@@ -164,7 +188,7 @@ public class RtpCommand implements CommandExecutor {
                 return;
             }
             Location found = inspectLoadedChunk(chunk, x, z);
-            if (found != null) {
+            if (found != null && !landsInClaim(world, x, z)) {
                 result.complete(found);
                 return;
             }
@@ -227,6 +251,14 @@ public class RtpCommand implements CommandExecutor {
                material == Material.POWDER_SNOW || material == Material.FIRE ||
                material == Material.SOUL_FIRE || material == Material.CAMPFIRE ||
                material == Material.SOUL_CAMPFIRE || material == Material.VOID_AIR;
+    }
+
+    private boolean landsInClaim(World world, int x, int z) {
+        if (world == null || !WorldRules.rtpAvoidsClaims(world.getName()) || plugin.getFactionManager() == null) {
+            return false;
+        }
+        Claim claim = plugin.getFactionManager().getClaimAt(world.getName(), x >> 4, z >> 4);
+        return claim != null;
     }
 
     private void runOnMain(Runnable task) {

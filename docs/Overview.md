@@ -1,15 +1,17 @@
 Overview
 
-Cantale est un plugin Bukkit/Paper pour Minecraft qui fournit une expérience serveur personnalisée : factions, economy, homes/warps, téléportation, modération, intégration Discord et plus.
+Cantale Saison 1 est un serveur Minecraft chill-compétitif : build, PvP et farm, organisés en **royaumes**. Runtime : **Paper 26.3**, **Java 25**. Clients Java 1.21+ via Via ; Bedrock via Geyser + Floodgate.
 
-Objectifs principaux :
-- Jeu PvP/PvE persistant avec gestion de factions et claims
-- Économie et systèmes persistants (enchères, coffres privés)
-- Outils de modération et bridge Discord
-- Robustesse : tolérance aux pannes de DB et opérations asynchrones
+Identité :
+- Quatre mondes : hub, Build, Ressources, Warzone
+- Respawn libre, plus de vies
+- Économie Cantox (jamais vendus) ; boutique **Couronnes** cosmétique / QoL
+- Guerres déclarées par les joueurs ; siège 18h–22h
+- Bot Discord JDA embarqué dans le plugin Paper
 
-Composants clés :
-- `CantalePlugin` : point d'entrée et initialisation des managers
-- DAO/DatabaseManager : accès DB (MySQL ou fallback SQLite)
-- DiscordBot (JDA) : intégration Discord, commandes slash et relai chat
-- Managers : `WarpManager`, `HomeManager`, `TeleportDelayManager`, `ChunkLoader`, etc.
+Composants :
+- `CantalePlugin` : point d’entrée
+- DAO / `DatabaseManager` : MySQL ou SQLite
+- DiscordBot (JDA) : slash, chat, tickets
+- Mondes : `WorldBootstrap`, `/mondes`, `/rtp` Build ou Ressources
+- Onboarding : kit de départ, `/guide`, `/faq`

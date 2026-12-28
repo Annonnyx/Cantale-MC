@@ -1,5 +1,8 @@
 # Cantale — Guide Technique Complet des UIs Inventory
 
+> **Inventaire à jour :** [`INTERFACES_GUI.md`](INTERFACES_GUI.md).  
+> Ce fichier est une spécification historique (Paper 1.20.4) et ne décrit plus le code S1.
+
 > Document destiné à une IA générant les interfaces Minecraft (Bukkit Inventory GUI).
 > Paper API 1.20.4 — pack_format: 15
 > Chaque commande du plugin DOIT avoir une UI graphique (Inventory GUI).

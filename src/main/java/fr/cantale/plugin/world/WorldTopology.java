@@ -14,7 +14,12 @@ public final class WorldTopology {
     public static final String RESOURCES = "world_resources";
     public static final String WARZONE = "world_warzone";
 
-    /** Overworld historique : les bases déjà posées y restent claimables. */
+    /**
+     * Overworld historique : les bases déjà posées y restent claimables.
+     *
+     * @deprecated Saison 1 : hors gameplay, claims uniquement monde Build.
+     */
+    @Deprecated
     public static final String LEGACY = "world";
 
     private WorldTopology() {

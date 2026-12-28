@@ -11,7 +11,8 @@ public final class SkillChangeRules {
         COMBAT,
         SAME,
         COOLDOWN,
-        FUNDS
+        FUNDS,
+        RETIRED
     }
 
     private SkillChangeRules() {

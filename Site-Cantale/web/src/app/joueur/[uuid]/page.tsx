@@ -3,13 +3,13 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { SkinViewer } from "@/components/profile/skin-viewer";
 import { AdminPlayerTools } from "@/components/player/admin-player-tools";
-import { LifeNotches } from "@/components/ui/life-notches";
 import { Stamp } from "@/components/ui/stamp";
 import { getFactionByMemberUuid } from "@/server/repo/factions";
 import { getPlayerByName, getPlayerByUuid, type Player } from "@/server/repo/players";
 import { getOnlinePlayersFromStatus, lookupPlayer } from "@/server/repo/admin";
 import { canAccessSiteAdmin, getSessionUser } from "@/server/session";
 import { playerProfilePath } from "@/lib/player-profile";
+import { publicPageMetadata } from "@/lib/site-seo";
 
 export const dynamic = "force-dynamic";
 
@@ -66,11 +66,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { uuid: raw } = await params;
   const player = await resolvePlayer(decodeURIComponent(raw)).catch(() => null);
   const name = player?.username ?? "Joueur";
-  return {
+  const path = player ? playerProfilePath(player.uuid) : `/joueur/${encodeURIComponent(raw)}`;
+  return publicPageMetadata({
     title: name,
-    description: `Profil CANTALE de ${name} — statistiques, vies, faction.`,
-    robots: { index: true, follow: true },
-  };
+    description: `Profil CANTALE de ${name} — statistiques et royaume.`,
+    path,
+  });
 }
 
 export default async function JoueurProfilePage({ params }: { params: Params }) {
@@ -96,7 +97,6 @@ export default async function JoueurProfilePage({ params }: { params: Params }) 
 
   const online =
     status?.players.some((p) => p.uuid.toLowerCase() === player.uuid.toLowerCase()) ?? false;
-  const lives = Math.max(0, Math.min(3, player.lives)) as 0 | 1 | 2 | 3;
   const factionSlug = faction
     ? faction.name.toLowerCase().replace(/\s+/g, "-")
     : null;
@@ -120,11 +120,6 @@ export default async function JoueurProfilePage({ params }: { params: Params }) 
           </span>
         </div>
         <div className="flex flex-wrap gap-2">
-          {lives === 0 && (
-            <Stamp tone="ember" rotation={-1.5}>
-              La Liste
-            </Stamp>
-          )}
           {admin && (
             <Stamp tone="gold" rotation={1}>
               Vue Direction
@@ -136,15 +131,6 @@ export default async function JoueurProfilePage({ params }: { params: Params }) 
       <div className="mt-10 grid gap-6 lg:grid-cols-[300px_1fr]">
         <div className="flex flex-col gap-4">
           <SkinViewer uuid={player.uuid} username={player.username} />
-          <div className="flex flex-col gap-3 border border-iron-line bg-iron p-5">
-            <span className="font-tech text-[10px] uppercase tracking-[0.24em] text-steel">
-              Vies restantes
-            </span>
-            <LifeNotches lives={lives} />
-            <span className="font-tech text-[10px] uppercase tracking-[0.22em] text-steel">
-              {lives === 0 ? "Banni — La Liste" : `${lives}/3 — en vie`}
-            </span>
-          </div>
         </div>
 
         <div className="flex flex-col gap-6">
@@ -153,7 +139,7 @@ export default async function JoueurProfilePage({ params }: { params: Params }) 
           {faction && factionSlug ? (
             <div className="flex flex-col gap-3 border border-iron-line bg-iron p-5">
               <span className="font-tech text-[10px] uppercase tracking-[0.24em] text-steel">
-                Faction
+                Royaume
               </span>
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="font-display text-2xl font-semibold text-bone">
@@ -164,7 +150,7 @@ export default async function JoueurProfilePage({ params }: { params: Params }) 
                 </span>
               </div>
               <Link
-                href={`/factions/${factionSlug}`}
+                href={`/royaumes/${factionSlug}`}
                 className="font-tech text-[10px] uppercase tracking-[0.25em] text-ember-glow transition-colors hover:text-bone"
               >
                 Voir la fiche →
@@ -173,19 +159,10 @@ export default async function JoueurProfilePage({ params }: { params: Params }) 
           ) : (
             <div className="flex flex-col gap-2 border border-iron-line bg-iron p-5">
               <span className="font-tech text-[10px] uppercase tracking-[0.24em] text-steel">
-                Faction
+                Royaume
               </span>
-              <p className="text-sm text-steel">Aucune faction.</p>
+              <p className="text-sm text-steel">Aucun royaume.</p>
             </div>
-          )}
-
-          {lives === 0 && (
-            <Link
-              href="/la-liste"
-              className="font-tech text-[10px] uppercase tracking-[0.25em] text-ember-glow hover:text-bone"
-            >
-              Voir La Liste →
-            </Link>
           )}
         </div>
       </div>

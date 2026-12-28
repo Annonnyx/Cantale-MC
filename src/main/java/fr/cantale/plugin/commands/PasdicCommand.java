@@ -29,13 +29,13 @@ public class PasdicCommand implements CommandExecutor {
 
         if (args.length < 2) {
             sender.sendMessage(ChatColor.translateAlternateColorCodes('&',
-                "&cUsage: /pasdic set <true|false>"));
+                "&cUsage: /pasdic set <true|false> §7(claim renforcé)"));
             return true;
         }
 
         if (!args[0].equalsIgnoreCase("set")) {
             sender.sendMessage(ChatColor.translateAlternateColorCodes('&',
-                "&cUsage: /pasdic set <true|false>"));
+                "&cUsage: /pasdic set <true|false> §7(claim renforcé)"));
             return true;
         }
 
@@ -66,14 +66,14 @@ public class PasdicCommand implements CommandExecutor {
 
         if (claim == null) {
             sender.sendMessage(ChatColor.translateAlternateColorCodes('&',
-                "&cCe chunk n'est pas claim par une faction."));
+                "&cCe chunk n'est pas claim par un royaume."));
             return true;
         }
 
         Faction faction = factionManager.getFaction(claim.getFactionId());
         if (faction == null) {
             sender.sendMessage(ChatColor.translateAlternateColorCodes('&',
-                "&cErreur: faction introuvable."));
+                "&cErreur: royaume introuvable."));
             return true;
         }
 
@@ -85,7 +85,7 @@ public class PasdicCommand implements CommandExecutor {
         }
 
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&',
-            "&aChunk défini en PASDIC: " + pasdic + " pour la faction " + faction.getName()));
+            "&aChunk défini en claim renforcé: " + pasdic + " pour le royaume " + faction.getName()));
 
         return true;
     }

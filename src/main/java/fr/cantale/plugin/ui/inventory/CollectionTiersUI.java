@@ -33,7 +33,8 @@ public class CollectionTiersUI extends BaseUI {
                     claimed ? "§aRéclamé" : (done ? "§eClique pour réclamer" : "§cPas encore"),
                     r == null ? "§8" : ("§6" + r.cantox() + " Cantox"
                             + (r.key() != null ? " §8+ §f" + r.key().name() : "")
-                            + (r.lives() > 0 ? " §8+ §c" + r.lives() + " vie" : "")
+                            + (r.lives() > 0 && plugin.getConfigManager().isLivesGameplayEnabled()
+                                    ? " §8+ §c" + r.lives() + " vie" : "")
                             + (r.spawner() != null ? " §8+ §dSpawner " + r.spawner().frenchName() : "")));
         }
         addNavigationBar(true, true);

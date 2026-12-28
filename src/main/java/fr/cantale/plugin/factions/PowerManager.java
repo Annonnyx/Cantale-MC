@@ -7,6 +7,12 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Pouvoir de royaume de l'ancienne identité.
+ *
+ * @deprecated Saison 1 : remplacé par le prestige. Code conservé.
+ */
+@Deprecated
 public class PowerManager {
 
     private final CantalePlugin plugin;

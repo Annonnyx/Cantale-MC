@@ -68,17 +68,17 @@ public class FWarpCommand implements CommandExecutor, TabCompleter {
 
     private void handleCreate(Player player, String[] args) {
         if (args.length < 2) {
-            player.sendMessage("§8[§6Cantale§8] §cUsage : /fw create <nom>");
+            player.sendMessage("§8[§6Cantale§8] §cUsage : /rw create <nom>");
             return;
         }
 
         Faction faction = plugin.getFactionManager().getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage("§8[§6Cantale§8] §cVous devez être dans une faction pour créer un warp de faction.");
+            player.sendMessage("§8[§6Cantale§8] §cVous devez être dans un royaume pour créer un warp de royaume.");
             return;
         }
         if (!faction.isOfficier(player.getUniqueId())) {
-            player.sendMessage("§8[§6Cantale§8] §cSeuls les officiers et le chef peuvent créer un warp de faction.");
+            player.sendMessage("§8[§6Cantale§8] §cSeuls les officiers et le chef peuvent créer un warp de royaume.");
             return;
         }
 
@@ -92,12 +92,12 @@ public class FWarpCommand implements CommandExecutor, TabCompleter {
             return;
         }
         if (fwarpManager.findFWarp(name) != null) {
-            player.sendMessage("§8[§6Cantale§8] §cUn warp de faction porte déjà ce nom.");
+            player.sendMessage("§8[§6Cantale§8] §cUn warp de royaume porte déjà ce nom.");
             return;
         }
 
         if (fwarpManager.createFWarp(name, faction, player)) {
-            player.sendMessage("§8[§6Cantale§8] §aWarp de faction §e" + name + " §acréé ! Tous les joueurs peuvent s'y téléporter avec §e/fw " + name + "§a.");
+            player.sendMessage("§8[§6Cantale§8] §aWarp de royaume §e" + name + " §acréé ! Tous les joueurs peuvent s'y téléporter avec §e/rw " + name + "§a.");
         } else {
             player.sendMessage("§8[§6Cantale§8] §cImpossible de créer ce warp (nom déjà pris ?).");
         }
@@ -105,33 +105,33 @@ public class FWarpCommand implements CommandExecutor, TabCompleter {
 
     private void handleDelete(Player player, String[] args) {
         if (args.length < 2) {
-            player.sendMessage("§8[§6Cantale§8] §cUsage : /fw delete <nom>");
+            player.sendMessage("§8[§6Cantale§8] §cUsage : /rw delete <nom>");
             return;
         }
 
         FWarp fwarp = fwarpManager.findFWarp(args[1]);
         if (fwarp == null) {
-            player.sendMessage("§8[§6Cantale§8] §cWarp de faction inexistant.");
+            player.sendMessage("§8[§6Cantale§8] §cWarp de royaume inexistant.");
             return;
         }
         if (!fwarpManager.canManage(player, fwarp)) {
-            player.sendMessage("§8[§6Cantale§8] §cSeuls les officiers+ de la faction propriétaire peuvent supprimer ce warp.");
+            player.sendMessage("§8[§6Cantale§8] §cSeuls les officiers+ du royaume propriétaire peuvent supprimer ce warp.");
             return;
         }
 
         if (fwarpManager.deleteFWarp(fwarp.getName())) {
-            player.sendMessage("§8[§6Cantale§8] §aWarp de faction §e" + fwarp.getName() + " §asupprimé !");
+            player.sendMessage("§8[§6Cantale§8] §aWarp de royaume §e" + fwarp.getName() + " §asupprimé !");
         } else {
             player.sendMessage("§8[§6Cantale§8] §cErreur lors de la suppression.");
         }
     }
 
     private void sendHelp(Player player) {
-        player.sendMessage("§8[§6Cantale§8] §7=== Warps de faction (/fw) ===");
-        player.sendMessage("§e/fw §7- Liste les warps de faction");
-        player.sendMessage("§e/fw <nom> §7- Se téléporter (ouvert à tous)");
-        player.sendMessage("§e/fw create <nom> §7- Créer un warp à ta position §8(officier+)");
-        player.sendMessage("§e/fw delete <nom> §7- Supprimer un warp de ta faction §8(officier+)");
+        player.sendMessage("§8[§6Cantale§8] §7=== Warps de royaume (/rw) ===");
+        player.sendMessage("§e/rw §7- Liste les warps de royaume");
+        player.sendMessage("§e/rw <nom> §7- Se téléporter (ouvert à tous)");
+        player.sendMessage("§e/rw create <nom> §7- Créer un warp à ta position §8(officier+)");
+        player.sendMessage("§e/rw delete <nom> §7- Supprimer un warp de ton royaume §8(officier+)");
     }
 
     @Override

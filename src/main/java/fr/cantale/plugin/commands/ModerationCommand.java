@@ -134,6 +134,9 @@ public class ModerationCommand implements CommandExecutor {
         }
 
         String reason = args.length >= 3 ? String.join(" ", args).substring(args[0].length() + args[1].length() + 2) : "Expulsé par un modérateur";
+        if (plugin.getSanctionRelay() != null) {
+            plugin.getSanctionRelay().rememberKick(target.getName(), sender.getName(), reason);
+        }
         target.kickPlayer("§cVous avez été expulsé : §f" + reason);
         sender.sendMessage("§a" + target.getName() + " a été expulsé.");
     }
@@ -164,7 +167,7 @@ public class ModerationCommand implements CommandExecutor {
             }
         }
 
-        if (muteManager.mutePlayer(target.getUniqueId(), target.getName(), reason, duration)) {
+        if (muteManager.mutePlayer(target.getUniqueId(), target.getName(), reason, duration, sender.getName())) {
             target.sendMessage("§cVous avez été mute : §f" + reason);
             sender.sendMessage("§a" + target.getName() + " a été mute.");
         } else {
@@ -184,7 +187,7 @@ public class ModerationCommand implements CommandExecutor {
             return;
         }
 
-        if (muteManager.unmutePlayer(target.getUniqueId())) {
+        if (muteManager.unmutePlayer(target.getUniqueId(), sender.getName())) {
             target.sendMessage("§aVous avez été unmute.");
             sender.sendMessage("§a" + target.getName() + " a été unmute.");
         } else {

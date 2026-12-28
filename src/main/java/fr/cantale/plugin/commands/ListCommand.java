@@ -29,6 +29,11 @@ public class ListCommand implements CommandExecutor {
             return false;
         }
 
+        if (!plugin.getConfigManager().isLivesGameplayEnabled()) {
+            sender.sendMessage(formatMessage("&7La Liste n'existe plus. Respawn libre en Saison 1."));
+            return true;
+        }
+
         List<PlayerDAO.DeadPlayer> deadPlayers = playerDAO.getPermanentlyDeadPlayers();
 
         if (deadPlayers.isEmpty()) {

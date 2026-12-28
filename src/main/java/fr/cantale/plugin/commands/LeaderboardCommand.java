@@ -26,18 +26,17 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
-            if (sender instanceof Player player) {
-                new fr.cantale.plugin.ui.inventory.LeaderboardUI(plugin, player).open();
-            } else {
-                sendHelp(sender);
-            }
+            showKingdomBoard(sender, "pvp", 10);
+            showKingdomBoard(sender, "build", 10);
+            showKingdomBoard(sender, "eco", 10);
+            showKingdomBoard(sender, "events", 10);
             return true;
         }
 
         String type = args[0].toLowerCase();
         int limit = 10;
         
-        if (args.length >= 2) {
+        if (args.length >= 2 && !type.equals("grade") && !type.equals("note") && !type.equals("vote")) {
             try {
                 limit = Math.min(Math.max(Integer.parseInt(args[1]), 1), 50);
             } catch (NumberFormatException e) {
@@ -47,6 +46,21 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
         }
 
         switch (type) {
+            case "pvp":
+            case "build":
+            case "eco":
+            case "economie":
+            case "events":
+            case "event":
+                showKingdomBoard(sender, type, limit);
+                break;
+            case "grade":
+            case "note":
+                gradeBuild(sender, args);
+                break;
+            case "vote":
+                voteBoard(sender, args);
+                break;
             case "kills":
             case "kill":
                 showTopKills(sender, limit);
@@ -113,12 +127,12 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
     }
 
     private void showTopFactions(CommandSender sender, int limit) {
-        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&6=== Top " + limit + " Factions ==="));
+        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&6=== Top " + limit + " Royaumes ==="));
         
         for (LeaderboardManager.FactionLeaderboardEntry entry : leaderboardManager.getTopFactions(limit)) {
             String medal = getMedal(entry.getRank());
             sender.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-                medal + " &e#" + entry.getRank() + " &7- &f" + entry.getName() + " &7: &6" + entry.getBalance() + " Cantox &7(Power: &b" + entry.getPower() + "&7)"
+                medal + " &e#" + entry.getRank() + " &7- &f" + entry.getName() + " &7: &6" + entry.getBalance() + " Cantox &7(Prestige: &b" + entry.getPrestige() + "&7)"
             ));
         }
     }
@@ -134,6 +148,71 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    private void showKingdomBoard(CommandSender sender, String type, int limit) {
+        if (plugin.getKingdomRankingManager() == null) {
+            sender.sendMessage("§cClassements indisponibles.");
+            return;
+        }
+        var board = switch (type) {
+            case "build" -> fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.BUILD;
+            case "eco", "economie" -> fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.ECO;
+            case "events", "event" -> fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.EVENTS;
+            default -> fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.PVP;
+        };
+        sender.sendMessage("§6=== Top " + limit + " " + board.name() + " ===");
+        for (var entry : plugin.getKingdomRankingManager().top(board, limit)) {
+            sender.sendMessage("§e#" + entry.rank() + " §f" + entry.name() + " §7: §a" + String.format("%.0f", entry.score()));
+        }
+    }
+
+    private void gradeBuild(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("cantale.admin") && !sender.hasPermission("cantale.moderator")) {
+            sender.sendMessage("§cStaff uniquement.");
+            return;
+        }
+        if (args.length < 6) {
+            sender.sendMessage("§cUsage : /top grade <royaume> <originalité> <technique> <taille> <finition>");
+            return;
+        }
+        var faction = plugin.getFactionManager().getFaction(args[1]);
+        if (faction == null) {
+            sender.sendMessage("§cRoyaume introuvable.");
+            return;
+        }
+        try {
+            plugin.getKingdomRankingManager().setBuildScore(faction.getId(),
+                    Double.parseDouble(args[2]), Double.parseDouble(args[3]),
+                    Double.parseDouble(args[4]), Double.parseDouble(args[5]));
+            sender.sendMessage("§aNote Build enregistrée pour " + faction.getName() + ".");
+        } catch (NumberFormatException e) {
+            sender.sendMessage("§cNotes numériques /25.");
+        }
+    }
+
+    private void voteBoard(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("§cJoueur uniquement.");
+            return;
+        }
+        if (args.length < 3) {
+            player.sendMessage("§cUsage : /top vote <pvp|build|eco|events> <royaume>");
+            return;
+        }
+        var faction = plugin.getFactionManager().getFaction(args[2]);
+        if (faction == null) {
+            player.sendMessage("§cRoyaume introuvable.");
+            return;
+        }
+        var board = switch (args[1].toLowerCase()) {
+            case "build" -> fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.BUILD;
+            case "eco", "economie" -> fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.ECO;
+            case "events" -> fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.EVENTS;
+            default -> fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.PVP;
+        };
+        plugin.getKingdomRankingManager().addVote(faction.getId(), board, 1);
+        player.sendMessage("§aVote d'ambiance enregistré (plafond 5 %).");
+    }
+
     private String getMedal(int rank) {
         return switch (rank) {
             case 1 -> "🥇";
@@ -144,13 +223,13 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
     }
 
     private void sendHelp(CommandSender sender) {
-        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&8[§6Cantale§8] §7=== Leaderboard ==="));
-        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&7Usage : /leaderboard <type> [limite]"));
-        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&7Types disponibles :"));
+        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&8[§6Cantale§8] §7=== Classements S1 ==="));
+        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&7Usage : /top <pvp|build|eco|events> [limite]"));
+        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&7  - &epvp build eco events &7: 4 tableaux de royaume"));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&7  - &ekills &7: Top kills"));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&7  - &edeaths &7: Top morts"));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&7  - &erichest &7: Plus riches"));
-        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&7  - &efactions &7: Top factions"));
+        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&7  - &eroyaumes &7: Top royaumes"));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&7  - &echat_reactions &7: Victoires réactions chat"));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&7Limite : 1-50 (défaut: 10)"));
     }
@@ -158,7 +237,7 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return Arrays.asList("kills", "deaths", "richest", "factions", "chat_reactions");
+            return Arrays.asList("pvp", "build", "eco", "events", "kills", "deaths", "richest", "factions", "chat_reactions");
         }
         if (args.length == 2) {
             return Arrays.asList("5", "10", "15", "20", "25", "50");

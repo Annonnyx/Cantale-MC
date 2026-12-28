@@ -56,7 +56,7 @@ public class FactionWarpDAO {
                 out.add(extract(rs));
             }
         } catch (SQLException ex) {
-            plugin.getLogger().warning("FactionWarpDAO.findByFaction : " + ex.getMessage());
+            plugin.getLogger().warning("FactionWarpDAO.findByRoyaume : " + ex.getMessage());
         }
         return out;
     }
@@ -86,7 +86,7 @@ public class FactionWarpDAO {
             ResultSet rs = st.executeQuery();
             if (rs.next()) return rs.getInt(1);
         } catch (SQLException ex) {
-            plugin.getLogger().warning("FactionWarpDAO.countByFaction : " + ex.getMessage());
+            plugin.getLogger().warning("FactionWarpDAO.countByRoyaume : " + ex.getMessage());
         }
         return 0;
     }

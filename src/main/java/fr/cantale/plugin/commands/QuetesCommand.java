@@ -32,7 +32,7 @@ public class QuetesCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage("§cJoueurs uniquement.");
             return true;
         }
-        if (args.length > 0 && args[0].equalsIgnoreCase("fac")) {
+        if (args.length > 0 && (args[0].equalsIgnoreCase("royaume") || args[0].equalsIgnoreCase("fac"))) {
             plugin.getUIManager().getNavigationManager().openUI(player, new QuestFactionUI(plugin, player));
             return true;
         }
@@ -46,14 +46,16 @@ public class QuetesCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (adminArgs.length == 0) {
-            sender.sendMessage("§e/quete reroll <solo|fac> <daily|weekly|seasonal>");
-            sender.sendMessage("§e/quete give <joueur> <daily|weekly|seasonal|rare|epic|mythic|legendary>");
+            sender.sendMessage("§e/quete reroll <solo|royaume|fac> <daily|weekly|monthly|seasonal>");
+            sender.sendMessage("§e/quete give <joueur> <daily|weekly|monthly|seasonal|rare|epic|mythic|legendary>");
             return true;
         }
         if (adminArgs[0].equalsIgnoreCase("reroll") && adminArgs.length >= 3) {
-            QuestScope scope = adminArgs[1].equalsIgnoreCase("fac") ? QuestScope.FACTION : QuestScope.SOLO;
+            QuestScope scope = (adminArgs[1].equalsIgnoreCase("fac") || adminArgs[1].equalsIgnoreCase("royaume"))
+                    ? QuestScope.FACTION : QuestScope.SOLO;
             QuestPeriod period = switch (adminArgs[2].toLowerCase(Locale.ROOT)) {
                 case "weekly", "hebdo" -> QuestPeriod.WEEKLY;
+                case "monthly", "mensuel", "mois" -> QuestPeriod.MONTHLY;
                 case "seasonal", "saison" -> QuestPeriod.SEASONAL;
                 default -> QuestPeriod.DAILY;
             };
@@ -71,6 +73,7 @@ public class QuetesCommand implements CommandExecutor, TabCompleter {
             QuestPeriod period = switch (kind) {
                 case "daily", "jour", "journaliere" -> QuestPeriod.DAILY;
                 case "weekly", "hebdo" -> QuestPeriod.WEEKLY;
+                case "monthly", "mensuel", "mois" -> QuestPeriod.MONTHLY;
                 case "seasonal", "saison" -> QuestPeriod.SEASONAL;
                 default -> null;
             };
@@ -89,8 +92,8 @@ public class QuetesCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage("§aRécompense donnée à " + target.getName() + ".");
             return true;
         }
-        sender.sendMessage("§e/quete reroll <solo|fac> <daily|weekly|seasonal>");
-        sender.sendMessage("§e/quete give <joueur> <daily|weekly|seasonal|rare|epic|mythic|legendary>");
+        sender.sendMessage("§e/quete reroll <solo|royaume|fac> <daily|weekly|monthly|seasonal>");
+        sender.sendMessage("§e/quete give <joueur> <daily|weekly|monthly|seasonal|rare|epic|mythic|legendary>");
         return true;
     }
 
@@ -108,14 +111,14 @@ public class QuetesCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (!sender.hasPermission("cantale.admin")) {
-            if (args.length == 1) return List.of("fac");
+            if (args.length == 1) return List.of("royaume", "fac");
             return List.of();
         }
-        if (args.length == 1) return Stream.of("fac", "reroll", "give").filter(s -> s.startsWith(args[0].toLowerCase())).toList();
-        if (args.length == 2 && args[0].equalsIgnoreCase("reroll")) return List.of("solo", "fac");
-        if (args.length == 3 && args[0].equalsIgnoreCase("reroll")) return List.of("daily", "weekly", "seasonal");
+        if (args.length == 1) return Stream.of("royaume", "fac", "reroll", "give").filter(s -> s.startsWith(args[0].toLowerCase())).toList();
+        if (args.length == 2 && args[0].equalsIgnoreCase("reroll")) return List.of("solo", "royaume", "fac");
+        if (args.length == 3 && args[0].equalsIgnoreCase("reroll")) return List.of("daily", "weekly", "monthly", "seasonal");
         if (args.length == 3 && args[0].equalsIgnoreCase("give")) {
-            return List.of("daily", "weekly", "seasonal", "rare", "epic", "mythic", "legendary");
+            return List.of("daily", "weekly", "monthly", "seasonal", "rare", "epic", "mythic", "legendary");
         }
         return List.of();
     }

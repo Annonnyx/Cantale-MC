@@ -10,12 +10,11 @@ import fr.cantale.client.ui.MinimapHud;
 import fr.cantale.client.ui.StatusHud;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.util.Identifier;
-import org.lwjgl.glfw.GLFW;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.KeyMapping;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -36,23 +35,23 @@ public final class CantaleMod implements ClientModInitializer {
 	public static final Logger LOGGER = LoggerFactory.getLogger("Cantale");
 
 	/** Catégorie des touches du mod (visible dans Options → Contrôles). */
-	private static final KeyBinding.Category KEY_CATEGORY =
-			KeyBinding.Category.create(Identifier.of(MOD_ID, "main"));
+	private static final KeyMapping.Category KEY_CATEGORY =
+			KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
 
-	private static KeyBinding openMapKey;
-	private static KeyBinding toggleMinimapKey;
+	private static KeyMapping openMapKey;
+	private static KeyMapping toggleMinimapKey;
 
 	@Override
 	public void onInitializeClient() {
-		openMapKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+		openMapKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.cantale.map",
-				InputUtil.Type.KEYSYM,
-				GLFW.GLFW_KEY_M,
+				InputConstants.Type.KEYBOARD,
+				77,
 				KEY_CATEGORY));
-		toggleMinimapKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+		toggleMinimapKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.cantale.minimap",
-				InputUtil.Type.KEYSYM,
-				GLFW.GLFW_KEY_N,
+				InputConstants.Type.KEYBOARD,
+				78,
 				KEY_CATEGORY));
 
 		CantaleNetworkHandler.register();
@@ -63,24 +62,24 @@ public final class CantaleMod implements ClientModInitializer {
 
 		ClientTickEvents.END_CLIENT_TICK.register(this::onClientTick);
 
-		LOGGER.info("[Cantale] Mod client initialisé — touche M : carte, touche N : minimap, HUD vies / combat / territoire.");
+		LOGGER.info("[Cantale] Mod client initialisé — touche M : carte, touche N : minimap, HUD combat / territoire.");
 	}
 
-	private void onClientTick(MinecraftClient client) {
+	private void onClientTick(Minecraft client) {
 		// Consomme les messages réseau reçus + retry du handshake (thread client uniquement)
 		CantaleNetworkHandler.tick(client);
 		CosmeticRenderer.tick(client);
 		// Rafraîchissement doux du cache terrain autour du joueur
 		TerrainSampler.INSTANCE.tick(client);
 
-		while (openMapKey.wasPressed()) {
-			if (client.currentScreen instanceof MapScreen) {
-				client.setScreen(null);
-			} else if (client.player != null && client.world != null) {
-				client.setScreen(new MapScreen());
+		while (openMapKey.consumeClick()) {
+			if (client.gui.screen() instanceof MapScreen) {
+				client.gui.setScreen(null);
+			} else if (client.player != null && client.level != null) {
+				client.gui.setScreen(new MapScreen());
 			}
 		}
-		while (toggleMinimapKey.wasPressed()) {
+		while (toggleMinimapKey.consumeClick()) {
 			MinimapHud.toggle();
 		}
 	}
@@ -91,6 +90,6 @@ public final class CantaleMod implements ClientModInitializer {
 	 * utilisé pour filtrer claims et marqueurs.
 	 */
 	public static String getServerWorldName() {
-		return ServerDataStore.currentServerWorld(MinecraftClient.getInstance().world);
+		return ServerDataStore.currentServerWorld(Minecraft.getInstance().level);
 	}
 }

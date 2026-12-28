@@ -89,13 +89,21 @@ public class CombatTagManager {
             return false;
         }
 
+        String worldName = location.getWorld().getName();
+        boolean globalPvp = plugin.getFactionEventManager() != null
+                && plugin.getFactionEventManager().getActiveType()
+                == fr.cantale.plugin.events.FactionEventType.PVP;
+        if (!fr.cantale.plugin.world.WorldRules.claimRulesApply(worldName)) {
+            return !fr.cantale.plugin.world.WorldRules.wildernessPvpAllowed(worldName, globalPvp);
+        }
+
         Claim claim = factionManager.getClaimAt(
-                location.getWorld().getName(),
+                worldName,
                 location.getBlockX() >> 4,
                 location.getBlockZ() >> 4
         );
         if (claim == null) {
-            return false; // wilderness : PvP libre
+            return !fr.cantale.plugin.world.WorldRules.wildernessPvpAllowed(worldName, globalPvp);
         }
         if (claim.isPasdic()) {
             return true;
@@ -195,16 +203,24 @@ public class CombatTagManager {
         if (!isInCombat(uuid)) return;
 
         UUID opponentUuid = opponents.get(uuid);
+        if (!plugin.getConfigManager().isLivesGameplayEnabled()
+                && plugin.getDeathLootListener() != null) {
+            plugin.getDeathLootListener().applyCombatLog(player);
+        }
+
         endCombat(uuid);
         if (opponentUuid != null) {
             endCombat(opponentUuid);
         }
 
-        String broadcastMsg = formatMessage("&c&lDéco Combat ! &e" + player.getName() + " &cs'est déconnecté en combat et perd 1 vie.");
+        String broadcastMsg;
+        if (plugin.getConfigManager().isLivesGameplayEnabled()) {
+            broadcastMsg = formatMessage("&c&lDéco Combat ! &e" + player.getName() + " &cs'est déconnecté en combat et perd 1 vie.");
+        } else {
+            broadcastMsg = formatMessage("&c&lDéco Combat ! &e" + player.getName() + " &cs'est déconnecté en combat : mort, stuff droppé.");
+        }
         Bukkit.broadcastMessage(broadcastMsg);
 
-        // handleDeath() exempte cantale.admin (default: op) → message sans perte de vie.
-        // Pénalité dédiée qui retire toujours 1 vie, y compris pour le staff.
         plugin.getLifeManager().handleCombatDisconnect(player);
     }
 

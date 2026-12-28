@@ -53,6 +53,7 @@ public class PlayerListener implements Listener {
      */
     @EventHandler(priority = EventPriority.HIGH)
     public void onAsyncPreLogin(AsyncPlayerPreLoginEvent event) {
+        if (!plugin.getConfigManager().isLivesGameplayEnabled()) return;
         if (!plugin.getConfigManager().isBanOnZero()) return;
         if (event.getLoginResult() != AsyncPlayerPreLoginEvent.Result.ALLOWED) return;
 
@@ -89,8 +90,9 @@ public class PlayerListener implements Listener {
         Player player = event.getPlayer();
         UUID uuid = player.getUniqueId();
 
-        // Régulariser si le joueur a plus de 3 vies en BDD
-        lifeManager.enforceMaxLives(player);
+        if (plugin.getConfigManager().isLivesGameplayEnabled()) {
+            lifeManager.enforceMaxLives(player);
+        }
 
         if (plugin.getRankManager() != null) {
             plugin.getRankManager().invalidate(uuid);
@@ -108,7 +110,8 @@ public class PlayerListener implements Listener {
         }
 
         int lives = lifeManager.getLives(uuid);
-        if (lives <= 0 && plugin.getConfigManager().isBanOnZero()) {
+        if (plugin.getConfigManager().isLivesGameplayEnabled()
+                && lives <= 0 && plugin.getConfigManager().isBanOnZero()) {
             long now = System.currentTimeMillis() / 1000L;
             boolean blocked = LifeRules.shouldBlockLogin(lives, playerDAO.getLastDeath(uuid), now);
             if (blocked || !lifeManager.grantLifeIfDepleted(uuid)) {
@@ -130,6 +133,9 @@ public class PlayerListener implements Listener {
         }
 
         checkPendingRewards(player);
+        if (plugin.getSubscriptionManager() != null) {
+            plugin.getSubscriptionManager().onJoin(player);
+        }
 
         // Nametag / TAB : 1 tick (joueur chargé) + 20 ticks (après pack / scoreboard tardif)
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
@@ -164,44 +170,13 @@ public class PlayerListener implements Listener {
             Bukkit.broadcastMessage("§7Souhaitez-lui la bienvenue avec §e/bvn " + player.getName() + " §7et gagnez §e100 Cantox§7 !");
             Bukkit.broadcastMessage("§8§m--------------------------------------------------");
 
-            // Guide de mods en privé
-            player.sendMessage("§8[§6Cantale§8] §7=== Guide de Démarrage ===");
-            player.sendMessage("§e• Bobby : §7Permet d'augmenter votre render distance au-delà de la limite du serveur ! Installez Bobby en mod.");
-            player.sendMessage("§e• Voice Chat : §7Nous vous conseillons d'installer Simple Voice Chat pour parler avec les joueurs en jeu.");
-            player.sendMessage("§e• Texture Pack : §7Acceptez le resource pack proposé pour voir les items personnalisés de Cantale.");
+            player.sendMessage("§8[§6Cantale§8] §7Kit de départ reçu. Tape §e/guide§7, §e/mondes§7, §e/faq§7, §e/lang fr|en§7.");
+            player.sendMessage("§8[§6Cantale§8] §7Resource pack proposé, non obligatoire. Java vanilla suffit. Bedrock supporté.");
 
-            // Livre écrit donné à l'arrivée
-            ItemStack book = new ItemStack(Material.WRITTEN_BOOK);
-            BookMeta meta = (BookMeta) book.getItemMeta();
-            if (meta != null) {
-                meta.setTitle("§6Guide de Cantale");
-                meta.setAuthor("Cantale");
-                
-                List<String> pages = new ArrayList<>();
-                pages.add(
-                    "§8§lBienvenue sur\n§6§lCantale Network !\n\n" +
-                    "§7Ce serveur PvP Faction est unique en son genre.\n\n" +
-                    "§7Vous commencez avec §63 vies§7.\nChaque mort vous fait perdre une vie."
-                );
-                pages.add(
-                    "§c§lSystème de Vies\n\n" +
-                    "§7À §c0 vie§7, vous êtes exclu §c2 heures§7.\n\n" +
-                    "§7Un officier de votre faction peut abréger cette peine avec §a/f revive§7.\n" +
-                    "§7Vous pouvez aussi donner une vie avec §a/givevie§7."
-                );
-                pages.add(
-                    "§9§lMods Recommandés\n\n" +
-                    "§7Pour profiter pleinement :\n" +
-                    "§e• Bobby §7(Render distance infinie en solo/multi)\n" +
-                    "§e• Simple Voice Chat §7(Chat vocal de proximité)\n\n" +
-                    "§dAmusez-vous bien !"
-                );
-                
-                meta.setPages(pages);
-                book.setItemMeta(meta);
-                
-                // Ajouter le livre à l'inventaire du joueur
-                player.getInventory().addItem(book);
+            fr.cantale.plugin.onboarding.StarterKit.give(player);
+            Bukkit.getScheduler().runTask(plugin, () -> teleportFirstJoinToHub(player));
+            if (plugin.getTutorialManager() != null) {
+                plugin.getTutorialManager().startTutorial(player);
             }
         }
 
@@ -218,6 +193,10 @@ public class PlayerListener implements Listener {
         // Daily reward is now collectable via /daily or /journalier
         player.sendMessage("§8[§6Cantale§8] §7Utilisez §e/daily §7ou §e/journalier §7pour réclamer votre récompense quotidienne.");
 
+        if (plugin.getPrivateChestService() != null) {
+            plugin.getPrivateChestService().syncEnderChestMode(player);
+        }
+
         // Monthly VIE items for Aventurier/Héros
         int livesGiven = plugin.getRankManager().grantMonthlyLives(player);
         if (livesGiven > 0) {
@@ -232,7 +211,9 @@ public class PlayerListener implements Listener {
             playerDAO.updatePlaytime(joinUuid, joinPlaytime);
         });
 
-        // Wanted tier announcements
+        if (plugin.getWantedPingTask() != null) {
+            plugin.getWantedPingTask().alertPresence(player, true);
+        }
         handleWantedJoin(player);
     }
 
@@ -295,7 +276,9 @@ public class PlayerListener implements Listener {
         // Logger la déconnexion
         plugin.getActionLogger().logQuit(player.getName());
 
-        // Wanted tier announcements
+        if (plugin.getWantedPingTask() != null) {
+            plugin.getWantedPingTask().alertPresence(player, false);
+        }
         handleWantedQuit(player);
     }
 
@@ -336,46 +319,19 @@ public class PlayerListener implements Listener {
 
         lifeManager.handleDeath(player, deathInv);
 
-        // Pouvoir de faction : +5 pour la faction du tueur, -5 pour celle de la victime (PvP).
-        // Guerre : perte amplifiée pour TOUTE mort d'un membre en guerre
-        // (death-power-multiplier ; death-multiplier-pvp-only restreint aux morts PvP
-        // contre le belligérant) et kill amplifié contre l'ennemi (kill-power-multiplier).
-        final Player killer = player.getKiller();
-        final boolean pvpKill = killer != null && !killer.getUniqueId().equals(player.getUniqueId());
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            var cfg = plugin.getConfigManager();
-            var diplomacy = plugin.getDiplomatieManager();
-            var victimFaction = plugin.getFactionManager().getPlayerFaction(player.getUniqueId());
-            var killerFaction = pvpKill ? plugin.getFactionManager().getPlayerFaction(killer.getUniqueId()) : null;
-
-            boolean warKill = pvpKill && victimFaction != null && killerFaction != null
-                    && diplomacy != null
-                    && diplomacy.isAtWar(victimFaction.getId(), killerFaction.getId());
-            boolean warDeath = victimFaction != null && diplomacy != null
-                    && (warKill || (!cfg.isWarDeathMultiplierPvpOnly() && diplomacy.hasAnyWar(victimFaction.getId())));
-
-            int loss = warDeath ? (int) Math.round(5 * cfg.getWarDeathPowerMultiplier()) : 5;
-            int gain = warKill ? (int) Math.round(5 * cfg.getWarKillPowerMultiplier()) : 5;
-
-            // Hors guerre, seules les morts PvP font perdre du pouvoir (comportement historique)
-            boolean applyLoss = pvpKill || warDeath;
-            if (!applyLoss && !pvpKill) return;
-
-            boolean gained = pvpKill && plugin.getFactionManager().addPowerToPlayerFaction(killer.getUniqueId(), gain);
-            boolean lost = applyLoss && plugin.getFactionManager().addPowerToPlayerFaction(player.getUniqueId(), -loss);
-            if (gained || lost) {
-                String warSuffixDeath = warDeath ? " §7(guerre ×" + formatWarMultiplier(cfg.getWarDeathPowerMultiplier()) + ")" : "";
-                String warSuffixKill = warKill ? " §7(guerre ×" + formatWarMultiplier(cfg.getWarKillPowerMultiplier()) + ")" : "";
-                Bukkit.getScheduler().runTask(plugin, () -> {
-                    if (gained) {
-                        killer.sendMessage("§8[§6Faction§8] §a+" + gain + " pouvoir pour ta faction grâce à ce kill !" + warSuffixKill);
-                    }
-                    if (lost) {
-                        player.sendMessage("§8[§6Faction§8] §c-" + loss + " pouvoir pour ta faction suite à ta mort." + warSuffixDeath);
-                    }
-                });
+        Player killer = player.getKiller();
+        if (killer != null && plugin.getCasusBelliManager() != null) {
+            plugin.getCasusBelliManager().onWarzoneKill(player, killer);
+        }
+        if (killer != null && plugin.getKingdomRankingManager() != null
+                && fr.cantale.plugin.world.WorldRules.isWarzone(player.getWorld().getName())) {
+            var killerFac = plugin.getFactionManager().getPlayerFaction(killer.getUniqueId());
+            if (killerFac != null) {
+                plugin.getKingdomRankingManager().addPvp(killerFac.getId(), 1);
             }
-        });
+        }
+
+        // S1 : le pouvoir ne bouge plus à la mort. Le code PowerManager reste, inactif.
 
         // Items VIE custom : retirés des drops (pas de mutation inventaire pendant l'event — évite
         // les cas où le loot ne spawn pas correctement selon la version Paper).
@@ -425,6 +381,9 @@ public class PlayerListener implements Listener {
         if (combatTagManager != null) {
             diedInCombat = combatTagManager.isInCombat(player)
                     || combatTagManager.consumeDiedInCombat(player.getUniqueId());
+        }
+        if (!plugin.getConfigManager().isLivesGameplayEnabled()) {
+            return false;
         }
         if (!diedInCombat || player.hasPermission("cantale.admin")) {
             return false;
@@ -586,6 +545,10 @@ public class PlayerListener implements Listener {
             case "ITEM":
                 try {
                     CustomItemType itemType = CustomItemType.valueOf(value.toUpperCase());
+                    if (itemType == CustomItemType.VIE || itemType == CustomItemType.RUNE_FORTIFICATION) {
+                        player.sendMessage("§8[§6Giveaway§8] §cCet item est retiré du gameplay Saison 1.");
+                        return;
+                    }
                     // Cantalame doit passer par CantalameManager (PDC kills/victimes),
                     // pas createCustomItem — sinon l'épée ne progresse pas.
                     ItemStack itemStack = itemType.isCantalame()
@@ -632,6 +595,17 @@ public class PlayerListener implements Listener {
                 player.sendMessage("§8[§6Giveaway§8] §aFélicitations ! Tu as gagné le lot suivant : §e" + value);
                 break;
         }
+    }
+
+    private void teleportFirstJoinToHub(Player player) {
+        if (player == null || !player.isOnline()) {
+            return;
+        }
+        org.bukkit.World hub = Bukkit.getWorld(fr.cantale.plugin.world.WorldTopology.HUB);
+        if (hub == null) {
+            return;
+        }
+        player.teleport(hub.getSpawnLocation());
     }
 
     private String formatMessage(String msg) {

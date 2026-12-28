@@ -23,15 +23,9 @@ public class RaidCommand implements CommandExecutor {
             return true;
         }
 
-        org.bukkit.Location loc = player.getLocation();
-        Claim claim = plugin.getFactionManager().getClaimAt(loc.getWorld().getName(), loc.getChunk().getX(), loc.getChunk().getZ());
-        if (claim == null) {
-            player.sendMessage(ChatColor.translateAlternateColorCodes('&',
-                    plugin.getConfigManager().getMessagePrefix() + "&cTu dois être dans un claim ennemi pour déclarer un raid."));
-            return true;
-        }
-
-        plugin.getRaidManager().startRaid(player, claim);
+        player.sendMessage(ChatColor.translateAlternateColorCodes('&',
+                plugin.getConfigManager().getMessagePrefix()
+                        + "&cLes raids hors guerre sont retirés. Déclare une guerre avec &e/r war&c."));
         return true;
     }
 }

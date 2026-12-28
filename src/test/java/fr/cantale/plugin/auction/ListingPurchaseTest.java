@@ -58,7 +58,7 @@ class ListingPurchaseTest {
         assertEquals(1, wins.get());
         assertEquals(1, stock.sales);
         assertEquals(0, stock.quantity);
-        assertEquals(10, ledger.get(seller), 0.001);
+        assertEquals(9.5, ledger.get(seller), 0.001);
 
         int broke = 0;
         double sum = ledger.get(seller);
@@ -72,7 +72,7 @@ class ListingPurchaseTest {
             }
         }
         assertEquals(1, broke);
-        assertEquals(5000, sum, 0.001);
+        assertEquals(4999.5, sum, 0.001);
     }
 
     @Test

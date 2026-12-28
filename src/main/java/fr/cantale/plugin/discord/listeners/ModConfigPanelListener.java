@@ -147,7 +147,7 @@ public class ModConfigPanelListener extends ListenerAdapter {
             .addField("📈 Escalade auto", statusLine(config.isEscalationEnabled()), true)
             .addField("📚 Mots interdits", String.valueOf(config.getBannedWords().size()), true)
             .addField("✅ Liens autorisés", String.valueOf(config.getAllowedLinks().size()), true)
-            .setFooter("Cantale Network — Modération")
+            .setFooter("Cantale — Saison 1 · Modération")
             .setTimestamp(Instant.now());
     }
 

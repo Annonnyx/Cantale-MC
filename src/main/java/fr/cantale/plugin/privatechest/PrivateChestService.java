@@ -73,19 +73,60 @@ public class PrivateChestService {
     }
 
     public int getPrivateChestCount(PlayerRank rank) {
-        // Modo = aucun avantage de grade : 1 coffre comme un joueur sans grade.
-        return switch (rank) {
-            case NONE, AVENTURIER, MODERATOR -> 1;
-            case VIP -> 2;
-            case CHEVRE, ADMIN, OWNER -> 3;
-        };
+        if (rank == PlayerRank.ADMIN || rank == PlayerRank.OWNER) {
+            return 3;
+        }
+        return 1;
     }
 
     public int getPrivateChestSize(PlayerRank rank) {
-        return switch (rank) {
-            case NONE, MODERATOR -> 27;
-            default -> 54;
-        };
+        if (rank == PlayerRank.ADMIN || rank == PlayerRank.OWNER) {
+            return 54;
+        }
+        return 27;
+    }
+
+    public int getPrivateChestCount(UUID uuid) {
+        PlayerRank rank = plugin.getRankManager().getRank(uuid);
+        if (rank == PlayerRank.ADMIN || rank == PlayerRank.OWNER) {
+            return 3;
+        }
+        int points = plugin.getPrestigeManager() == null ? 0 : plugin.getPrestigeManager().getPlayerPoints(uuid);
+        int prestige = fr.cantale.plugin.prestige.PrestigeRules.pcCount(points);
+        int sub = 0;
+        if (plugin.getSubscriptionManager() != null) {
+            sub = fr.cantale.plugin.rank.SubscriptionRules.pcCount(plugin.getSubscriptionManager().perkRank(uuid));
+        }
+        return Math.max(prestige, sub);
+    }
+
+    public int getPrivateChestSize(UUID uuid, ChestType type) {
+        PlayerRank rank = plugin.getRankManager().getRank(uuid);
+        if (rank == PlayerRank.ADMIN || rank == PlayerRank.OWNER) {
+            return 54;
+        }
+        int points = plugin.getPrestigeManager() == null ? 0 : plugin.getPrestigeManager().getPlayerPoints(uuid);
+        fr.cantale.plugin.rank.PlayerRank perk = plugin.getSubscriptionManager() == null
+                ? fr.cantale.plugin.rank.PlayerRank.NONE
+                : plugin.getSubscriptionManager().perkRank(uuid);
+        boolean qol = plugin.getCouronnesManager() != null && plugin.getCouronnesManager().hasQolSubscription(uuid);
+        if (type == ChestType.PC2) {
+            int slots = Math.max(
+                    fr.cantale.plugin.prestige.PrestigeRules.pc2Slots(points),
+                    fr.cantale.plugin.rank.SubscriptionRules.pc2Slots(perk));
+            return slots <= 0 ? 27 : slots;
+        }
+        if (type == ChestType.PC3) {
+            int slots = Math.max(
+                    fr.cantale.plugin.prestige.PrestigeRules.pc3Slots(points),
+                    fr.cantale.plugin.rank.SubscriptionRules.pc3Slots(perk));
+            return slots <= 0 ? 27 : slots;
+        }
+        int prestige = fr.cantale.plugin.prestige.PrestigeRules.pcSlots(points);
+        int sub = Math.max(
+                fr.cantale.plugin.rank.SubscriptionRules.pcSlots(perk),
+                qol ? fr.cantale.plugin.rank.SubscriptionRules.CHEST_SLOTS : 0);
+        return Math.max(prestige, sub);
     }
 
     public boolean canAccess(PlayerRank rank, ChestType type) {
@@ -107,8 +148,7 @@ public class PrivateChestService {
         if (cached != null) {
             return cloneContents(cached);
         }
-        PlayerRank rank = plugin.getRankManager().getRank(uuid);
-        int size = type == ChestType.EC ? 27 : getPrivateChestSize(rank);
+        int size = type == ChestType.EC ? getEcSlots(uuid) : getPrivateChestSize(uuid, type);
         ChestSnapshot snapshot = chestDAO.loadChest(uuid, type, size);
         ItemStack[] contents = snapshot.contents() != null ? snapshot.contents() : new ItemStack[size];
         return resizeContents(contents, size);
@@ -120,8 +160,7 @@ public class PrivateChestService {
      */
     public void adminReplaceStorage(UUID uuid, ChestType type, ItemStack[] contents) {
         if (uuid == null || type == null) return;
-        PlayerRank rank = plugin.getRankManager().getRank(uuid);
-        int size = type == ChestType.EC ? 27 : getPrivateChestSize(rank);
+        int size = type == ChestType.EC ? Math.max(getEcSlots(uuid), contents == null ? 27 : contents.length) : getPrivateChestSize(uuid, type);
         ItemStack[] resized = resizeContents(contents, size);
         updateCache(uuid, type, resized);
 
@@ -145,19 +184,128 @@ public class PrivateChestService {
 
     public void adminClearChest(UUID uuid, ChestType type) {
         if (uuid == null || type == null) return;
-        PlayerRank rank = plugin.getRankManager().getRank(uuid);
-        int size = type == ChestType.EC ? 27 : getPrivateChestSize(rank);
+        int size = type == ChestType.EC ? getEcSlots(uuid) : getPrivateChestSize(uuid, type);
         adminReplaceStorage(uuid, type, new ItemStack[size]);
+    }
+
+    public ChestType getNextPrivateChest(UUID uuid, ChestType current) {
+        int count = getPrivateChestCount(uuid);
+        return nextChest(count, current);
     }
 
     public ChestType getNextPrivateChest(PlayerRank rank, ChestType current) {
         int count = getPrivateChestCount(rank);
+        return nextChest(count, current);
+    }
+
+    private static ChestType nextChest(int count, ChestType current) {
         return switch (current) {
             case PC1 -> count >= 2 ? ChestType.PC2 : ChestType.PC1;
             case PC2 -> count >= 3 ? ChestType.PC3 : ChestType.PC1;
             case PC3 -> ChestType.PC1;
             default -> ChestType.PC1;
         };
+    }
+
+    public int getEcSlots(UUID uuid) {
+        if (uuid == null) {
+            return 27;
+        }
+        PlayerRank rank = plugin.getRankManager().getRank(uuid);
+        if (rank == PlayerRank.ADMIN || rank == PlayerRank.OWNER) {
+            return 54;
+        }
+        int points = plugin.getPrestigeManager() == null ? 0 : plugin.getPrestigeManager().getPlayerPoints(uuid);
+        int prestige = fr.cantale.plugin.prestige.PrestigeRules.ecSlots(points);
+        int sub = 0;
+        if (plugin.getSubscriptionManager() != null) {
+            sub = fr.cantale.plugin.rank.SubscriptionRules.ecSlots(plugin.getSubscriptionManager().perkRank(uuid));
+        }
+        if (plugin.getCouronnesManager() != null && plugin.getCouronnesManager().hasQolSubscription(uuid)) {
+            sub = Math.max(sub, fr.cantale.plugin.rank.SubscriptionRules.CHEST_SLOTS);
+        }
+        return Math.max(prestige, sub);
+    }
+
+    /**
+     * Ouvre l'ender chest : 27 slots vanilla dès P0, 54 slots virtuels dès P3 ou abonnement QoL.
+     */
+    public void openEnderChest(Player player) {
+        if (player == null) {
+            return;
+        }
+        syncEnderChestMode(player);
+        if (getEcSlots(player.getUniqueId()) > 27) {
+            openVirtualEnderChest(player, player.getUniqueId(), false, null);
+            return;
+        }
+        openVanillaEnderChest(player);
+    }
+
+    public void openForeignEnderChest(Player viewer, UUID ownerUuid, String ownerName) {
+        if (viewer == null || ownerUuid == null) {
+            return;
+        }
+        Player online = Bukkit.getPlayer(ownerUuid);
+        if (online != null && online.isOnline()) {
+            syncEnderChestMode(online);
+        }
+        if (getEcSlots(ownerUuid) >= 54 || hasVirtualEc(ownerUuid)) {
+            openVirtualEnderChest(viewer, ownerUuid, true, ownerName);
+            return;
+        }
+        if (online != null && online.isOnline()) {
+            viewer.openInventory(online.getEnderChest());
+            return;
+        }
+        viewer.sendMessage("§8[§6Cantale§8] §cEnder chest vanilla inaccessible hors ligne.");
+        viewer.sendMessage("§7Le joueur doit être connecté pour inspecter/éditer son EC Minecraft.");
+    }
+
+    /**
+     * Aligne vanilla 27 et stockage virtuel 54 selon le palier actuel.
+     */
+    public void syncEnderChestMode(Player player) {
+        if (player == null) {
+            return;
+        }
+        UUID uuid = player.getUniqueId();
+        int slots = getEcSlots(uuid);
+        ItemStack[] vanilla = player.getEnderChest().getContents();
+        ChestSnapshot virtual = chestDAO.loadChest(uuid, ChestType.EC, 54);
+        ItemStack[] stored = virtual.contents() != null ? virtual.contents() : new ItemStack[54];
+
+        if (slots >= 54) {
+            ItemStack[] merged = resizeContents(stored, 54);
+            if (isEmpty(merged) && !isEmpty(vanilla)) {
+                merged = resizeContents(vanilla, 54);
+            } else if (!isEmpty(vanilla)) {
+                merged = mergeInto(merged, vanilla);
+            }
+            player.getEnderChest().clear();
+            updateCache(uuid, ChestType.EC, merged);
+            persistEc(uuid, merged);
+            return;
+        }
+
+        if (!isEmpty(stored)) {
+            ItemStack[] first = resizeContents(stored, 27);
+            if (isEmpty(vanilla)) {
+                player.getEnderChest().setContents(first);
+            } else {
+                dumpOverflow(player, collectOverflow(stored, 27));
+                persistEc(uuid, resizeContents(stored, 54));
+                return;
+            }
+            dumpOverflow(player, collectOverflow(stored, 27));
+            persistEc(uuid, resizeContents(stored, 54));
+        }
+    }
+
+    public boolean isVirtualEnderChest(Inventory inventory) {
+        return inventory != null
+                && inventory.getHolder() instanceof PrivateChestHolder holder
+                && holder.getType() == ChestType.EC;
     }
 
     /**
@@ -202,17 +350,16 @@ public class PrivateChestService {
 
     public void openChest(Player player, ChestType type, boolean isStaff) {
         if (type == ChestType.EC) {
-            openVanillaEnderChest(player);
+            openEnderChest(player);
             return;
         }
 
-        PlayerRank rank = isStaff ? PlayerRank.CHEVRE : plugin.getRankManager().getRank(player);
-        if (!canAccess(rank, type)) {
+        if (!isStaff && getPrivateChestCount(player.getUniqueId()) < chestIndex(type)) {
             player.sendMessage("§8[§6Cantale§8] §cVous n'avez pas accès à ce coffre.");
             return;
         }
 
-        openOwnedChest(player, player.getUniqueId(), type, rank, false, null);
+        openOwnedChest(player, player.getUniqueId(), type, false, null);
     }
 
     /**
@@ -229,20 +376,27 @@ public class PrivateChestService {
             return;
         }
 
-        PlayerRank ownerRank = plugin.getRankManager().getRank(ownerUuid);
-        if (!canAccess(ownerRank, type)) {
+        if (getPrivateChestCount(ownerUuid) < chestIndex(type)) {
             viewer.sendMessage("§8[§6Cantale§8] §c" + (ownerName != null ? ownerName : "Ce joueur")
                     + " n'a pas accès à " + type.getTitle() + "§c.");
             return;
         }
 
-        openOwnedChest(viewer, ownerUuid, type, ownerRank, true, ownerName);
+        openOwnedChest(viewer, ownerUuid, type, true, ownerName);
     }
 
-    private void openOwnedChest(Player viewer, UUID ownerUuid, ChestType type, PlayerRank sizeRank,
+    private static int chestIndex(ChestType type) {
+        return switch (type) {
+            case PC2 -> 2;
+            case PC3 -> 3;
+            default -> 1;
+        };
+    }
+
+    private void openOwnedChest(Player viewer, UUID ownerUuid, ChestType type,
                                 boolean foreignInspect, String ownerName) {
-        int size = getPrivateChestSize(sizeRank);
-        boolean hasNavigation = getPrivateChestCount(sizeRank) > 1;
+        int size = getPrivateChestSize(ownerUuid, type);
+        boolean hasNavigation = getPrivateChestCount(ownerUuid) > 1;
         PrivateChestHolder holder = new PrivateChestHolder(type, foreignInspect ? ownerUuid : null, foreignInspect);
         String title = foreignInspect
                 ? "§c[Staff] " + type.getTitle() + " §8— §e" + (ownerName != null ? ownerName : "joueur")
@@ -252,7 +406,7 @@ public class PrivateChestService {
 
         ItemStack[] cached = getCached(ownerUuid, type);
         if (cached != null) {
-            applyContents(viewer, inventory, cached, size, hasNavigation, sizeRank, type, foreignInspect);
+            applyContents(viewer, inventory, cached, size, hasNavigation, type, foreignInspect);
             viewer.openInventory(inventory);
             return;
         }
@@ -262,7 +416,7 @@ public class PrivateChestService {
             ItemStack[] contents = snapshot.contents() != null ? snapshot.contents() : new ItemStack[size];
             Bukkit.getScheduler().runTask(plugin, () -> {
                 if (!viewer.isOnline()) return;
-                applyContents(viewer, inventory, contents, size, hasNavigation, sizeRank, type, foreignInspect);
+                applyContents(viewer, inventory, contents, size, hasNavigation, type, foreignInspect);
                 updateCache(ownerUuid, type, extractStorage(inventory));
                 viewer.openInventory(inventory);
             });
@@ -270,7 +424,7 @@ public class PrivateChestService {
     }
 
     private void applyContents(Player player, Inventory inventory, ItemStack[] raw,
-                               int size, boolean hasNavigation, PlayerRank rank, ChestType type,
+                               int size, boolean hasNavigation, ChestType type,
                                boolean foreignInspect) {
         ItemStack[] resized = resizeContents(raw, size);
         inventory.setContents(resized);
@@ -290,7 +444,7 @@ public class PrivateChestService {
         }
 
         if (hasNavigation) {
-            addNavigationButtons(inventory, rank, type);
+            addNavigationButtons(inventory, type);
         }
     }
 
@@ -304,7 +458,7 @@ public class PrivateChestService {
     }
 
     private void saveChestForOwner(UUID ownerUuid, Inventory inventory, ChestType type) {
-        if (type == ChestType.EC) {
+        if (type == ChestType.EC && !isVirtualEnderChest(inventory)) {
             // Vanilla — Paper persiste tout seul
             return;
         }
@@ -345,16 +499,21 @@ public class PrivateChestService {
         List<ItemStack> remaining = new ArrayList<>();
         if (items == null || items.isEmpty()) return remaining;
 
-        PlayerRank rank = plugin.getRankManager().getRank(uuid);
         Map<ChestType, ItemStack[]> playerCache = cache.computeIfAbsent(uuid, k -> new HashMap<>());
 
         for (ChestType type : new ChestType[]{ChestType.PC1, ChestType.PC2, ChestType.PC3}) {
-            if (!canAccess(rank, type)) continue;
+            if (getPrivateChestCount(uuid) < chestIndex(type)) continue;
             if (playerCache.containsKey(type)) continue;
-            int size = getPrivateChestSize(rank);
+            int size = getPrivateChestSize(uuid, type);
             ChestSnapshot snapshot = chestDAO.loadChest(uuid, type, size);
             playerCache.put(type, resizeContents(
                 snapshot.contents() != null ? snapshot.contents() : new ItemStack[size], size));
+        }
+        if (getEcSlots(uuid) > 27 && !playerCache.containsKey(ChestType.EC)) {
+            int ecSize = getEcSlots(uuid);
+            ChestSnapshot snapshot = chestDAO.loadChest(uuid, ChestType.EC, ecSize);
+            playerCache.put(ChestType.EC, resizeContents(
+                    snapshot.contents() != null ? snapshot.contents() : new ItemStack[ecSize], ecSize));
         }
 
         for (ItemStack item : items) {
@@ -362,8 +521,15 @@ public class PrivateChestService {
             ItemStack toStore = item.clone();
             boolean stored = false;
 
-            for (ChestType type : new ChestType[]{ChestType.PC1, ChestType.PC2, ChestType.PC3}) {
-                if (!canAccess(rank, type)) continue;
+            List<ChestType> targets = new ArrayList<>();
+            targets.add(ChestType.PC1);
+            targets.add(ChestType.PC2);
+            targets.add(ChestType.PC3);
+            if (getEcSlots(uuid) > 27) {
+                targets.add(ChestType.EC);
+            }
+            for (ChestType type : targets) {
+                if (type != ChestType.EC && getPrivateChestCount(uuid) < chestIndex(type)) continue;
                 ItemStack[] contents = playerCache.get(type);
                 if (contents == null) continue;
 
@@ -409,7 +575,6 @@ public class PrivateChestService {
     public ChestType resolveTypeFromTitle(String title) {
         if (title == null) return null;
         for (ChestType type : ChestType.values()) {
-            if (type == ChestType.EC) continue;
             if (type.getTitle().equals(title)) return type;
         }
         return null;
@@ -425,9 +590,9 @@ public class PrivateChestService {
         return inventory.getSize() - 9;
     }
 
-    private void addNavigationButtons(Inventory inventory, PlayerRank rank, ChestType current) {
+    private void addNavigationButtons(Inventory inventory, ChestType current) {
         int bottomRowStart = inventory.getSize() - 9;
-        ChestType next = getNextPrivateChest(rank, current);
+        ChestType next = nextChest(3, current);
         if (next != current) {
             inventory.setItem(bottomRowStart + 8, createNavItem(next));
         }
@@ -504,5 +669,108 @@ public class PrivateChestService {
 
     private static String saveKey(UUID uuid, ChestType type) {
         return uuid + ":" + type.getKey();
+    }
+
+    private void openVirtualEnderChest(Player viewer, UUID ownerUuid, boolean foreign, String ownerName) {
+        PrivateChestHolder holder = new PrivateChestHolder(ChestType.EC, foreign ? ownerUuid : ownerUuid, foreign);
+        String title = foreign
+                ? "§c[Staff] §5Ender Chest §8— §e" + (ownerName != null ? ownerName : "joueur")
+                : "§5Ender Chest §7(54)";
+        Inventory inventory = Bukkit.createInventory(holder, 54, title);
+        holder.setInventory(inventory);
+        ItemStack[] cached = getCached(ownerUuid, ChestType.EC);
+        ItemStack[] contents = cached != null ? cached : chestDAO.loadChest(ownerUuid, ChestType.EC, 54).contents();
+        inventory.setContents(resizeContents(contents, 54));
+        updateCache(ownerUuid, ChestType.EC, extractStorage(inventory));
+        viewer.openInventory(inventory);
+    }
+
+    private boolean hasVirtualEc(UUID uuid) {
+        ChestSnapshot snap = chestDAO.loadChest(uuid, ChestType.EC, 54);
+        return snap.size() >= 54 && !isEmpty(snap.contents());
+    }
+
+    private void persistEc(UUID uuid, ItemStack[] contents) {
+        String key = saveKey(uuid, ChestType.EC);
+        long gen = saveGenerations.computeIfAbsent(key, k -> new AtomicLong()).incrementAndGet();
+        ItemStack[] snapshot = cloneContents(resizeContents(contents, 54));
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            AtomicLong current = saveGenerations.get(key);
+            if (current != null && current.get() == gen) {
+                chestDAO.saveChest(uuid, ChestType.EC, snapshot);
+            }
+        });
+    }
+
+    private ItemStack[] mergeInto(ItemStack[] target, ItemStack[] extra) {
+        ItemStack[] out = resizeContents(target, target.length);
+        if (extra == null) {
+            return out;
+        }
+        for (ItemStack stack : extra) {
+            if (stack == null || stack.getType().isAir()) {
+                continue;
+            }
+            ItemStack remaining = stack.clone();
+            for (int i = 0; i < out.length && remaining.getAmount() > 0; i++) {
+                if (out[i] == null || out[i].getType().isAir()) {
+                    out[i] = remaining;
+                    remaining = null;
+                    break;
+                }
+                if (out[i].isSimilar(remaining)
+                        && out[i].getAmount() + remaining.getAmount() <= out[i].getMaxStackSize()) {
+                    out[i].setAmount(out[i].getAmount() + remaining.getAmount());
+                    remaining = null;
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    private void dumpOverflow(Player player, List<ItemStack> overflow) {
+        for (ItemStack extra : overflow) {
+            HashMap<Integer, ItemStack> left = player.getInventory().addItem(extra);
+            left.values().forEach(i -> player.getWorld().dropItemNaturally(player.getLocation(), i));
+        }
+        if (!overflow.isEmpty()) {
+            player.sendMessage("§8[§6Cantale§8] §eDes items de l'EC 54 ont été déplacés (retour à 27 slots).");
+        }
+    }
+
+    /**
+     * Après les 14 jours de grâce, déplace le contenu des PC devenus inaccessibles
+     * vers le PC restant. Le surplus part en pending_rewards.
+     */
+    public void migrateOverflowChests(UUID uuid) {
+        if (uuid == null) {
+            return;
+        }
+        int count = getPrivateChestCount(uuid);
+        List<ItemStack> moving = new ArrayList<>();
+        for (ChestType type : new ChestType[]{ChestType.PC2, ChestType.PC3}) {
+            if (count >= chestIndex(type)) {
+                continue;
+            }
+            ItemStack[] contents = peekStorage(uuid, type);
+            boolean any = false;
+            for (ItemStack stack : contents) {
+                if (stack != null && !stack.getType().isAir()) {
+                    moving.add(stack.clone());
+                    any = true;
+                }
+            }
+            if (any) {
+                adminClearChest(uuid, type);
+            }
+        }
+        if (moving.isEmpty()) {
+            return;
+        }
+        List<ItemStack> leftover = storeItemsInPrivateChest(uuid, moving);
+        if (!leftover.isEmpty()) {
+            plugin.getLogger().info("[PC] Surplus d'abonnement pour " + uuid + " : " + leftover.size() + " stacks.");
+        }
     }
 }

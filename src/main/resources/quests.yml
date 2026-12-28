@@ -4,37 +4,40 @@
 # ============================================================
 
 season:
-  duration-days: 75
+  duration-days: 90
 
 pools:
   solo:
     daily: 5
     weekly: 3
+    monthly: 3
     seasonal: 2
   faction:
     daily: 12
     weekly: 6
+    monthly: 4
     seasonal: 3
 
 # Multiplicateurs vs montant journalier (≈ 35 min / 3.5 h / 132 h)
 multipliers:
   weekly: 6.0
+  monthly: 24.0
   seasonal: 220.0
   faction: 8.0
   variance-percent: 15
 
 bonus:
   chance-percent: 8
-  cantox-min: 500
-  cantox-max: 2500
-  life-chance-percent: 20
+  cantox-min: 800
+  cantox-max: 4000
+  life-chance-percent: 0
 
 faction-rewards:
-  power-daily: 1
-  power-weekly: 7
-  power-seasonal: 200
-  participant-cantox: 150
-  top-cantox: [800, 500, 300]
+  power-daily: 0
+  power-weekly: 0
+  power-seasonal: 0
+  participant-cantox: 400
+  top-cantox: [2000, 1200, 800]
   top-keys: [EPIC, RARE, RARE]
   weekly-spawner-chance-percent: 15
 

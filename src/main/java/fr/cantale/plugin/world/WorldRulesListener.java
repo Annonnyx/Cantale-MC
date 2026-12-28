@@ -1,6 +1,8 @@
 package fr.cantale.plugin.world;
 
 import fr.cantale.plugin.CantalePlugin;
+import fr.cantale.plugin.events.FactionEventType;
+import fr.cantale.plugin.factions.Claim;
 import org.bukkit.entity.AreaEffectCloud;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
@@ -14,6 +16,7 @@ import org.bukkit.event.block.BlockIgniteEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityPlaceEvent;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
@@ -22,10 +25,13 @@ import org.bukkit.event.hanging.HangingBreakEvent;
 import org.bukkit.event.hanging.HangingPlaceEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
+import org.bukkit.event.player.PlayerPortalEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 
 /**
- * Sanctuaire : pas de PvP, pas de faim, pas de grief joueur.
- * La warzone reste en PvP (drapeau monde). Les claims n'y protègent pas.
+ * Sanctuaire : pas de PvP, pas de faim, pas de grief joueur, pas de chute, pas de portail.
+ * Ressources et wilderness Build : PvP annulé hors event / combattant / staff.
+ * La warzone reste en PvP (drapeau monde). Les claims Build gardent leurs règles de siège.
  */
 public final class WorldRulesListener implements Listener {
 
@@ -64,17 +70,60 @@ public final class WorldRulesListener implements Listener {
         if (!(event.getEntity() instanceof Player victim)) {
             return;
         }
-        if (!WorldRules.isHub(victim.getWorld().getName())) {
+        Player attacker = playerDamager(event.getDamager());
+        if (attacker == null || attacker.getUniqueId().equals(victim.getUniqueId())) {
             return;
         }
-        Player attacker = playerDamager(event.getDamager());
-        if (attacker == null) {
+        String worldName = victim.getWorld().getName();
+        if (WorldRules.pvpForced(worldName)) {
+            return;
+        }
+        if (isStaff(attacker) || isCombattant(attacker) || isCombattant(victim)) {
+            return;
+        }
+        if (WorldRules.isHub(worldName)) {
+            event.setCancelled(true);
+            plugin.messages().send(attacker, "world.hub-pvp");
+            return;
+        }
+        if (WorldRules.wildernessPvpAllowed(worldName, globalPvpEvent())) {
+            return;
+        }
+        if (WorldRules.isBuild(worldName) && claimAt(victim) != null) {
             return;
         }
         event.setCancelled(true);
-        if (!attacker.getUniqueId().equals(victim.getUniqueId())) {
-            plugin.messages().send(attacker, "world.hub-pvp");
+        plugin.messages().send(attacker, "world.pvp");
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onFall(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player player)) {
+            return;
         }
+        if (event.getCause() != EntityDamageEvent.DamageCause.FALL) {
+            return;
+        }
+        if (!WorldRules.fallDamageCancelled(player.getWorld().getName())) {
+            return;
+        }
+        event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPortal(PlayerPortalEvent event) {
+        denyHubPortal(event.getPlayer(), event);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPortalTeleport(PlayerTeleportEvent event) {
+        PlayerTeleportEvent.TeleportCause cause = event.getCause();
+        if (cause != PlayerTeleportEvent.TeleportCause.NETHER_PORTAL
+                && cause != PlayerTeleportEvent.TeleportCause.END_PORTAL
+                && cause != PlayerTeleportEvent.TeleportCause.END_GATEWAY) {
+            return;
+        }
+        denyHubPortal(event.getPlayer(), event);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -187,6 +236,20 @@ public final class WorldRulesListener implements Listener {
         }
     }
 
+    private void denyHubPortal(Player player, org.bukkit.event.Cancellable event) {
+        if (player == null || player.getWorld() == null) {
+            return;
+        }
+        if (WorldRules.portalsAllowed(player.getWorld().getName())) {
+            return;
+        }
+        if (isStaff(player)) {
+            return;
+        }
+        event.setCancelled(true);
+        plugin.messages().send(player, "world.portal");
+    }
+
     /** @return {@code true} si l'action du joueur dans le sanctuaire doit être annulée */
     private boolean denyHubChange(Player player, String worldName) {
         if (!WorldRules.isHub(worldName) || isStaff(player)) {
@@ -199,6 +262,29 @@ public final class WorldRulesListener implements Listener {
     private boolean isStaff(Player player) {
         return player.isOp() || player.hasPermission("cantale.admin")
                 || plugin.getAdminBypassManager().isBypassing(player);
+    }
+
+    private boolean isCombattant(Player player) {
+        return plugin.getCombattantManager() != null
+                && plugin.getCombattantManager().isCombattant(player.getUniqueId());
+    }
+
+    private boolean globalPvpEvent() {
+        return plugin.getFactionEventManager() != null
+                && plugin.getFactionEventManager().getActiveType() == FactionEventType.PVP;
+    }
+
+    private Claim claimAt(Player victim) {
+        if (plugin.getFactionManager() == null || victim.getWorld() == null) {
+            return null;
+        }
+        if (!WorldRules.claimRulesApply(victim.getWorld().getName())) {
+            return null;
+        }
+        return plugin.getFactionManager().getClaimAt(
+                victim.getWorld().getName(),
+                victim.getLocation().getBlockX() >> 4,
+                victim.getLocation().getBlockZ() >> 4);
     }
 
     private static Player playerDamager(org.bukkit.entity.Entity damager) {

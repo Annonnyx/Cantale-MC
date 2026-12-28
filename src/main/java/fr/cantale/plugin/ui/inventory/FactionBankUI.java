@@ -30,12 +30,12 @@ public class FactionBankUI extends BaseUI {
         boolean canWithdraw = faction.isLeader(player.getUniqueId())
             || plugin.getFactionManager().hasPermission(player.getUniqueId(), FactionPermission.BANK_TAKE);
 
-        setItem(4, Material.GOLD_BLOCK, "§6§lBanque de Faction",
+        setItem(4, Material.GOLD_BLOCK, "§6§lBanque de Royaume",
             canView ? "§7Solde banque : §6" + (int) faction.getBalance() + " §7Cantox" : "§7Solde banque : §8***",
             "§7Votre solde : §6" + (int) playerBalance + " §7Cantox");
 
         if (canDeposit) {
-            setItem(10, Material.LIME_STAINED_GLASS_PANE, "§a§l▼ DÉPOSER", "§7Transférer de votre solde", "§7vers la banque de faction");
+            setItem(10, Material.LIME_STAINED_GLASS_PANE, "§a§l▼ DÉPOSER", "§7Transférer de votre solde", "§7vers la banque de royaume");
             setItem(11, Material.GREEN_DYE, "§a+100 Cantox", "§7Cliquez pour déposer 100");
             setItem(12, Material.GREEN_DYE, "§a+1 000 Cantox", "§7Cliquez pour déposer 1000");
             setItem(13, Material.LIME_DYE, "§a+10 000 Cantox", "§7Cliquez pour déposer 10 000");
@@ -56,14 +56,14 @@ public class FactionBankUI extends BaseUI {
             setItem(22, Material.BARRIER, "§cAucune action disponible", "§7Votre grade ne permet pas", "§7d'accéder à la banque.");
         }
 
-        setItem(29, Material.NETHER_STAR, "§b§lPouvoir",
-                "§7Pouvoir : §b" + faction.getPower(),
-                "§7Quotas, paliers et achat",
-                "§7Aussi : §e/f power");
+        setItem(29, Material.NETHER_STAR, "§b§lPrestige",
+                "§7Prestige : §b" + faction.getPrestige(),
+                "§7Quotas claims / warps",
+                "§7Aussi : §e/r prestige");
 
         setItem(31, Material.BOOK, "§eHistorique",
                 "§7Voir les transactions",
-                "§7Dépôts, retraits, achats pouvoir");
+                "§7Dépôts et retraits");
 
         addNavigationBar(true, true);
     }
@@ -81,8 +81,10 @@ public class FactionBankUI extends BaseUI {
             case 22 -> { close(); player.performCommand("f bank withdraw 10000"); }
             case 23 -> { close(); player.performCommand("f bank withdraw 100000"); }
             case 24 -> { close(); player.performCommand("f bank withdraw " + (int) faction.getBalance()); }
-            case 29 -> plugin.getUIManager().getNavigationManager()
-                    .openUI(player, new FactionPowerShopUI(plugin, player, faction));
+            case 29 -> {
+                close();
+                player.performCommand("r prestige");
+            }
             case 31 -> plugin.getUIManager().getNavigationManager()
                     .openUI(player, new FactionBankHistoryUI(plugin, player, faction));
         }

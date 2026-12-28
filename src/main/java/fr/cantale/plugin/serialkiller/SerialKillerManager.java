@@ -10,6 +10,12 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * Primes automatiques Serial Killer.
+ *
+ * @deprecated Saison 1 : retiré du gameplay. Wanted manuel conservé.
+ */
+@Deprecated
 public class SerialKillerManager {
 
     private final CantalePlugin plugin;

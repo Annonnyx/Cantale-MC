@@ -92,7 +92,7 @@ public class WorldMapUI extends BaseUI {
                     meta.setLore(List.of(
                             "§7Tuile " + session.tileSpan() + "×" + session.tileSpan() + " blocs",
                             "§8Clic gauche : s'y téléporter",
-                            "§8Clic droit : claim / PASDIC / infos",
+                            "§8Clic droit : claim / claim renforcé / infos",
                             "§8Clic molette : recentrer ici"));
                     item.setItemMeta(meta);
                 }
@@ -131,15 +131,16 @@ public class WorldMapUI extends BaseUI {
                 "§6Terrain : " + (session.showTerrain ? "§aON" : "§cOFF"),
                 "§7Relief réel (avec cache) ou grille simple");
         setItem(SLOT_LEGEND, Material.BOOK, "§e§lLégende",
-                "§aVert §7= ta faction §8│ §5Violet §7= PASDIC",
+                "§aVert §7= ton royaume §8│ §5Violet §7= claim renforcé",
                 "§bBleu §7= allié §8│ §cRouge §7= en guerre",
-                "§6Orange §7= autre faction",
+                "§6Orange §7= autre royaume",
                 "§8── Marqueurs ──",
                 "§b◆ §7warp §8│ §6◆ §7warp event",
                 "§a■ §7ton home §8│ §c■ §7f spawn §8│ §f➤ §7toi",
                 "§8── Actions ──",
-                "§7Clic G §7: TP §8│ §7Clic D §7: claim/PASDIC",
-                "§7Shift+D §7: unclaim §8│ §7Molette §7: recentrer");
+                "§7Clic G §7: TP §8│ §7Clic D §7: claim/claim renforcé",
+                "§7Shift+D §7: unclaim §8│ §7Molette §7: recentrer",
+                "§7Bedrock : clic simple §7= menu d'actions");
         setItem(SLOT_MINIMAP, Material.FILLED_MAP, "§d§lMinimap",
                 "§7Reçois une carte live à tenir en main",
                 "§7(terrain + claims + ta position)");
@@ -165,12 +166,12 @@ public class WorldMapUI extends BaseUI {
             if (owner != null && owner.isSecret() && (own == null || own.getId() != owner.getId())) {
                 lore.add("§7Wilderness (en apparence)");
             } else if (owner != null) {
-                lore.add((claim.isPasdic() ? "§5PASDIC" : "§6Faction") + " §8: §e" + owner.getName()
+                lore.add((claim.isPasdic() ? "§5claim renforcé" : "§6Royaume") + " §8: §e" + owner.getName()
                         + " §8[" + owner.getTag() + "]");
                 if (own != null && owner.getId() == own.getId()) {
                     lore.add("§aTon territoire");
-                    lore.add(claim.isPasdic() ? "§7Clic droit : retirer le PASDIC"
-                            : "§7Clic droit : convertir en PASDIC");
+                    lore.add(claim.isPasdic() ? "§7Clic droit : retirer le claim renforcé"
+                            : "§7Clic droit : convertir en claim renforcé");
                     lore.add("§7Shift+clic droit : unclaim");
                 }
             }
@@ -260,6 +261,11 @@ public class WorldMapUI extends BaseUI {
             return;
         }
         if (event.isLeftClick()) {
+            if (fr.cantale.plugin.network.BedrockIdentity.isBedrock(player)) {
+                plugin.getUIManager().getNavigationManager().openUI(player,
+                        new WorldMapTileActionUI(plugin, player, session, chunkX, chunkZ, centerBlockX, centerBlockZ));
+                return;
+            }
             tryTeleport(centerBlockX, centerBlockZ);
             return;
         }
@@ -322,7 +328,7 @@ public class WorldMapUI extends BaseUI {
         if (owner == null) return;
         if (faction == null || owner.getId() != faction.getId()) {
             if (owner.isSecret()) return; // reste invisible
-            player.sendMessage("§8[§6Carte§8] §7" + (claim.isPasdic() ? "§5PASDIC §7· " : "")
+            player.sendMessage("§8[§6Carte§8] §7" + (claim.isPasdic() ? "§5claim renforcé §7· " : "")
                     + "§e" + owner.getName() + " §8[" + owner.getTag() + "]");
             return;
         }
@@ -333,7 +339,7 @@ public class WorldMapUI extends BaseUI {
     private void tryClaim(int chunkX, int chunkZ) {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) {
-            player.sendMessage("§8[§6Carte§8] §cVous n'êtes pas dans une faction.");
+            player.sendMessage("§8[§6Carte§8] §cVous n'êtes pas dans un royaume.");
             return;
         }
         if (!canPlayerDo(faction, FactionPermission.ADD_CLAIMS)) {
@@ -356,7 +362,7 @@ public class WorldMapUI extends BaseUI {
             return;
         }
         if (factionManager.isTooCloseToOtherFaction(session.world, chunkX, chunkZ, faction.getId())) {
-            player.sendMessage("§8[§6Carte§8] §cTrop proche d'une autre faction (§e"
+            player.sendMessage("§8[§6Carte§8] §cTrop proche d'une autre royaume (§e"
                     + FactionManager.MIN_ENEMY_CLAIM_DISTANCE + " §cchunks min).");
             return;
         }
@@ -365,7 +371,7 @@ public class WorldMapUI extends BaseUI {
             return;
         }
         if (!factionManager.isAdjacentToOwnClaimOrFirst(session.world, chunkX, chunkZ, faction.getId())) {
-            player.sendMessage("§8[§6Carte§8] §cLe chunk doit toucher un claim de ta faction (N/S/E/O).");
+            player.sendMessage("§8[§6Carte§8] §cLe chunk doit toucher un claim de ton royaume (N/S/E/O).");
             return;
         }
         if (factionManager.addClaim(faction.getId(), session.world, chunkX, chunkZ)) {
@@ -399,16 +405,16 @@ public class WorldMapUI extends BaseUI {
         Faction faction = factionManager.getPlayerFaction(player.getUniqueId());
         if (faction == null) return;
         if (!canPlayerDo(faction, FactionPermission.PASDIC)) {
-            player.sendMessage("§8[§6Carte§8] §cRang insuffisant (Officier requis pour le PASDIC).");
+            player.sendMessage("§8[§6Carte§8] §cRang insuffisant (Officier requis pour le claim renforcé).");
             return;
         }
         boolean enable = !claim.isPasdic();
         double cost = plugin.getConfigManager().getPasdicCost();
         String message = enable
-                ? "Convertir ce chunk en PASDIC (" + String.format("%.0f", cost) + " Cantox, banque de faction) ?"
-                : "Retirer le PASDIC de ce chunk (gratuit) ?";
+                ? "Convertir ce chunk en claim renforcé (" + String.format("%.0f", cost) + " Cantox, banque de royaume) ?"
+                : "Retirer le claim renforcé de ce chunk (gratuit) ?";
         plugin.getUIManager().getNavigationManager().openUI(player, new ConfirmDialogUI(plugin, player,
-                "§5§lPASDIC", message, confirmed -> {
+                "§5§lclaim renforcé", message, confirmed -> {
             if (!confirmed) return;
             applyPasdic(claim, faction, enable, cost);
         }));
@@ -442,10 +448,10 @@ public class WorldMapUI extends BaseUI {
                         factionManager.saveFaction(faction);
                         plugin.getBankManager().logTransaction(faction.getId(), player.getUniqueId(),
                                 fr.cantale.plugin.economy.BankManager.ACTION_PASDIC, cost, faction.getBalance(),
-                                "Conversion claim en PASDIC (carte)");
-                        player.sendMessage("§8[§6Carte§8] §aCe claim est désormais un §5PASDIC§a.");
+                                "Conversion claim en claim renforcé (carte)");
+                        player.sendMessage("§8[§6Carte§8] §aCe claim est désormais un §5claim renforcé§a.");
                     } else {
-                        player.sendMessage("§8[§6Carte§8] §aPASDIC retiré de ce claim.");
+                        player.sendMessage("§8[§6Carte§8] §aclaim renforcé retiré de ce claim.");
                     }
                     plugin.getMapUI().invalidateChunk(session, claim.getChunkX(), claim.getChunkZ());
                 }));

@@ -115,6 +115,9 @@ public class LinkCommand implements CommandExecutor {
         player.sendMessage(usage);
 
         player.sendMessage("§7Le code expire dans 10 minutes.");
+        if (fr.cantale.plugin.network.BedrockIdentity.isBedrock(player)) {
+            player.sendMessage("§7Compte Bedrock détecté (UUID Floodgate). Même flux Discord que Java.");
+        }
     }
 
     private String generateCode() {

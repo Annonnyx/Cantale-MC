@@ -125,8 +125,8 @@ public class CrateOpenUI extends BaseUI {
         ItemStack display;
         if (reward.hasItems() && reward.items().get(0) != null) {
             display = reward.items().get(0).clone();
-        } else if (reward.lives() > 0) {
-            display = new ItemStack(Material.TOTEM_OF_UNDYING);
+        } else if (reward.couronnes() > 0) {
+            display = new ItemStack(Material.AMETHYST_SHARD);
         } else if (reward.cantox() > 0) {
             display = new ItemStack(Material.GOLD_INGOT);
         } else {
@@ -142,8 +142,8 @@ public class CrateOpenUI extends BaseUI {
             if (reward.cantox() > 0) {
                 lore.add(ChatColor.YELLOW + "+" + reward.cantox() + " Cantox");
             }
-            if (reward.lives() > 0) {
-                lore.add(ChatColor.RED + "+" + reward.lives() + " Vie(s)");
+            if (reward.couronnes() > 0) {
+                lore.add(ChatColor.LIGHT_PURPLE + "+" + reward.couronnes() + " Couronne(s)");
             }
             meta.setLore(lore);
             display.setItemMeta(meta);

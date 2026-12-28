@@ -11,7 +11,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Permissions fixes par grade de faction (non configurables).
+ * Matrice S1 par défaut. Les overrides par royaume vivent dans {@link FactionPermissionManager}.
  */
 public final class FactionPermissions {
 
@@ -19,34 +19,43 @@ public final class FactionPermissions {
 
     static {
         Set<FactionPermission> recruit = EnumSet.of(
-            FactionPermission.BANK_ADD
+            FactionPermission.BANK_ADD,
+            FactionPermission.HOME_TP
         );
 
         Set<FactionPermission> member = EnumSet.copyOf(recruit);
         member.addAll(EnumSet.of(
+            FactionPermission.BUILD,
+            FactionPermission.CONTAINERS,
             FactionPermission.ADD_CLAIMS,
+            FactionPermission.REMOVE_CLAIMS,
             FactionPermission.INFO_BANK
         ));
 
-        Set<FactionPermission> officer = EnumSet.copyOf(member);
+        Set<FactionPermission> veteran = EnumSet.copyOf(member);
+        veteran.add(FactionPermission.SPAWNERS);
+
+        Set<FactionPermission> officer = EnumSet.copyOf(veteran);
         officer.addAll(EnumSet.of(
             FactionPermission.FWARP,
-            FactionPermission.REMOVE_CLAIMS,
             FactionPermission.FACCEPT,
             FactionPermission.FKICK,
             FactionPermission.BAN,
             FactionPermission.UNBAN,
             FactionPermission.BANK_TAKE,
-            FactionPermission.SECRET,
-            FactionPermission.RAID,
             FactionPermission.PASDIC,
-            FactionPermission.WAR
+            FactionPermission.WAR,
+            FactionPermission.HOME_SET,
+            FactionPermission.SHOP
         ));
 
         Set<FactionPermission> leader = EnumSet.allOf(FactionPermission.class);
+        leader.remove(FactionPermission.SECRET);
+        leader.remove(FactionPermission.RAID);
 
         BY_RANK.put(FactionRank.RECRUIT, Collections.unmodifiableSet(recruit));
         BY_RANK.put(FactionRank.MEMBER, Collections.unmodifiableSet(member));
+        BY_RANK.put(FactionRank.VETERAN, Collections.unmodifiableSet(veteran));
         BY_RANK.put(FactionRank.OFFICER, Collections.unmodifiableSet(officer));
         BY_RANK.put(FactionRank.LEADER, Collections.unmodifiableSet(leader));
     }

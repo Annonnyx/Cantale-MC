@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import { LegalLink, LegalPageShell, type LegalSection } from "@/components/legal/legal-page";
+import { CONTACT_EMAIL, publicPageMetadata } from "@/lib/site-seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
   title: "Politique de confidentialité",
   description:
     "Politique de confidentialité RGPD de CANTALE : données Discord OAuth, profils Minecraft, formulaires, droits des personnes.",
-};
+  path: "/confidentialite",
+});
 
 const UPDATED = "12 août 2026";
 const DISCORD = "https://discord.gg/65a9upGPHx";
-const CONTACT_EMAIL = "contact@cantale.fun";
 
 const SECTIONS: LegalSection[] = [
   {
@@ -61,12 +62,12 @@ const SECTIONS: LegalSection[] = [
           </li>
           <li>
             <strong className="text-bone">Données de jeu affichées sur le site</strong> : stats
-            publiques (vies, playtime, faction, classements, etc.) issues de la base du serveur —
+            publiques (playtime, royaume, classements, etc.) issues de la base du serveur —
             visibles aussi en jeu selon le règlement.
           </li>
           <li>
             <strong className="text-bone">Formulaires</strong> : recrutement, partenariats,
-            candidatures de faction (texte libre, Discord déclaré, etc.) transmis au staff via
+            candidatures de royaume (texte libre, Discord déclaré, etc.) transmis au staff via
             tickets Discord.
           </li>
           <li>
@@ -97,7 +98,7 @@ const SECTIONS: LegalSection[] = [
         <ul className="list-disc space-y-2 pl-5">
           <li>
             <strong className="text-bone">Fournir le service</strong> (connexion, liaison de
-            comptes, affichage profil / factions / classements) — exécution du service demandé
+            comptes, affichage profil / royaumes / classements) — exécution du service demandé
             (art. 6.1.b RGPD).
           </li>
           <li>
@@ -163,7 +164,7 @@ const SECTIONS: LegalSection[] = [
           </li>
           <li>
             <strong className="text-bone">Données de jeu</strong> : conservées pour le
-            fonctionnement du serveur (stats, factions, historique pertinent à la modération).
+            fonctionnement du serveur (stats, royaumes, historique pertinent à la modération).
           </li>
           <li>
             <strong className="text-bone">Formulaires / tickets</strong> : le temps du traitement

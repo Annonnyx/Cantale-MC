@@ -49,7 +49,7 @@ public class PasdicService {
      */
     public String setPasdic(Claim claim, boolean pasdic, Chunk loadedChunk) {
         if (claim == null) {
-            return "Ce chunk n'est pas claim par une faction.";
+            return "Ce chunk n'est pas claim par un royaume.";
         }
         if (pasdic) {
             String block = inspectBlockReason(claim.getWorld(), claim.getChunkX(), claim.getChunkZ(), loadedChunk);
@@ -63,11 +63,11 @@ public class PasdicService {
 
     public String refuseMessage(String reason) {
         return switch (reason) {
-            case "spawners" -> "Impossible d'activer le PASDIC : ce claim contient des spawners.";
-            case "stockage" -> "Impossible d'activer le PASDIC : ce claim contient du stockage (coffres / conteneurs).";
+            case "spawners" -> "Impossible d'activer le claim renforcé : ce claim contient des spawners.";
+            case "stockage" -> "Impossible d'activer le claim renforcé : ce claim contient du stockage (coffres / conteneurs).";
             case "stockage+spawners" ->
-                    "Impossible d'activer le PASDIC : ce claim contient des spawners et du stockage.";
-            default -> "Impossible d'activer le PASDIC.";
+                    "Impossible d'activer le claim renforcé : ce claim contient des spawners et du stockage.";
+            default -> "Impossible d'activer le claim renforcé.";
         };
     }
 

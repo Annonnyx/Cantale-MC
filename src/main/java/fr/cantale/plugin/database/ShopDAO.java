@@ -53,6 +53,18 @@ public class ShopDAO {
         upsert(uuid, material, quantity, 0);
     }
 
+    /** Cantox déjà gagnés au shop aujourd'hui (compteur global, hors plafond par item). */
+    public int getSoldValueToday(UUID uuid) {
+        return getSoldToday(uuid, Material.AIR);
+    }
+
+    public void addSoldValue(UUID uuid, int cantox) {
+        if (cantox <= 0) {
+            return;
+        }
+        upsert(uuid, Material.AIR, cantox, 0);
+    }
+
     public void addBought(UUID uuid, Material material, int quantity) {
         upsert(uuid, material, 0, quantity);
     }

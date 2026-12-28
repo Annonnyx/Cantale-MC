@@ -1,23 +1,41 @@
 package fr.cantale.plugin.npc;
 
 import fr.cantale.plugin.CantalePlugin;
+import fr.cantale.plugin.world.WorldTopology;
+import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
+import org.bukkit.World;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Villager;
+import org.bukkit.persistence.PersistentDataType;
 
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
 public class NPCManager {
 
+    public static final List<String> HUB_TYPES = List.of(
+            "shop", "quetes", "collections", "guide", "hdv", "events", "wanted", "couronnes");
+
     private final CantalePlugin plugin;
     private final Map<Integer, NPC> loadedNPCs;
+    private final NamespacedKey typeKey;
     private static final int NPC_PRICE = 2000000; // 2M Cantix
 
     public NPCManager(CantalePlugin plugin) {
         this.plugin = plugin;
         this.loadedNPCs = new HashMap<>();
+        this.typeKey = new NamespacedKey(plugin, "hub_npc_type");
+    }
+
+    public NamespacedKey typeKey() {
+        return typeKey;
     }
 
     /**
@@ -83,9 +101,204 @@ public class NPCManager {
      * Spawn un NPC dans le monde
      */
     private void spawnNPC(NPC npc) {
-        // Pour l'instant, implémentation simple
-        // Plus tard : utiliser Citizens API pour des NPCs avancés
-        plugin.getLogger().info("NPC spawn à : " + npc.getLocation());
+        Location loc = npc.getLocation();
+        if (loc == null || loc.getWorld() == null) {
+            plugin.getLogger().warning("NPC #" + npc.getId() + " sans monde chargé.");
+            return;
+        }
+        loc.getWorld().spawn(loc, Villager.class, villager -> {
+            villager.setAI(false);
+            villager.setInvulnerable(true);
+            villager.setSilent(true);
+            villager.setPersistent(true);
+            villager.setRemoveWhenFarAway(false);
+            villager.setCollidable(false);
+            villager.setCustomNameVisible(true);
+            villager.setCustomName(ChatColor.translateAlternateColorCodes('&', "&6" + npc.getName()));
+            villager.getPersistentDataContainer().set(typeKey, PersistentDataType.STRING,
+                    npc.getType() == null ? "guide" : npc.getType().toLowerCase(Locale.ROOT));
+            villager.getPersistentDataContainer().set(new NamespacedKey(plugin, "hub_npc_id"),
+                    PersistentDataType.INTEGER, npc.getId());
+        });
+    }
+
+    public void ensureHubNpcs() {
+        World hub = Bukkit.getWorld(WorldTopology.HUB);
+        if (hub == null) {
+            return;
+        }
+        boolean anyHub = loadedNPCs.values().stream()
+                .anyMatch(npc -> npc.getLocation() != null && npc.getLocation().getWorld() != null
+                        && WorldTopology.HUB.equals(npc.getLocation().getWorld().getName()));
+        if (anyHub) {
+            return;
+        }
+        Location spawn = hub.getSpawnLocation().clone().add(0.5, 0, 0.5);
+        int i = 0;
+        for (String type : HUB_TYPES) {
+            Location loc = spawn.clone().add((i % 4) * 2 - 3, 0, (i / 4) * 2 + 3);
+            NPC npc = new NPC(0, displayName(type), "hub", type, loc, "default");
+            saveNPC(npc);
+            spawnNPC(npc);
+            i++;
+        }
+        plugin.getLogger().info("[PNJ] PNJ de hub S1 posés.");
+    }
+
+    public boolean createHubNpc(Player player, String type, String name) {
+        String normalized = type.toLowerCase(Locale.ROOT);
+        if (!HUB_TYPES.contains(normalized)) {
+            player.sendMessage("§8[§6PNJ§8] §cType inconnu. " + String.join(", ", HUB_TYPES));
+            return false;
+        }
+        NPC npc = new NPC(0, name, "hub", normalized, player.getLocation(), "default");
+        saveNPC(npc);
+        spawnNPC(npc);
+        player.sendMessage("§8[§6PNJ§8] §aPNJ §e" + name + " §acréé.");
+        return true;
+    }
+
+    public boolean removeNearest(Player player) {
+        NPC npc = nearest(player);
+        if (npc == null) {
+            player.sendMessage("§8[§6PNJ§8] §cAucun PNJ proche.");
+            return false;
+        }
+        despawn(npc);
+        String sql = "DELETE FROM npcs WHERE id = ?";
+        try (java.sql.Connection conn = plugin.getDatabaseManager().getConnection();
+             java.sql.PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, npc.getId());
+            stmt.executeUpdate();
+            loadedNPCs.remove(npc.getId());
+            player.sendMessage("§8[§6PNJ§8] §aPNJ retiré.");
+            return true;
+        } catch (java.sql.SQLException e) {
+            plugin.getLogger().severe("Erreur remove NPC : " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean moveNearest(Player player) {
+        NPC npc = nearest(player);
+        if (npc == null) {
+            player.sendMessage("§8[§6PNJ§8] §cAucun PNJ proche.");
+            return false;
+        }
+        despawn(npc);
+        npc.setLocation(player.getLocation());
+        String sql = "UPDATE npcs SET world = ?, x = ?, y = ?, z = ?, yaw = ?, pitch = ? WHERE id = ?";
+        try (java.sql.Connection conn = plugin.getDatabaseManager().getConnection();
+             java.sql.PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, player.getWorld().getName());
+            stmt.setDouble(2, player.getLocation().getX());
+            stmt.setDouble(3, player.getLocation().getY());
+            stmt.setDouble(4, player.getLocation().getZ());
+            stmt.setFloat(5, player.getLocation().getYaw());
+            stmt.setFloat(6, player.getLocation().getPitch());
+            stmt.setInt(7, npc.getId());
+            stmt.executeUpdate();
+            spawnNPC(npc);
+            player.sendMessage("§8[§6PNJ§8] §aPNJ déplacé.");
+            return true;
+        } catch (java.sql.SQLException e) {
+            plugin.getLogger().severe("Erreur move NPC : " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean setNearestAction(Player player, String type) {
+        NPC npc = nearest(player);
+        if (npc == null) {
+            player.sendMessage("§8[§6PNJ§8] §cAucun PNJ proche.");
+            return false;
+        }
+        String normalized = type.toLowerCase(Locale.ROOT);
+        if (!HUB_TYPES.contains(normalized)) {
+            player.sendMessage("§8[§6PNJ§8] §cType inconnu.");
+            return false;
+        }
+        npc.setType(normalized);
+        String sql = "UPDATE npcs SET type = ? WHERE id = ?";
+        try (java.sql.Connection conn = plugin.getDatabaseManager().getConnection();
+             java.sql.PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, normalized);
+            stmt.setInt(2, npc.getId());
+            stmt.executeUpdate();
+            despawn(npc);
+            spawnNPC(npc);
+            player.sendMessage("§8[§6PNJ§8] §aAction : §e" + normalized);
+            return true;
+        } catch (java.sql.SQLException e) {
+            plugin.getLogger().severe("Erreur action NPC : " + e.getMessage());
+            return false;
+        }
+    }
+
+    public void runAction(Player player, String type) {
+        if (player == null || type == null) {
+            return;
+        }
+        switch (type.toLowerCase(Locale.ROOT)) {
+            case "shop" -> player.performCommand("shop");
+            case "quetes" -> player.performCommand("quetes");
+            case "collections" -> player.performCommand("collections");
+            case "guide" -> player.performCommand("guide");
+            case "hdv" -> player.performCommand("ah");
+            case "events" -> player.performCommand("events");
+            case "wanted" -> player.performCommand("wanted");
+            case "couronnes" -> player.performCommand("boutique");
+            default -> player.sendMessage("§8[§6PNJ§8] §7PNJ sans action.");
+        }
+    }
+
+    private NPC nearest(Player player) {
+        NPC best = null;
+        double bestDist = 16;
+        for (NPC npc : loadedNPCs.values()) {
+            if (npc.getLocation() == null || npc.getLocation().getWorld() == null) {
+                continue;
+            }
+            if (!npc.getLocation().getWorld().equals(player.getWorld())) {
+                continue;
+            }
+            double dist = npc.getLocation().distanceSquared(player.getLocation());
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = npc;
+            }
+        }
+        return best;
+    }
+
+    private void despawn(NPC npc) {
+        if (npc.getLocation() == null || npc.getLocation().getWorld() == null) {
+            return;
+        }
+        NamespacedKey idKey = new NamespacedKey(plugin, "hub_npc_id");
+        for (Entity entity : npc.getLocation().getWorld().getNearbyEntities(npc.getLocation(), 2, 2, 2)) {
+            if (!(entity instanceof Villager villager)) {
+                continue;
+            }
+            Integer id = villager.getPersistentDataContainer().get(idKey, PersistentDataType.INTEGER);
+            if (id != null && id == npc.getId()) {
+                villager.remove();
+            }
+        }
+    }
+
+    private static String displayName(String type) {
+        return switch (type) {
+            case "shop" -> "Marchand";
+            case "quetes" -> "Maître des quêtes";
+            case "collections" -> "Archiviste";
+            case "guide" -> "Guide";
+            case "hdv" -> "Commissaire HDV";
+            case "events" -> "Maître des events";
+            case "wanted" -> "Chasseur de primes";
+            case "couronnes" -> "Changeur";
+            default -> type;
+        };
     }
 
     /**
@@ -118,6 +331,7 @@ public class NPCManager {
             }
             
             plugin.getLogger().info(loadedNPCs.size() + " NPCs chargés.");
+            ensureHubNpcs();
         } catch (java.sql.SQLException e) {
             plugin.getLogger().severe("Erreur loadNPCs : " + e.getMessage());
         }

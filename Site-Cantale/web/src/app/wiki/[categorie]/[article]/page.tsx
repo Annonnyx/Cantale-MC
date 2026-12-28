@@ -9,6 +9,7 @@ import {
   getRelatedArticles,
   type WikiSection,
 } from "@/lib/wiki-content";
+import { publicPageMetadata } from "@/lib/site-seo";
 
 export const dynamicParams = false;
 
@@ -27,10 +28,11 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
   const { categorie, article: articleSlug } = await params;
   const ref = getArticle(categorie, articleSlug);
   if (!ref) return {};
-  return {
+  return publicPageMetadata({
     title: ref.article.title,
     description: ref.article.summary,
-  };
+    path: getArticleHref(ref),
+  });
 }
 
 function SectionBody({ section }: { section: WikiSection }) {

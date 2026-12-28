@@ -39,7 +39,7 @@ public class FactionEventScoreboard {
         }
         sidebarEntries.clear();
         Objective objective = main.registerNewObjective(OBJECTIVE_NAME, Criteria.DUMMY,
-                ChatColor.translateAlternateColorCodes('&', "&6&lEvent Faction"));
+                ChatColor.translateAlternateColorCodes('&', "&6&lEvent Royaume"));
         objective.setDisplaySlot(DisplaySlot.SIDEBAR);
         ensurePlayersOnMain(main);
         render(main, manager);
@@ -100,7 +100,7 @@ public class FactionEventScoreboard {
         lines.add(ChatColor.YELLOW + typeLine);
         lines.add(ChatColor.YELLOW + "Temps: " + ChatColor.WHITE + String.format("%d:%02d", mins, secs));
         lines.add(ChatColor.DARK_GRAY + "--------------");
-        lines.add(ChatColor.GOLD + "Top factions:");
+        lines.add(ChatColor.GOLD + "Top royaumes:");
 
         List<Map.Entry<Integer, Integer>> ranking = new ArrayList<>(manager.getFactionPointsSnapshot().entrySet());
         ranking.sort(Comparator.<Map.Entry<Integer, Integer>>comparingInt(Map.Entry::getValue).reversed());

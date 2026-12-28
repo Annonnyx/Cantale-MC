@@ -7,7 +7,7 @@ type NavLink = { href: string; label: string };
 
 /**
  * Menu « Plus » desktop — les pages secondaires (Règlement, Boutique, Stats,
- * La Liste) ne sont pas dans la barre principale ; sans ce contrôle elles
+ * Saison 1) ne sont pas dans la barre principale ; sans ce contrôle elles
  * n'étaient accessibles que via le hamburger (masqué dès xl) ou le footer.
  */
 export function DesktopMoreMenu({ links }: { links: NavLink[] }) {

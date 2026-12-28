@@ -6,14 +6,14 @@ import java.util.Map;
 
 import fr.cantale.client.data.ServerDataStore;
 import fr.cantale.client.data.WaypointManager;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.resources.Identifier;
 
 /**
  * Vue carte réutilisable (écran plein format et minimap HUD) : terrain rendu dans une
@@ -52,7 +52,7 @@ public final class MapCanvas {
 	private final int widthPx;
 	private final int heightPx;
 	private final Identifier textureId;
-	private NativeImageBackedTexture texture;
+	private DynamicTexture texture;
 
 	// Instantané des paramètres de la dernière peinture (évite de repeindre chaque frame)
 	private double renderedCenterX;
@@ -73,7 +73,7 @@ public final class MapCanvas {
 	public MapCanvas(String name, int widthPx, int heightPx) {
 		this.widthPx = widthPx;
 		this.heightPx = heightPx;
-		this.textureId = Identifier.of("cantale", name);
+		this.textureId = Identifier.fromNamespaceAndPath("cantale", name);
 	}
 
 	public int widthPx() {
@@ -116,7 +116,7 @@ public final class MapCanvas {
 	public void dispose() {
 		if (texture != null) {
 			try {
-				MinecraftClient.getInstance().getTextureManager().destroyTexture(textureId);
+				Minecraft.getInstance().getTextureManager().release(textureId);
 			} catch (Exception ignored) {
 				// Texture déjà détruite : sans gravité
 			}
@@ -127,9 +127,9 @@ public final class MapCanvas {
 
 	private void ensureTexture() {
 		if (texture == null) {
-			texture = new NativeImageBackedTexture(() -> "cantale_" + textureId.getPath(), widthPx, heightPx, true);
-			MinecraftClient.getInstance().getTextureManager().destroyTexture(textureId);
-			MinecraftClient.getInstance().getTextureManager().registerTexture(textureId, texture);
+			texture = new DynamicTexture(() -> "cantale_" + textureId.getPath(), widthPx, heightPx, true);
+			Minecraft.getInstance().getTextureManager().release(textureId);
+			Minecraft.getInstance().getTextureManager().register(textureId, texture);
 		}
 	}
 
@@ -141,18 +141,18 @@ public final class MapCanvas {
 	 * @param showLabels   affiche les noms des marqueurs (plein écran uniquement)
 	 * @param playerArrow  affiche la flèche du joueur
 	 */
-	public void draw(DrawContext context, int x, int y, ClientWorld world, String serverWorld,
+	public void draw(GuiGraphicsExtractor context, int x, int y, ClientLevel world, String serverWorld,
 					 double centerX, double centerZ, int zoom, boolean showLabels, boolean playerArrow) {
 		draw(context, x, y, world, serverWorld, centerX, centerZ, zoom, showLabels, playerArrow,
 				Integer.MIN_VALUE, Integer.MIN_VALUE);
 	}
 
-	public void draw(DrawContext context, int x, int y, ClientWorld world, String serverWorld,
+	public void draw(GuiGraphicsExtractor context, int x, int y, ClientLevel world, String serverWorld,
 					 double centerX, double centerZ, int zoom, boolean showLabels, boolean playerArrow,
 					 int hoverX, int hoverY) {
 		ensureTexture();
 
-		String worldId = world.getRegistryKey().getValue().toString();
+		String worldId = world.dimension().identifier().toString();
 		long dataVersion = ServerDataStore.dataVersion();
 		long terrainVersion = TerrainSampler.INSTANCE.version();
 		boolean rebuild = !renderedOnce
@@ -190,7 +190,7 @@ public final class MapCanvas {
 
 		context.enableScissor(x, y, x + widthPx, y + heightPx);
 		try {
-			context.drawTexture(RenderPipelines.GUI_TEXTURED, textureId, drawX, drawY,
+			context.blit(RenderPipelines.GUI_TEXTURED, textureId, drawX, drawY,
 					0.0f, 0.0f, widthPx, heightPx, widthPx, heightPx);
 			paintClaims(context, drawX, drawY, serverWorld, originX, originZ, zoom);
 			paintMarkers(context, drawX, drawY, serverWorld, originX, originZ, zoom, showLabels, hoverX, hoverY);
@@ -263,8 +263,8 @@ public final class MapCanvas {
 
 	// ─── Terrain ─────────────────────────────────────────────────
 
-	private void paintTerrain(ClientWorld world, double centerX, double centerZ, int zoom) {
-		NativeImage image = texture.getImage();
+	private void paintTerrain(ClientLevel world, double centerX, double centerZ, int zoom) {
+		NativeImage image = texture.getPixels();
 		if (image == null) return;
 		double originX = centerX - widthPx / 2.0 * zoom;
 		double originZ = centerZ - heightPx / 2.0 * zoom;
@@ -274,7 +274,7 @@ public final class MapCanvas {
 			int lz = wz & 15;
 			for (int px = 0; px < widthPx; px++) {
 				int wx = (int) Math.floor(originX + px * zoom);
-				image.setColorArgb(px, py,
+				image.setPixel(px, py,
 						TerrainSampler.INSTANCE.columnColor(world, wx >> 4, chunkZ, wx & 15, lz));
 			}
 		}
@@ -282,7 +282,7 @@ public final class MapCanvas {
 
 	// ─── Claims ──────────────────────────────────────────────────
 
-	private void paintClaims(DrawContext context, int drawX, int drawY, String serverWorld,
+	private void paintClaims(GuiGraphicsExtractor context, int drawX, int drawY, String serverWorld,
 							 double originX, double originZ, int zoom) {
 		if (!WaypointManager.isShowClaims()) return;
 		Map<Long, ServerDataStore.ClaimCell> worldClaims = ServerDataStore.claimsOf(serverWorld);
@@ -336,7 +336,7 @@ public final class MapCanvas {
 
 	// ─── Marqueurs ───────────────────────────────────────────────
 
-	private void paintMarkers(DrawContext context, int drawX, int drawY, String serverWorld,
+	private void paintMarkers(GuiGraphicsExtractor context, int drawX, int drawY, String serverWorld,
 							  double originX, double originZ, int zoom, boolean showLabels,
 							  int hoverX, int hoverY) {
 		List<MapMarker> markers = listVisibleMarkers(serverWorld);
@@ -364,7 +364,7 @@ public final class MapCanvas {
 		}
 	}
 
-	private void paintMarker(DrawContext context, int drawX, int drawY, double originX, double originZ,
+	private void paintMarker(GuiGraphicsExtractor context, int drawX, int drawY, double originX, double originZ,
 							 int zoom, MapMarker marker, String label, boolean hovered, int iconR) {
 		int sx = drawX + (int) Math.round((marker.x() - originX) / zoom);
 		int sy = drawY + (int) Math.round((marker.z() - originZ) / zoom);
@@ -377,21 +377,21 @@ public final class MapCanvas {
 		MarkerIcons.drawMarker(context, sx, sy, marker.kind(), marker.rgb(), hovered, iconR);
 
 		if (label != null) {
-			TextRenderer textRenderer = MinecraftClient.getInstance().textRenderer;
+			Font textRenderer = Minecraft.getInstance().font;
 			int color = 0xFF000000 | marker.rgb();
-			int lw = textRenderer.getWidth(label);
+			int lw = textRenderer.width(label);
 			int lx = sx + iconR + 4;
 			int ly = sy - 6;
 			context.fill(lx - 3, ly - 1, lx + lw + 4, ly + 11, 0xE8101018);
 			context.fill(lx - 3, ly - 1, lx - 2, ly + 11, color);
-			context.drawTextWithShadow(textRenderer, label, lx, ly + 1, 0xFFF2F2FA);
+			context.text(textRenderer, label, lx, ly + 1, 0xFFF2F2FA, true);
 		}
 	}
 
 	// ─── Joueur ──────────────────────────────────────────────────
 
-	private void paintPlayer(DrawContext context, int drawX, int drawY, double originX, double originZ, int zoom) {
-		MinecraftClient client = MinecraftClient.getInstance();
+	private void paintPlayer(GuiGraphicsExtractor context, int drawX, int drawY, double originX, double originZ, int zoom) {
+		Minecraft client = Minecraft.getInstance();
 		if (client.player == null) return;
 
 		int sx = drawX + (int) Math.round((client.player.getX() - originX) / zoom);
@@ -400,7 +400,7 @@ public final class MapCanvas {
 
 		// Yaw Minecraft : 0 = sud (+Z), 180 = nord (-Z) ; la carte affiche le nord en haut
 		int radius = Math.max(6, Math.min(widthPx, heightPx) >= 80 ? 7 : 6);
-		MarkerIcons.drawPlayer(context, sx, sy, client.player.getYaw(), radius);
+		MarkerIcons.drawPlayer(context, sx, sy, client.player.getYRot(), radius);
 	}
 
 	/** Marqueur affiché sur la carte (hit-test, TP, labels). */

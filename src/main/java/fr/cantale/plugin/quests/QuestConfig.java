@@ -15,14 +15,17 @@ import java.util.Map;
 public class QuestConfig {
 
     private final CantalePlugin plugin;
-    private int seasonDurationDays = 75;
+    private int seasonDurationDays = 90;
     private int soloDaily = 5;
     private int soloWeekly = 3;
+    private int soloMonthly = 3;
     private int soloSeasonal = 2;
     private int factionDaily = 12;
     private int factionWeekly = 6;
+    private int factionMonthly = 4;
     private int factionSeasonal = 3;
     private double weeklyMult = 6.0;
+    private double monthlyMult = 24.0;
     private double seasonalMult = 220.0;
     private double factionMult = 8.0;
     private int variancePercent = 15;
@@ -48,22 +51,25 @@ public class QuestConfig {
         File file = new File(plugin.getDataFolder(), "quests.yml");
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
 
-        seasonDurationDays = Math.max(14, yaml.getInt("season.duration-days", 75));
+        seasonDurationDays = Math.max(14, yaml.getInt("season.duration-days", 90));
         ConfigurationSection solo = yaml.getConfigurationSection("pools.solo");
         if (solo != null) {
             soloDaily = Math.max(1, solo.getInt("daily", 5));
             soloWeekly = Math.max(1, solo.getInt("weekly", 3));
+            soloMonthly = Math.max(1, solo.getInt("monthly", 3));
             soloSeasonal = Math.max(1, solo.getInt("seasonal", 2));
         }
         ConfigurationSection fac = yaml.getConfigurationSection("pools.faction");
         if (fac != null) {
             factionDaily = Math.max(1, fac.getInt("daily", 12));
             factionWeekly = Math.max(1, fac.getInt("weekly", 6));
+            factionMonthly = Math.max(1, fac.getInt("monthly", 4));
             factionSeasonal = Math.max(1, fac.getInt("seasonal", 3));
         }
         ConfigurationSection mult = yaml.getConfigurationSection("multipliers");
         if (mult != null) {
             weeklyMult = Math.max(1, mult.getDouble("weekly", 6));
+            monthlyMult = Math.max(1, mult.getDouble("monthly", 24));
             seasonalMult = Math.max(1, mult.getDouble("seasonal", 220));
             factionMult = Math.max(1, mult.getDouble("faction", 8));
             variancePercent = Math.max(0, mult.getInt("variance-percent", 15));
@@ -120,11 +126,13 @@ public class QuestConfig {
             case SOLO -> switch (period) {
                 case DAILY -> soloDaily;
                 case WEEKLY -> soloWeekly;
+                case MONTHLY -> soloMonthly;
                 case SEASONAL -> soloSeasonal;
             };
             case FACTION -> switch (period) {
                 case DAILY -> factionDaily;
                 case WEEKLY -> factionWeekly;
+                case MONTHLY -> factionMonthly;
                 case SEASONAL -> factionSeasonal;
             };
         };
@@ -134,6 +142,7 @@ public class QuestConfig {
         double base = switch (period) {
             case DAILY -> 1.0;
             case WEEKLY -> weeklyMult;
+            case MONTHLY -> monthlyMult;
             case SEASONAL -> seasonalMult;
         };
         if (scope == QuestScope.FACTION) base *= factionMult;
@@ -150,6 +159,7 @@ public class QuestConfig {
         return switch (period) {
             case DAILY -> powerDaily;
             case WEEKLY -> powerWeekly;
+            case MONTHLY -> powerWeekly * 3;
             case SEASONAL -> powerSeasonal;
         };
     }

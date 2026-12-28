@@ -26,7 +26,7 @@ import java.util.concurrent.TimeoutException;
  * Règle absolue : le site n'écrit JAMAIS directement dans faction_members. Il dépose
  * une ligne (type, faction_id, player_uuid, payload, status='pending') ; cette tâche
  * la rejoue toutes les 15 secondes via FactionManager, donc toute la logique métier
- * (cache faction, power, promotion, sync du rôle Discord "a une faction", suppression
+ * (cache faction, power, promotion, sync du rôle Discord "a un royaume", suppression
  * des claims à la dissolution, ...) se déclenche naturellement.
  *
  * Types supportés :
@@ -135,8 +135,8 @@ public class WebFactionBridge {
 
         boolean success = failure == null;
         markProcessed(action.id(), success, success ? null : failure);
-        plugin.getLogger().info("[Web] Action faction #" + action.id() + " (" + action.type()
-                + ", faction " + action.factionId() + ", joueur " + action.playerUuid() + ") : "
+        plugin.getLogger().info("[Web] Action royaume #" + action.id() + " (" + action.type()
+                + ", royaume " + action.factionId() + ", joueur " + action.playerUuid() + ") : "
                 + (success ? "done" : "failed — " + failure));
     }
 
@@ -156,35 +156,35 @@ public class WebFactionBridge {
 
         Faction faction = factions.getFaction(action.factionId());
         if (faction == null) {
-            return "faction introuvable (id " + action.factionId() + ")";
+            return "royaume introuvable (id " + action.factionId() + ")";
         }
 
         String type = action.type() == null ? "" : action.type().toLowerCase(Locale.ROOT);
         switch (type) {
             case "join" -> {
                 if (faction.isMember(playerUuid)) {
-                    return "le joueur est déjà membre de cette faction";
+                    return "le joueur est déjà membre de ce royaume";
                 }
                 Faction current = factions.getPlayerFaction(playerUuid);
                 if (current != null) {
-                    return "le joueur est déjà dans une faction (" + current.getName() + ")";
+                    return "le joueur est déjà dans un royaume (" + current.getName() + ")";
                 }
                 return factions.addMember(faction.getId(), playerUuid, FactionRank.RECRUIT)
                         ? null : "échec de l'ajout du membre";
             }
             case "leave" -> {
                 if (!faction.isMember(playerUuid)) {
-                    return "le joueur n'est pas membre de cette faction";
+                    return "le joueur n'est pas membre de ce royaume";
                 }
                 if (faction.isLeader(playerUuid)) {
-                    return "le leader ne peut pas quitter sa faction via le web";
+                    return "le leader ne peut pas quitter son royaume via le web";
                 }
                 return factions.removeMember(faction.getId(), playerUuid)
                         ? null : "échec du retrait du membre";
             }
             case "set_rank" -> {
                 if (!faction.isMember(playerUuid)) {
-                    return "le joueur n'est pas membre de cette faction";
+                    return "le joueur n'est pas membre de ce royaume";
                 }
                 FactionRank target = parseRank(action.payload());
                 if (target == null) {
@@ -202,7 +202,7 @@ public class WebFactionBridge {
             }
             case "disband" -> {
                 if (!faction.isLeader(playerUuid)) {
-                    return "seul le leader peut dissoudre la faction via le web";
+                    return "seul le leader peut dissoudre le royaume via le web";
                 }
                 return factions.deleteFaction(faction.getId())
                         ? null : "échec de la dissolution";

@@ -79,18 +79,18 @@ public class MapIntegrationManager {
             if (faction.getSpawnX() != null && faction.getSpawnWorld() != null) {
                 sendJourneyMapWaypoint(player, faction.getName() + " — Spawn",
                         faction.getSpawnX(), faction.getSpawnY(), faction.getSpawnZ(),
-                        faction.getSpawnWorld(), "§aSpawn de faction", COLOR_OWN_FACTION);
+                        faction.getSpawnWorld(), "§aSpawn de royaume", COLOR_OWN_FACTION);
                 sendXaeroWaypoint(player, faction.getName() + "-Spawn",
                         faction.getSpawnX(), faction.getSpawnY(), faction.getSpawnZ(),
-                        faction.getSpawnWorld(), "Faction Spawn", COLOR_OWN_FACTION);
+                        faction.getSpawnWorld(), "Royaume Spawn", COLOR_OWN_FACTION);
             }
         }
         if (plugin.getFactionWarpManager() != null) {
             for (fr.cantale.plugin.factions.FactionWarp fw : plugin.getFactionWarpManager().getAll()) {
                 sendJourneyMapWaypoint(player, fw.getName(), fw.getX(), fw.getY(), fw.getZ(),
-                        fw.getWorld(), "§6FW " + fw.getFactionName(), COLOR_WARP);
+                        fw.getWorld(), "§6Warp " + fw.getFactionName(), COLOR_WARP);
                 sendXaeroWaypoint(player, fw.getName(), fw.getX(), fw.getY(), fw.getZ(),
-                        fw.getWorld(), "FW " + fw.getFactionName(), COLOR_WARP);
+                        fw.getWorld(), "Warp " + fw.getFactionName(), COLOR_WARP);
             }
         }
     }

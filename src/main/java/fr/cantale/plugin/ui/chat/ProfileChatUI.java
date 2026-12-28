@@ -26,20 +26,19 @@ public class ProfileChatUI {
         Component menu = ChatMenu.header("PROFIL - " + player.getName())
                 .append(ChatMenu.line("Joue depuis", playTime, NamedTextColor.AQUA))
                 .append(ChatMenu.line("Monnaie", playerDAO.getBalance(player.getUniqueId()) + " Cantox", NamedTextColor.GREEN))
-                .append(ChatMenu.line("Vies restantes", String.valueOf(lifeManager.getLives(player.getUniqueId())), NamedTextColor.RED))
                 .append(ChatMenu.line("Morts", String.valueOf(playerDAO.getDeaths(player.getUniqueId())), NamedTextColor.DARK_RED))
                 .append(Component.text("\n"));
 
         if (faction != null) {
-            menu = menu.append(ChatMenu.line("Faction", faction.getName(), NamedTextColor.GOLD))
+            menu = menu.append(ChatMenu.line("Royaume", faction.getName(), NamedTextColor.GOLD))
                     .append(ChatMenu.line("Grade", faction.getMemberRank(player.getUniqueId()).getDisplayName(), NamedTextColor.YELLOW))
-                    .append(ChatMenu.line("Claims faction", faction.getClaimCount() + "", NamedTextColor.AQUA));
+                    .append(ChatMenu.line("Claims royaume", faction.getClaimCount() + "", NamedTextColor.AQUA));
         } else {
-            menu = menu.append(ChatMenu.line("Faction", "Aucune", NamedTextColor.RED));
+            menu = menu.append(ChatMenu.line("Royaume", "Aucune", NamedTextColor.RED));
         }
 
         menu = menu.append(Component.text("\n"))
-                .append(ChatMenu.clickableLine("Voir ma faction", "/f", "Ouvrir le menu faction"))
+                .append(ChatMenu.clickableLine("Voir ma kingdom", "/f", "Ouvrir le menu royaume"))
                 .append(ChatMenu.clickableLine("Hôtel des ventes", "/ah", "Ouvrir l'HDV"))
                 .append(ChatMenu.clickableLine("Mes homes", "/home", "Liste des homes"))
                 .append(Component.text("\n"))

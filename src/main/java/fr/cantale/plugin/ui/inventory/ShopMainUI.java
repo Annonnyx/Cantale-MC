@@ -37,6 +37,14 @@ public class ShopMainUI extends BaseUI {
             setItem(slot, category.getIcon(), category.getDisplayName(), "§7Cliquez pour voir les items");
         }
 
+        int customIndex = categories.size();
+        int customRow = customIndex / 7;
+        int customCol = customIndex % 7;
+        int customSlot = 9 * (customRow + 1) + 1 + customCol;
+        setItem(customSlot, org.bukkit.Material.NETHER_STAR, "§dItems custom",
+                "§7Outils, clés, Statio-Lytras, slots",
+                "§7Couronnes, ou Cantox / banque selon l'article");
+
         addNavigationBar(false, true);
     }
 
@@ -53,6 +61,11 @@ public class ShopMainUI extends BaseUI {
                         new ShopCategoryUI(plugin, player, category.getId(), 0));
                 return;
             }
+        }
+        int customIndex = categories.size();
+        int customSlot = 9 * (customIndex / 7 + 1) + 1 + (customIndex % 7);
+        if (slot == customSlot) {
+            plugin.getUIManager().getNavigationManager().openUI(player, new CustomShopUI(plugin, player));
         }
     }
 }

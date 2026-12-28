@@ -1,14 +1,18 @@
 name: CantalePlugin
 version: 1.0.0
 main: fr.cantale.plugin.CantalePlugin
-api-version: 1.21
+api-version: '26.3'
 author: Cantale
-description: Plugin Minecraft complet avec factions, économie, vies hardcore, et plus encore
+description: Plugin Cantale Saison 1 — survie, royaumes, économie Cantox
 softdepend:
   - Votifier
   - NuVotifier
   - packetevents
   - GrimAC
+  - ViaVersion
+  - ViaBackwards
+  - Geyser-Spigot
+  - floodgate
 
 # Plugin message channels pour la désactivation des minimaps tierces non officielles
 plugin-message-channels:
@@ -20,36 +24,52 @@ commands:
   cantale:
     description: Affiche les informations du serveur et les commandes utiles
     usage: /cantale
+  guide:
+    description: Tutoriel Saison 1 (relançable)
+    usage: /guide [next|skip]
+    aliases: [tuto, aide, tutoriel]
   admin:
     description: Liste toutes les commandes admin et modérateur
-    usage: /admin [f rename <faction> <nouveau_nom>|…]
+    usage: /admin [r rename <royaume> <nouveau_nom>|…]
     permission: cantale.admin
   dropvie:
-    description: Sacrifier une vie
+    description: Retiré en Saison 1 (respawn libre)
     usage: /dropvie
   givevie:
-    description: Donner une vie à un joueur (console = grant admin sans coût)
+    description: Retiré en Saison 1 (respawn libre)
     usage: /givevie <joueur>
     permission: cantale.givevie
     permission-message: "§cPermission manquante (cantale.givevie). Depuis la console : givevie <joueur>"
   addlife:
-    description: Ajouter des vies à un joueur (admin / console)
+    description: Retiré en Saison 1 (respawn libre)
     usage: /addlife <joueur> <nombre>
     permission: cantale.admin
   removelife:
-    description: Retirer des vies à un joueur (admin / console)
+    description: Retiré en Saison 1 (respawn libre)
     usage: /removelife <joueur> <nombre>
     permission: cantale.admin
-  f:
-    description: Commandes de faction (menu /f, banque, pouvoir, claims…)
-    usage: /f [rename|bank|power|claim|…]
-    aliases: [faction]
+  r:
+    description: Commandes de royaume (menu /r, banque, claims, membres…)
+    usage: /r [rename|bank|claim|…]
+    aliases: [f, faction, royaume]
+  rhome:
+    description: Homes de royaume
+    usage: /rhome [nom]
+    aliases: [fhome]
   raid:
-    description: Déclarer un raid sur la faction du claim ennemi actuel
+    description: Retiré en Saison 1 (plus de raid hors guerre)
     usage: /raid
-  fc:
-    description: Chat de faction
-    usage: /fc [message]
+  rc:
+    description: Chat de royaume
+    usage: /rc [message]
+    aliases: [fc]
+  rshop:
+    description: Coffres-shops de royaume (mono-item)
+    usage: /rshop [create|remove|item|price|stock|list]
+    aliases: [fshop]
+  couronnes:
+    description: Solde de Couronnes (staff: give/take/qol)
+    usage: /couronnes [give|take|qol <joueur> <montant>]
   profile:
     description: Affiche le profil du joueur
     usage: /profile
@@ -128,16 +148,38 @@ commands:
   warp:
     description: Téléportation aux warps publics (cooldown 30 s, warmup 3 s)
     usage: /warp [nom|set|delete|toggle]
-  fw:
-    description: Warps de faction publics (TP tout le serveur ; create/delete officiers+ dans un claim)
-    usage: /fw [nom|list|create <nom>|delete <nom>]
-    aliases: [fwarp, fwarps]
+  rw:
+    description: Warps de royaume publics (TP tout le serveur ; create/delete officiers+ dans un claim)
+    usage: /rw [nom|list|create <nom>|delete <nom>]
+    aliases: [fw, fwarp, fwarps]
   spawn:
     description: Téléportation au spawn (cooldown 30 s, warmup 3 s)
     usage: /spawn
   rtp:
-    description: Téléportation aléatoire (cooldown 5 min + 30 s global, warmup 3 s)
+    description: Téléportation aléatoire monde Build ou Ressources (cooldown 5 min + 30 s global, warmup 3 s)
     usage: /rtp
+  mondes:
+    description: Voyager entre Hub, Build, Ressources et Warzone
+    usage: /mondes [hub|build|ressources|warzone]
+    aliases: [worlds, monde]
+  prestige:
+    description: Prestige joueur et prestige de royaume
+    usage: /prestige
+  sell:
+    description: Vendre au shop Cantox
+    usage: /sell <item|hand> [quantité|all]
+  boutique:
+    description: Boutique Couronnes (cosmétiques, jamais de Cantox)
+    usage: /boutique [qol|ticket|roulette]
+    aliases: [store]
+  chunkprotect:
+    description: Patrimoine staff (chunks indestructibles)
+    usage: /chunkprotect <add|remove|list>
+    permission: cantale.admin
+  npc:
+    description: PNJ du hub (staff)
+    usage: /npc <create|remove|move|action|list>
+    permission: cantale.admin
   tpa:
     description: Demander à se téléporter vers un joueur (cooldown 30 s, warmup 3 s)
     usage: /tpa <joueur>
@@ -165,14 +207,14 @@ commands:
     usage: /modhelp
     permission: cantale.moderator
   wanted:
-    description: Système de primes
-    usage: /wanted [add|list]
+    description: Primes, chasseurs et pings
+    usage: /wanted [add|list|join|leave|staff]
     aliases: [prime, primes]
   pc:
     description: Coffre privé virtuel
     usage: /pc
   pasdic:
-    description: Activer/désactiver le mode PASDIC sur un chunk
+    description: Activer/désactiver un claim renforcé sur un chunk
     usage: /pasdic set <true|false>
     permission: cantale.admin
   perm:
@@ -182,8 +224,8 @@ commands:
     description: Débannir une IP
     usage: /unbanip <ip>
   leaderboard:
-    description: Afficher les classements
-    usage: /leaderboard <type> [limite]
+    description: Classements de royaume S1 (PvP, Build, Économie, Events)
+    usage: /top [pvp|build|eco|events] [limite]
     aliases: [top, lb, leaderboards, classement, classements]
   lastdeath:
     description: Afficher date/coords de la dernière mort ; staff = inventaire lecture seule
@@ -194,7 +236,7 @@ commands:
     usage: /optimize [stats|cleanup|clearall|save|chunks|villagers|gc|on|off|reload]
     permission: cantale.admin
   ec:
-    description: Ouvrir l'Ender Chest
+    description: Ouvrir l'Ender Chest (27 slots, 54 dès prestige P3 ou QoL Couronnes)
     usage: /ec
   pc2:
     description: 2ème coffre privé (grade VIP ou Chèvre)
@@ -207,7 +249,7 @@ commands:
     usage: /rank <set|remove|info> <joueur> [OWNER|ADMIN|MODERATOR|AVENTURIER|VIP|CHEVRE|NONE]
     permission: cantale.admin
   day:
-    description: Afficher le jour et l'heure Minecraft
+    description: Jour de saison et heure Minecraft
     usage: /day
   daily:
     description: Réclame ta récompense quotidienne
@@ -225,39 +267,46 @@ commands:
     description: Souhaite la bienvenue à un nouveau joueur
     usage: /bvn <pseudo>
   parrain:
-    description: Remercie le joueur qui t'a invité (une seule fois) — il gagne +1 vie
+    description: Remercie le joueur qui t'a invité (une seule fois)
     usage: /parrain <joueur>
     permission: cantale.parrain
   quetes:
-    description: Quêtes solo et de faction
-    usage: /quetes [fac]
+    description: Quêtes solo et de royaume
+    usage: /quetes [royaume]
     aliases: [quests]
   quete:
     description: Admin quêtes (reroll / give)
-    usage: /quete reroll <solo|fac> <daily|weekly|seasonal> | /quete give <joueur> <daily|weekly|seasonal|rare|epic|mythic|legendary>
+    usage: /quete reroll <solo|royaume> <daily|weekly|monthly|seasonal> | /quete give <joueur> <daily|weekly|monthly|seasonal|rare|epic|mythic|legendary>
     permission: cantale.admin
   collections:
     description: Collections long terme
     usage: /collections
     aliases: [collection]
   saison:
-    description: Infos saison / forcer une nouvelle saison (admin)
-    usage: /saison [start]
+    description: Infos saison ; staff snapshot / close / reset
+    usage: /saison [status|snapshot|close|reset]
   crate:
-    description: Donner des caisses ou recharger crate.yml (admin)
-    usage: /crate give <joueur> <vote|rare|epic|mythic|legendary> [quantité] | /crate reload
-    permission: cantale.admin
+    description: Aperçu des caisses ; staff give/reload
+    usage: /crate preview [vote|rare|epic|mythic|legendary] | /crate give <joueur> <type> [quantité] | /crate reload
   spawner:
-    description: Donner un spawner Cantale (admin)
-    usage: /spawner give <joueur> <mob> [tier]
+    description: Acheter un spawner Cantale T1, ou give staff
+    usage: /spawner buy <mob> | /spawner give <joueur> <mob> [tier]
     permission: cantale.admin
   listemorts:
-    description: Afficher la liste des joueurs morts définitivement
+    description: Retiré en Saison 1 (respawn libre)
     usage: /listemorts
     aliases: [list, morts, bans]
   events:
-    description: Liste les événements actifs (TP cooldown 30 s, warmup 3 s)
-    usage: /events
+    description: Mini-jeux, tournois et KOTH d'event
+    usage: /events [join|spectate|leave|start|stop]
+  waradmin:
+    description: Arbitrage staff des guerres et casus belli
+    usage: /waradmin <approve|deny|start|stop|window|list>
+    permission: cantale.moderator
+  jury:
+    description: Notation build des royaumes
+    usage: /jury build <royaume> [originalité] [technique] [taille] [finition]
+    permission: cantale.moderator
   vote:
     description: Liste des sites de vote et récompenses
     usage: /vote [claim|stats|top|help]
@@ -282,20 +331,29 @@ commands:
     aliases: [ac]
     permission: cantale.admin
   faq:
-    description: Gérer la base de connaissances du bot FAQ
-    usage: /faq <reload|add|remove>
-    permission: cantale.admin
+    description: Consulter la FAQ Saison 1 (staff : reload|add|remove)
+    usage: /faq [question|reload|add|remove]
   shop:
     description: Boutique Admin (Cantox) — plancher de prix et sink économique
     usage: /shop [buy|sell] <item> <quantité> | /shop reload
-    aliases: [adminshop, boutique]
+    aliases: [adminshop]
   recolte:
-    description: Déposer des récoltes pendant un événement faction HARVEST
+    description: Déposer des récoltes pendant un événement de royaume HARVEST
     usage: /recolte
     aliases: [harvest, depositrecolte]
   feed:
     description: Restaure la faim et la saturation (VIP+)
     usage: /feed
+  fly:
+    description: Vol dans les claims de ton royaume (prestige P6 ou abonnement QoL)
+    usage: /fly
+  hat:
+    description: Porter l'item en main sur la tête (VIP / GOAT)
+    usage: /hat
+  workbench:
+    description: Ouvrir un établi portable (VIP / GOAT)
+    usage: /workbench
+    aliases: [wb, craft]
   db:
     description: Gestion de la base de données (admin)
     usage: /db reset confirm
@@ -303,7 +361,7 @@ commands:
 
 permissions:
   cantale.givevie:
-    description: Permet de donner une vie
+    description: Retiré en Saison 1 (respawn libre)
     default: op
   cantale.parrain:
     description: Permet d'utiliser /parrain (remercier son parrain)
@@ -325,7 +383,7 @@ permissions:
       cantale.anticheat.bypass: true
       cantale.faction.bypass: true
   cantale.faction.bypass:
-    description: Permet d'utiliser /f bypass (ignore les protections de claims, session uniquement)
+    description: Permet d'utiliser /r bypass (ignore les protections de claims, session uniquement)
     default: op
   cantale.anticheat.alerts:
     description: Permet de recevoir les alertes de triche en jeu

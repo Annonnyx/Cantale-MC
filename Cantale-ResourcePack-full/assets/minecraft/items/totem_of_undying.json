@@ -4,8 +4,6 @@
     "property": "minecraft:custom_model_data",
     "index": 0,
     "fallback": { "type": "minecraft:model", "model": "minecraft:item/totem_of_undying" },
-    "entries": [
-      { "threshold": 7001, "model": { "type": "minecraft:model", "model": "cantale:item/vie" } }
-    ]
+    "entries": []
   }
 }

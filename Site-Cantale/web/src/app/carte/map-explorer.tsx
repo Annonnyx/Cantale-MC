@@ -402,7 +402,7 @@ export function MapExplorer({
         setPasdicFeedback({
           ok: 0,
           refused: [],
-          error: body.result ?? "Échec PASDIC.",
+          error: body.result ?? "Échec du claim renforcé.",
         });
         return;
       }
@@ -459,7 +459,7 @@ export function MapExplorer({
   const pasdicTotal = useMemo(() => worldClaims.filter((c) => c.pasdic).length, [worldClaims]);
 
   return (
-    <section aria-label="Explorateur de la carte">
+    <section aria-label="Explorateur de la carte" data-lenis-prevent>
       {worlds.length > 1 && (
         <div className="flex flex-wrap items-center gap-2 pb-4">
           <span className="font-tech text-[10px] uppercase tracking-[0.24em] text-steel">
@@ -537,7 +537,7 @@ export function MapExplorer({
                     : "chip border border-iron-line bg-iron/90 px-3 py-1.5 font-tech text-[10px] uppercase tracking-[0.18em] text-steel hover:border-ember hover:text-bone"
                 }
               >
-                {adminMode ? "Admin PASDIC" : "Mode admin"}
+                {adminMode ? "Admin claims renforcés" : "Mode admin"}
               </button>
             )}
             {providerUrl && (
@@ -615,7 +615,7 @@ export function MapExplorer({
               type="text"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Faction, tag ou warp"
+              placeholder="Royaume, tag ou warp"
               autoComplete="off"
               className="border border-iron-line bg-ash-deep px-3 py-2 text-sm text-bone placeholder:text-steel/60 focus:border-ember focus:outline-none"
             />
@@ -665,7 +665,7 @@ export function MapExplorer({
             )}
             {searchQuery.trim() !== "" && searchHits.length === 0 && (
               <p className="text-xs text-steel">
-                Aucune faction ni warp ne répond à ce nom.
+                Aucun royaume ni warp ne répond à ce nom.
               </p>
             )}
           </div>
@@ -718,7 +718,7 @@ export function MapExplorer({
           {isAdmin && adminMode && (
             <div className="flex flex-col gap-2 border border-ember/60 bg-ash-deep p-3">
               <span className="font-tech text-[10px] uppercase tracking-[0.24em] text-ember-glow">
-                PASDIC admin
+                Claims renforcés — admin
               </span>
               <p className="text-xs leading-relaxed text-steel">
                 Clique les claims à marquer. Les chunks avec coffres / conteneurs
@@ -735,7 +735,7 @@ export function MapExplorer({
                   disabled={highlightId == null}
                   className="pressable border border-iron-line px-3 py-2 font-tech text-[10px] uppercase tracking-[0.18em] text-steel hover:border-ember hover:text-bone disabled:opacity-40"
                 >
-                  Sélectionner la faction
+                  Sélectionner le royaume
                 </button>
                 <button
                   type="button"
@@ -751,7 +751,7 @@ export function MapExplorer({
                   disabled={selectedKeys.size === 0 || pasdicBusy}
                   className="pressable border border-ember bg-iron px-3 py-2 font-tech text-[10px] uppercase tracking-[0.22em] text-ember-glow hover:text-bone disabled:opacity-40"
                 >
-                  {pasdicBusy ? "Application…" : "Définir PASDIC"}
+                  {pasdicBusy ? "Application…" : "Définir claim renforcé"}
                 </button>
               </div>
               {pasdicFeedback && (
@@ -796,7 +796,7 @@ export function MapExplorer({
               active={layers.pasdic}
               onToggle={() => toggleLayer("pasdic")}
               swatchClass="bg-gold"
-              label="Zones PASDIC"
+              label="Claims renforcés"
             />
             <LayerToggle
               active={layers.warps}
@@ -827,14 +827,14 @@ export function MapExplorer({
                   className="h-2.5 w-2.5 border border-dashed border-gold bg-transparent"
                   aria-hidden="true"
                 />
-                Zone PASDIC — territoire protégé
+                Claim renforcé — territoire protégé
               </li>
             </ul>
           </div>
 
           <div className="flex min-h-0 flex-col gap-2">
             <span className="font-tech text-[10px] uppercase tracking-[0.24em] text-steel">
-              Factions visibles — {factions.length}
+              Royaumes visibles — {factions.length}
             </span>
             {factions.length > 0 ? (
               <ul className="flex max-h-72 flex-col gap-1 overflow-y-auto pr-1">
@@ -862,7 +862,7 @@ export function MapExplorer({
                         <span className="block font-tech text-[10px] uppercase tracking-[0.18em] text-steel">
                           [{faction.tag}] — {faction.claimCount} claim
                           {faction.claimCount > 1 ? "s" : ""}
-                          {faction.pasdicCount > 0 ? `, dont ${faction.pasdicCount} PASDIC` : ""}
+                          {faction.pasdicCount > 0 ? `, dont ${faction.pasdicCount} renforcé${faction.pasdicCount > 1 ? "s" : ""}` : ""}
                         </span>
                       </span>
                     </button>
@@ -871,7 +871,7 @@ export function MapExplorer({
               </ul>
             ) : (
               <p className="text-xs leading-relaxed text-steel">
-                Aucune faction visible dans ce monde.
+                Aucun royaume visible dans ce monde.
               </p>
             )}
           </div>
@@ -885,7 +885,7 @@ export function MapExplorer({
             </p>
             <p className="font-tech text-[10px] uppercase tracking-[0.18em] text-steel">
               {worldClaims.length} claim{worldClaims.length > 1 ? "s" : ""} — {pasdicTotal}{" "}
-              PASDIC — relevé {generatedAt.slice(11, 19)} UTC
+              renforcés — relevé {generatedAt.slice(11, 19)} UTC
             </p>
           </div>
         </aside>

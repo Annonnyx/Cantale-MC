@@ -13,6 +13,7 @@ public final class QuestRewards {
         CrateType type = switch (period) {
             case DAILY -> CrateType.RARE;
             case WEEKLY -> CrateType.EPIC;
+            case MONTHLY -> CrateType.EPIC;
             case SEASONAL -> CrateType.MYTHIC;
         };
         giveCrate(plugin, player, type);

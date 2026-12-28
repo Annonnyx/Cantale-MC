@@ -35,9 +35,13 @@ redis:
   port: 6379
   password: ${CANTALE_REDIS_PASSWORD}
 
-# ─── Système de vies ───────────────────────────────────────
+# ─── Système de vies (déprécié Saison 1) ────────────────────
+# Conservé pour compatibilité dépôt. Gameplay S1 : respawn libre (lot 6).
+# Ne pas présenter ces clés comme identité publique.
 lives:
-  # Nombre de vies au départ pour un nouveau joueur
+  # false = respawn libre S1. true réactive vies / deathban (hors identité publique).
+  gameplay-enabled: false
+  # Nombre de vies au départ pour un nouveau joueur (système retiré en S1)
   default-lives: 3
   # Nombre de vies minimum
   min-lives: 0
@@ -53,7 +57,7 @@ lives:
   respawn-saturation-seconds: 150
 
 # Durée du tag combat (secondes). Joueur tagué : pas de TP commandes,
-# pas d'entrée no-PvP (PASDIC / son claim), déco = −1 vie.
+# pas d'entrée no-PvP (claim renforcé / son claim). S1 : déco = mort, plus de perte de vie.
 # Si le fichier live a déjà une autre valeur, elle gagne (pas de merge forcé).
 combat-tag-seconds: 20
 
@@ -94,15 +98,15 @@ afk:
     moderator: 3600    # 60 min — modos (pas admin)
 
 
-# ─── Factions ────────────────────────────────────────────────
+# ─── Royaumes (clés techniques factions.*) ───────────────────
 factions:
-  # Joueurs sans faction, créateur inclus, dans un rayon de 32 blocs (/f create).
+  # Joueurs sans royaume, créateur inclus, dans un rayon de 32 blocs (/r create).
   # Le défaut Java est le même : 2.
   min-members-create: 2
-  # Chunks de départ
-  start-chunks: 60
-  # Homes de départ par faction
-  start-homes: 30
+  # Chunks de départ (S1 : le quota réel vient du prestige royaume, R0 = 40)
+  start-chunks: 40
+  # Homes de départ par royaume (S1 : quota prestige, R0 = 1)
+  start-homes: 1
 
   # Achat de pouvoir via /f bank power (officiers + chef)
   # cost(i) = floor(base * growth^(i * 10)) où i = power_purchased (unités, pas le pouvoir)
@@ -121,11 +125,11 @@ factions:
     divisor: 20
     min: 0
 
-  # ── PASDIC (claim renforcé) ──
+  # ── Claim renforcé (clé technique pasdic) ──
   pasdic:
-    # Coût pour convertir un claim normal en PASDIC (banque de faction)
+    # Coût pour convertir un claim normal en claim renforcé (banque de royaume)
     cost: 50000
-    # Blocs interdits en pose dans un PASDIC (conteneurs de stockage).
+    # Blocs interdits en pose dans un claim renforcé (conteneurs de stockage).
     # Fours, hauts fourneaux, fumoirs, hoppers, dropper et dispenser restent autorisés.
     banned-container-blocks:
       - CHEST
@@ -148,7 +152,7 @@ factions:
       - GREEN_SHULKER_BOX
       - RED_SHULKER_BOX
       - BLACK_SHULKER_BOX
-    # Dans un PASDIC, seuls ces types de spawn sont autorisés. Les spawners Cantale
+    # Dans un claim renforcé, seuls ces types de spawn sont autorisés. Les spawners Cantale
     # spawnent via spawnEntity → CUSTOM (le spawn vanilla du bloc est neutralisé) ;
     # SPAWNER couvre d'éventuels spawners vanilla non gérés.
     # Liste vide ([]) = limitation désactivée (tout passe). Clé absente = défauts Java.
@@ -163,7 +167,7 @@ factions:
     daily-cost: 1000
     # Intervalle entre deux prélèvements (minutes). 20 min = 1 jour Minecraft environ.
     charge-interval-minutes: 20
-    # Jours de secret gratuit pour une nouvelle faction
+    # Jours de secret gratuit pour un nouveau royaume (mode secret retiré en S1)
     free-days-new-faction: 3
     # Jours de secret gratuit après un raid subi
     free-days-after-raid: 3
@@ -218,7 +222,9 @@ factions:
     # Réparations payées par la faction qui capitule (/f surrender) : transfert Cantox de
     # banque à banque. Si la banque du perdant est insuffisante, le reste est transféré et
     # l'annonce le signale. 0 = réparations désactivées.
-    surrender-reparations-cantox: 10000
+    surrender-reparations-cantox: 50000
+    # Sink prélevé aux deux banques à l'acceptation mutuelle.
+    declaration-cost-cantox: 25000
 
 # ── Protection des claims ──
   claim-protection:
@@ -265,7 +271,7 @@ factions:
       - DAMAGED_ANVIL
 
     # Blocs que les étrangers peuvent poser dans un claim (raid / grief).
-    # Tout autre bloc est refusé. PASDIC : aucune pose.
+    # Tout autre bloc est refusé. Claim renforcé : aucune pose.
     # Java ajoute aussi lodestone, seaux, wither (saveDefaultConfig ne fusionne pas).
     # Pas de lits : le wither est le seul moyen de casser l'obsidienne. Les lits
     # encore listés dans un config.yml live sont ignorés (ConfigManager les retire).
@@ -445,6 +451,9 @@ discord:
     update-ping: "1504910823406174522"
     moderator-ping: "1504907859299926147"
     wanted-ping: "1504910790996525247"
+    # Rôles d'abonnement boutique. 0 = non configuré, le plugin n'attribue rien.
+    vip: "0"
+    goat: "0"
 
   # ── Supabase (sync site web) ──
   # DÉSACTIVÉ — on utilise MySQL partagée avec le backend à la place
@@ -547,7 +556,7 @@ custom-items:
 # URL à mettre dans server.properties (lien direct, sans redirect Release) :
 #   https://raw.githubusercontent.com/Annonnyx/Cantale-resourcepack/585bbda/cantale-resourcepack.zip
 #   (ou .../main/... une fois le CDN à jour)
-#   sha1 = ebeb3b899e72e0dcdd37bf959cce6d41e25964c6
+#   sha1 = 3de371b22fcd9af4c6a568c3e6cfeb1c4f131ed0
 resource-pack:
   send-on-join: false
   url: ""
@@ -858,20 +867,16 @@ anticheat:
 # Clés absentes = défauts Java (mêmes valeurs).
 spawners:
   max-tier: 8
-  # Courbe linéaire : mobs/cycle = palier ; intervalle = base / palier.
-  # Nerf global (août 2026) : base 8 → 12 s ≈ −33 % de débit à tous les paliers.
-  # T1 reste plus rapide que vanilla (~1/20 s ≈ 3/min) : 1 mob / 12 s = 5/min.
-  # T8 cheat : 8 mobs / 1,5 s = 320/min (5,3/s).
-  # Palier | mobs | intervalle | débit
-  # 1 | 1 | 12 s    | 5/min
-  # 2 | 2 | 6 s     | 20/min
-  # 3 | 3 | 4 s     | 45/min
-  # 4 | 4 | 3 s     | 80/min
-  # 5 | 5 | 2,4 s   | 125/min
-  # 6 | 6 | 2 s     | 180/min
-  # 7 | 7 | ≈1,71 s | 245/min
-  # 8 | 8 | 1,5 s   | 320/min
-  # Lu à CHAQUE cycle (intervalMs) : pas de reboot nécessaire, la valeur live suffit.
+  # Sink S1 : T1 achetable /spawner buy. Recalibrable en bêta. Cible gros royaume ~100 M.
+  shop-price-t1: 250000
+  shop-price-rare: 250000
+  shop-price-epic: 1250000
+  shop-price-mythic: 5000000
+  # S1 : palier N spawn N mobs toutes les cycle-seconds (défaut 8).
+  # T1 = 7,5/min. T8 = 8 mobs / 8 s = 1 mob/s.
+  # cycle-seconds est lu à chaque cycle. base-interval-seconds reste pour les configs live anciennes, plus lu.
+  cycle-seconds: 8
+
   base-interval-seconds: 12
   # Golem de fer : intervalle × multiplier (défaut 2 → 50 % de cadence)
   iron-golem-interval-multiplier: 2.0
@@ -887,15 +892,13 @@ spawners:
     mythic-chance-percent: 1.5
     legendary-chance-percent: 1.5
 
-# Rune de Fortification — tirage extra à l'ouverture (comme les spawners, sans remplacer la table).
+# Rune de Fortification — hors gameplay S1. Clés conservées, chances à 0.
 runes:
   crate:
-    # Les runes ne tombent plus des caisses Rare ; uniquement Épique, Mythique et Légendaire.
-    # Vote : 0. Légendaire : ticket Discord (pas de butin) dans la table, mais rune possible en extra.
     rare-chance-percent: 0
-    epic-chance-percent: 2.0
-    mythic-chance-percent: 4.0
-    legendary-chance-percent: 6.5
+    epic-chance-percent: 0
+    mythic-chance-percent: 0
+    legendary-chance-percent: 0
 
 # ─── Phase 3 : mondes, sièges, métiers ───────────────────────
 # saveDefaultConfig() ne fusionne pas. Copier ce bloc dans
@@ -911,5 +914,13 @@ siege:
   # Minutes depuis minuit, heure du serveur. 1080 = 18:00 inclus, 1320 = 22:00 exclus.
   vuln-start-minute: 1080
   vuln-end-minute: 1320
+
+# S1 — Couronnes (jamais convertibles en Cantox). Prix euros encore ouverts.
+couronnes:
+  qol-cost: 250
+  qol-days: 30
+
+pass:
+  premium-couronnes: 250
 
 

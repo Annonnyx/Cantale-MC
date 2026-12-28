@@ -217,7 +217,7 @@ public class GiveawayManager {
             case "cantaxe" -> Arrays.stream(CustomItemType.values()).filter(CustomItemType::isCantaxe).toList();
             case "multicantool" -> Arrays.stream(CustomItemType.values()).filter(CustomItemType::isMultiCantool).toList();
             case "autres" -> Arrays.stream(CustomItemType.values())
-                .filter(t -> t.isCantalame() || t == CustomItemType.VIE || t.isRuneFortification() || t.isGardeArmor())
+                .filter(t -> t.isCantalame() || t.isGardeArmor())
                 .toList();
             default -> List.of();
         };

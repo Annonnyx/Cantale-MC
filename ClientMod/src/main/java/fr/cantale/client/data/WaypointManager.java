@@ -8,7 +8,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.reflect.TypeToken;
 import fr.cantale.client.CantaleMod;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.io.File;
 import java.io.FileReader;
@@ -105,11 +105,11 @@ public final class WaypointManager {
 	}
 
 	public static File getConfigFile() {
-		MinecraftClient client = MinecraftClient.getInstance();
-		if (client == null || client.runDirectory == null) {
+		Minecraft client = Minecraft.getInstance();
+		if (client == null || client.gameDirectory == null) {
 			return null;
 		}
-		File configDir = new File(client.runDirectory, "config");
+		File configDir = new File(client.gameDirectory, "config");
 		if (!configDir.exists()) {
 			configDir.mkdirs();
 		}

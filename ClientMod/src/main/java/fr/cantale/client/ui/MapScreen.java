@@ -6,15 +6,14 @@ import fr.cantale.client.data.WaypointManager;
 import fr.cantale.client.net.CantaleNetworkHandler;
 import fr.cantale.client.render.ClaimColors;
 import fr.cantale.client.render.MapCanvas;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.text.Text;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +24,13 @@ import java.util.List;
  * et menu contextuel au clic droit.
  */
 public final class MapScreen extends Screen {
+
+	private static final int KEY_ESCAPE = 256;
+	private static final int KEY_ENTER = 257;
+	private static final int KEY_KP_ENTER = 335;
+	private static final int KEY_M = 77;
+	private static final int MOUSE_LEFT = 0;
+	private static final int MOUSE_RIGHT = 1;
 
 	private static final int[] ZOOM_LEVELS = {1, 2, 4, 8, 16};
 	private static final int TOP_H = 22;
@@ -69,9 +75,9 @@ public final class MapScreen extends Screen {
 	private int listBottom;
 
 	private Overlay overlay = Overlay.NONE;
-	private TextFieldWidget nameField;
-	private ButtonWidget confirmBtn;
-	private ButtonWidget cancelBtn;
+	private EditBox nameField;
+	private Button confirmBtn;
+	private Button cancelBtn;
 	private boolean renaming;
 	private String renameId;
 	private double pendingX;
@@ -87,9 +93,9 @@ public final class MapScreen extends Screen {
 	private String tipFaction = "";
 	private String tipLeader = "";
 	private String tipRel = "";
-	private Text tipLineFaction = Text.empty();
-	private Text tipLineLeader = Text.empty();
-	private Text tipLineRelation = Text.empty();
+	private Component tipLineFaction = Component.empty();
+	private Component tipLineLeader = Component.empty();
+	private Component tipLineRelation = Component.empty();
 	private int tipAnchorX;
 	private int tipAnchorY;
 
@@ -102,8 +108,8 @@ public final class MapScreen extends Screen {
 	private final List<CtxItem> ctxItems = new ArrayList<>();
 
 	public MapScreen() {
-		super(Text.translatable("screen.cantale.map.title"));
-		var player = MinecraftClient.getInstance().player;
+		super(Component.translatable("screen.cantale.map.title"));
+		var player = Minecraft.getInstance().player;
 		if (player != null) {
 			centerX = player.getX();
 			centerZ = player.getZ();
@@ -134,7 +140,7 @@ public final class MapScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(DrawContext context, int mouseX, int mouseY, float deltaTicks) {
+	public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float deltaTicks) {
 		context.fill(0, 0, width, height, COL_BG);
 	}
 
@@ -185,9 +191,9 @@ public final class MapScreen extends Screen {
 	}
 
 	private void recenterOnPlayer() {
-		if (client != null && client.player != null) {
-			centerX = client.player.getX();
-			centerZ = client.player.getZ();
+		if (minecraft != null && minecraft.player != null) {
+			centerX = minecraft.player.getX();
+			centerZ = minecraft.player.getZ();
 		}
 	}
 
@@ -209,49 +215,49 @@ public final class MapScreen extends Screen {
 	// ─── Entrées ─────────────────────────────────────────────────
 
 	@Override
-	public boolean keyPressed(KeyInput input) {
+	public boolean keyPressed(KeyEvent input) {
 		if (overlay == Overlay.NAME) {
-			if (input.key() == GLFW.GLFW_KEY_ESCAPE) {
+			if (input.key() == KEY_ESCAPE) {
 				closeNameOverlay();
 				return true;
 			}
-			if (input.key() == GLFW.GLFW_KEY_ENTER || input.key() == GLFW.GLFW_KEY_KP_ENTER) {
+			if (input.key() == KEY_ENTER || input.key() == KEY_KP_ENTER) {
 				confirmName();
 				return true;
 			}
 		} else if (overlay == Overlay.CONFIRM_TP) {
-			if (input.key() == GLFW.GLFW_KEY_ESCAPE) {
+			if (input.key() == KEY_ESCAPE) {
 				closeOverlay();
 				return true;
 			}
-			if (input.key() == GLFW.GLFW_KEY_ENTER || input.key() == GLFW.GLFW_KEY_KP_ENTER) {
+			if (input.key() == KEY_ENTER || input.key() == KEY_KP_ENTER) {
 				executeTeleport();
 				return true;
 			}
 		} else if (overlay == Overlay.CONFIRM_DELETE) {
-			if (input.key() == GLFW.GLFW_KEY_ESCAPE) {
+			if (input.key() == KEY_ESCAPE) {
 				closeOverlay();
 				return true;
 			}
-			if (input.key() == GLFW.GLFW_KEY_ENTER || input.key() == GLFW.GLFW_KEY_KP_ENTER) {
+			if (input.key() == KEY_ENTER || input.key() == KEY_KP_ENTER) {
 				executeDelete();
 				return true;
 			}
 		} else if (overlay == Overlay.CONTEXT) {
-			if (input.key() == GLFW.GLFW_KEY_ESCAPE) {
+			if (input.key() == KEY_ESCAPE) {
 				closeOverlay();
 				return true;
 			}
 		}
-		if (overlay == Overlay.NONE && input.key() == GLFW.GLFW_KEY_M) {
-			close();
+		if (overlay == Overlay.NONE && input.key() == KEY_M) {
+			onClose();
 			return true;
 		}
 		return super.keyPressed(input);
 	}
 
 	@Override
-	public boolean mouseClicked(Click click, boolean doubled) {
+	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
 		if (overlay == Overlay.NAME) {
 			return super.mouseClicked(click, doubled);
 		}
@@ -272,7 +278,7 @@ public final class MapScreen extends Screen {
 			return true;
 		}
 		if (isOnMap(click.x(), click.y())) {
-			if (click.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+			if (click.button() == MOUSE_RIGHT) {
 				MapCanvas.MapMarker hit = hitTest(click.x(), click.y());
 				if (hit != null) {
 					openContextMenu((int) click.x(), (int) click.y(), hit);
@@ -281,7 +287,7 @@ public final class MapScreen extends Screen {
 				}
 				return true;
 			}
-			if (click.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+			if (click.button() == MOUSE_LEFT) {
 				if (doubled) {
 					recenterOnPlayer();
 					return true;
@@ -296,8 +302,8 @@ public final class MapScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseReleased(Click click) {
-		if (click.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && dragging) {
+	public boolean mouseReleased(MouseButtonEvent click) {
+		if (click.button() == MOUSE_LEFT && dragging) {
 			dragging = false;
 			if (!didDrag && overlay == Overlay.NONE && isOnMap(click.x(), click.y())) {
 				MapCanvas.MapMarker hit = hitTest(click.x(), click.y());
@@ -315,9 +321,9 @@ public final class MapScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseDragged(Click click, double offsetX, double offsetY) {
+	public boolean mouseDragged(MouseButtonEvent click, double offsetX, double offsetY) {
 		if (overlayBlocksMap()) return true;
-		if (dragging && click.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+		if (dragging && click.button() == MOUSE_LEFT) {
 			dragAccum += Math.hypot(offsetX, offsetY);
 			if (dragAccum >= DRAG_THRESHOLD_PX) {
 				if (!didDrag) {
@@ -370,11 +376,11 @@ public final class MapScreen extends Screen {
 	private void executeTeleport() {
 		String command = pendingTpCommand;
 		closeOverlay();
-		if (client == null || client.getNetworkHandler() == null || command == null || command.isBlank()) {
+		if (minecraft == null || minecraft.getConnection() == null || command == null || command.isBlank()) {
 			return;
 		}
-		client.getNetworkHandler().sendChatCommand(command);
-		close();
+		minecraft.getConnection().sendCommand(command);
+		onClose();
 	}
 
 	private void requestDelete(String id, String name) {
@@ -395,7 +401,7 @@ public final class MapScreen extends Screen {
 	private void openNameOverlay(double worldX, double worldZ, boolean rename, String waypointId) {
 		pendingX = worldX;
 		pendingZ = worldZ;
-		pendingY = (client != null && client.player != null) ? client.player.getY() : 64;
+		pendingY = (minecraft != null && minecraft.player != null) ? minecraft.player.getY() : 64;
 		renaming = rename;
 		renameId = waypointId;
 		if (rename && waypointId != null) {
@@ -423,34 +429,34 @@ public final class MapScreen extends Screen {
 		} else {
 			preset = "WP " + (int) Math.round(pendingX) + "," + (int) Math.round(pendingZ);
 		}
-		nameField = new TextFieldWidget(textRenderer, bx + 10, by + 28, boxW - 20, 18,
-				Text.translatable("screen.cantale.map.waypoint_name"));
+		nameField = new EditBox(font, bx + 10, by + 28, boxW - 20, 18,
+				Component.translatable("screen.cantale.map.waypoint_name"));
 		nameField.setMaxLength(32);
-		nameField.setText(preset);
-		nameField.setPlaceholder(Text.translatable("screen.cantale.map.waypoint_name"));
-		addDrawableChild(nameField);
+		nameField.setValue(preset);
+		nameField.setHint(Component.translatable("screen.cantale.map.waypoint_name"));
+		addRenderableWidget(nameField);
 		setFocused(nameField);
 		nameField.setFocused(true);
 
-		confirmBtn = ButtonWidget.builder(Text.translatable("screen.cantale.map.confirm"), b -> confirmName())
-				.dimensions(bx + 10, by + 52, 105, 18).build();
-		cancelBtn = ButtonWidget.builder(Text.translatable("screen.cantale.map.cancel"), b -> closeNameOverlay())
-				.dimensions(bx + 125, by + 52, 105, 18).build();
-		addDrawableChild(confirmBtn);
-		addDrawableChild(cancelBtn);
+		confirmBtn = Button.builder(Component.translatable("screen.cantale.map.confirm"), b -> confirmName())
+				.bounds(bx + 10, by + 52, 105, 18).build();
+		cancelBtn = Button.builder(Component.translatable("screen.cantale.map.cancel"), b -> closeNameOverlay())
+				.bounds(bx + 125, by + 52, 105, 18).build();
+		addRenderableWidget(confirmBtn);
+		addRenderableWidget(cancelBtn);
 	}
 
 	private void clearNameWidgets() {
 		if (nameField != null) {
-			remove(nameField);
+			removeWidget(nameField);
 			nameField = null;
 		}
 		if (confirmBtn != null) {
-			remove(confirmBtn);
+			removeWidget(confirmBtn);
 			confirmBtn = null;
 		}
 		if (cancelBtn != null) {
-			remove(cancelBtn);
+			removeWidget(cancelBtn);
 			cancelBtn = null;
 		}
 	}
@@ -476,7 +482,7 @@ public final class MapScreen extends Screen {
 	}
 
 	private void confirmName() {
-		String name = nameField != null ? nameField.getText().trim() : "";
+		String name = nameField != null ? nameField.getValue().trim() : "";
 		if (name.isEmpty()) {
 			name = "WP " + (int) Math.round(pendingX) + "," + (int) Math.round(pendingZ);
 		}
@@ -497,25 +503,25 @@ public final class MapScreen extends Screen {
 		ctxPaletteTop = -1;
 		int y = 6;
 		if (hit.isCustomWaypoint()) {
-			ctxItems.add(new CtxItem("rename", Text.translatable("screen.cantale.map.rename").getString(), y));
+			ctxItems.add(new CtxItem("rename", Component.translatable("screen.cantale.map.rename").getString(), y));
 			y += CTX_ITEM_H;
-			ctxItems.add(new CtxItem("delete", Text.translatable("screen.cantale.map.delete").getString(), y));
+			ctxItems.add(new CtxItem("delete", Component.translatable("screen.cantale.map.delete").getString(), y));
 			y += CTX_ITEM_H;
 			boolean on = true;
 			WaypointManager.CustomWaypoint wp = WaypointManager.getCustomWaypoint(hit.waypointId());
 			if (wp != null) on = wp.isEnabled();
 			ctxItems.add(new CtxItem("toggle", on
-					? Text.translatable("screen.cantale.map.hide").getString()
-					: Text.translatable("screen.cantale.map.show").getString(), y));
+					? Component.translatable("screen.cantale.map.hide").getString()
+					: Component.translatable("screen.cantale.map.show").getString(), y));
 			y += CTX_ITEM_H;
-			ctxItems.add(new CtxItem("center", Text.translatable("screen.cantale.map.center").getString(), y));
+			ctxItems.add(new CtxItem("center", Component.translatable("screen.cantale.map.center").getString(), y));
 			y += CTX_ITEM_H + 2;
 			ctxPaletteTop = y + 12;
 			y = ctxPaletteTop + PALETTE_CELL * 2 + 8;
 		} else {
-			ctxItems.add(new CtxItem("teleport", Text.translatable("screen.cantale.map.teleport").getString(), y));
+			ctxItems.add(new CtxItem("teleport", Component.translatable("screen.cantale.map.teleport").getString(), y));
 			y += CTX_ITEM_H;
-			ctxItems.add(new CtxItem("center", Text.translatable("screen.cantale.map.center").getString(), y));
+			ctxItems.add(new CtxItem("center", Component.translatable("screen.cantale.map.center").getString(), y));
 			y += CTX_ITEM_H + 6;
 		}
 		ctxW = CTX_W;
@@ -722,12 +728,12 @@ public final class MapScreen extends Screen {
 	// ─── Rendu ───────────────────────────────────────────────────
 
 	@Override
-	public void render(DrawContext context, int mouseX, int mouseY, float deltaTicks) {
-		var minecraft = MinecraftClient.getInstance();
-		if (minecraft.world != null && canvas != null) {
+	public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float deltaTicks) {
+		var minecraft = Minecraft.getInstance();
+		if (minecraft.level != null && canvas != null) {
 			int hoverX = isOnMap(mouseX, mouseY) && overlay == Overlay.NONE ? mouseX : Integer.MIN_VALUE;
 			int hoverY = isOnMap(mouseX, mouseY) && overlay == Overlay.NONE ? mouseY : Integer.MIN_VALUE;
-			canvas.draw(context, mapX(), mapY(), minecraft.world, CantaleMod.getServerWorldName(),
+			canvas.draw(context, mapX(), mapY(), minecraft.level, CantaleMod.getServerWorldName(),
 					centerX, centerZ, currentZoom(), true, true, hoverX, hoverY);
 		}
 
@@ -751,7 +757,7 @@ public final class MapScreen extends Screen {
 			int by = (height - boxH) / 2;
 			context.fill(bx - 1, by - 1, bx + boxW + 1, by + boxH + 1, COL_BOX_EDGE);
 			context.fill(bx, by, bx + boxW, by + boxH, COL_BOX);
-			drawLabel(context, Text.translatable("screen.cantale.map.waypoint_name").getString(),
+			drawLabel(context, Component.translatable("screen.cantale.map.waypoint_name").getString(),
 					bx + 10, by + 8, COL_TEXT);
 		} else if (overlay == Overlay.CONFIRM_TP || overlay == Overlay.CONFIRM_DELETE) {
 			paintConfirm(context, mouseX, mouseY);
@@ -759,10 +765,10 @@ public final class MapScreen extends Screen {
 			paintContextMenu(context, mouseX, mouseY);
 		}
 
-		super.render(context, mouseX, mouseY, deltaTicks);
+		super.extractRenderState(context, mouseX, mouseY, deltaTicks);
 	}
 
-	private void paintConfirm(DrawContext context, int mouseX, int mouseY) {
+	private void paintConfirm(GuiGraphicsExtractor context, int mouseX, int mouseY) {
 		context.fill(0, 0, width, height, 0x88000000);
 		int[] box = confirmBox();
 		int bx = box[0];
@@ -772,16 +778,16 @@ public final class MapScreen extends Screen {
 		context.fill(bx - 1, by - 1, bx + boxW + 1, by + boxH + 1, COL_BOX_EDGE);
 		context.fill(bx, by, bx + boxW, by + boxH, COL_BOX);
 		String question = overlay == Overlay.CONFIRM_TP
-				? Text.translatable("screen.cantale.map.confirm_tp", pendingTpName).getString()
-				: Text.translatable("screen.cantale.map.confirm_delete", pendingDeleteName).getString();
+				? Component.translatable("screen.cantale.map.confirm_tp", pendingTpName).getString()
+				: Component.translatable("screen.cantale.map.confirm_delete", pendingDeleteName).getString();
 		drawLabel(context, ellipsize(question, boxW - 24), bx + 10, by + 12, COL_TEXT);
 		paintMiniButton(context, bx + 10, by + 42, 110, 18, mouseX, mouseY,
-				Text.translatable("screen.cantale.map.yes").getString());
+				Component.translatable("screen.cantale.map.yes").getString());
 		paintMiniButton(context, bx + 135, by + 42, 110, 18, mouseX, mouseY,
-				Text.translatable("screen.cantale.map.no").getString());
+				Component.translatable("screen.cantale.map.no").getString());
 	}
 
-	private void paintContextMenu(DrawContext context, int mouseX, int mouseY) {
+	private void paintContextMenu(GuiGraphicsExtractor context, int mouseX, int mouseY) {
 		context.fill(ctxX - 1, ctxY - 1, ctxX + ctxW + 1, ctxY + ctxH + 1, COL_BOX_EDGE);
 		context.fill(ctxX, ctxY, ctxX + ctxW, ctxY + ctxH, COL_BOX);
 		for (CtxItem item : ctxItems) {
@@ -790,13 +796,11 @@ public final class MapScreen extends Screen {
 			if (hover) {
 				context.fill(ctxX + 2, iy, ctxX + ctxW - 2, iy + CTX_ITEM_H, COL_ROW_HOVER);
 			}
-			context.drawTextWithShadow(textRenderer, item.label, ctxX + 8, iy + 5, COL_TEXT);
+			context.text(font, item.label, ctxX + 8, iy + 5, COL_TEXT, true);
 		}
 		if (ctxPaletteTop >= 0) {
 			int top = ctxY + ctxPaletteTop;
-			context.drawTextWithShadow(textRenderer,
-					Text.translatable("screen.cantale.map.color").getString(),
-					ctxX + 8, top - 10, COL_MUTED);
+			context.text(font, Component.translatable("screen.cantale.map.color").getString(), ctxX + 8, top - 10, COL_MUTED, true);
 			int[] palette = WaypointManager.PALETTE;
 			int selected = contextMarker != null ? contextMarker.rgb() : -1;
 			for (int i = 0; i < palette.length; i++) {
@@ -815,7 +819,7 @@ public final class MapScreen extends Screen {
 		}
 	}
 
-	private void paintTopBar(DrawContext context, int mouseX, int mouseY) {
+	private void paintTopBar(GuiGraphicsExtractor context, int mouseX, int mouseY) {
 		context.fill(0, 0, width, TOP_H, COL_TOP);
 		context.fill(0, TOP_H - 1, width, TOP_H, COL_PANEL_EDGE);
 
@@ -824,22 +828,22 @@ public final class MapScreen extends Screen {
 				: (int) Math.round(centerX) + " / " + (int) Math.round(centerZ);
 		String left = "Cantale  ·  " + cursor + "  ·  zoom " + currentZoom() + " b/px";
 		String right = ServerDataStore.isServerSupportsMod()
-				? Text.translatable("screen.cantale.map.connected").getString()
-				: Text.translatable("screen.cantale.map.offline").getString();
-		context.drawTextWithShadow(textRenderer, left, 8, 7, COL_TEXT);
-		int rw = textRenderer.getWidth(right);
+				? Component.translatable("screen.cantale.map.connected").getString()
+				: Component.translatable("screen.cantale.map.offline").getString();
+		context.text(font, left, 8, 7, COL_TEXT, true);
+		int rw = font.width(right);
 		int rightX = Math.min(width - rw - panelWidth() - 8, width - rw - 8);
-		if (rightX < textRenderer.getWidth(left) + 16) {
+		if (rightX < font.width(left) + 16) {
 			rightX = width - rw - 8;
 		}
-		context.drawTextWithShadow(textRenderer, right, rightX, 7, 0xFFA0A0B0);
+		context.text(font, right, rightX, 7, 0xFFA0A0B0, true);
 	}
 
-	private void paintLegend(DrawContext context) {
+	private void paintLegend(GuiGraphicsExtractor context) {
 		if (!ServerDataStore.isServerSupportsMod() || !WaypointManager.isShowClaims()) return;
 		String[][] entries = {
 				{"OWN", "3FD23F"}, {"ALLY", "3FB4D2"}, {"WAR", "E69B3A"},
-				{"ENEMY", "D23F3F"}, {"PASDIC", "B04FD8"}, {"OTHER", "8A8A96"},
+				{"ENEMY", "D23F3F"}, {"RENFO", "B04FD8"}, {"OTHER", "8A8A96"},
 		};
 		int boxH = 12 * entries.length + 8;
 		int boxW = 72;
@@ -855,32 +859,32 @@ public final class MapScreen extends Screen {
 		}
 	}
 
-	private void paintPanel(DrawContext context, int mouseX, int mouseY) {
+	private void paintPanel(GuiGraphicsExtractor context, int mouseX, int mouseY) {
 		int px = panelX();
 		context.fill(px, TOP_H, width, height, COL_PANEL);
 		context.fill(px, TOP_H, px + 1, height, COL_PANEL_EDGE);
 
 		if (panelCollapsed) {
-			context.drawTextWithShadow(textRenderer, "»", px + 5, TOP_H + 6, COL_TEXT);
+			context.text(font, "»", px + 5, TOP_H + 6, COL_TEXT, true);
 			return;
 		}
 
-		context.drawTextWithShadow(textRenderer, "«", px + 6, TOP_H + 6, COL_MUTED);
-		drawLabel(context, Text.translatable("screen.cantale.map.markers").getString(),
+		context.text(font, "«", px + 6, TOP_H + 6, COL_MUTED, true);
+		drawLabel(context, Component.translatable("screen.cantale.map.markers").getString(),
 				px + 22, TOP_H + 6, COL_TEXT);
 
 		int fy = TOP_H + 22;
-		fy = paintFilter(context, px, fy, mouseX, mouseY, Text.translatable("screen.cantale.map.claims").getString(),
+		fy = paintFilter(context, px, fy, mouseX, mouseY, Component.translatable("screen.cantale.map.claims").getString(),
 				WaypointManager.isShowClaims(), 0x3FD23F);
-		fy = paintFilter(context, px, fy, mouseX, mouseY, Text.translatable("screen.cantale.map.warps").getString(),
+		fy = paintFilter(context, px, fy, mouseX, mouseY, Component.translatable("screen.cantale.map.warps").getString(),
 				WaypointManager.isShowPublicWarps(), 0x35E0D0);
-		fy = paintFilter(context, px, fy, mouseX, mouseY, Text.translatable("screen.cantale.map.homes").getString(),
+		fy = paintFilter(context, px, fy, mouseX, mouseY, Component.translatable("screen.cantale.map.homes").getString(),
 				WaypointManager.isShowPrivateHomes(), 0x7CFC3F);
-		fy = paintFilter(context, px, fy, mouseX, mouseY, Text.translatable("screen.cantale.map.fw").getString(),
+		fy = paintFilter(context, px, fy, mouseX, mouseY, Component.translatable("screen.cantale.map.fw").getString(),
 				WaypointManager.isShowFactionSpawn(), 0xFF6E40);
-		fy = paintFilter(context, px, fy, mouseX, mouseY, Text.translatable("screen.cantale.map.waypoints").getString(),
+		fy = paintFilter(context, px, fy, mouseX, mouseY, Component.translatable("screen.cantale.map.waypoints").getString(),
 				WaypointManager.isShowCustomWaypoints(), 0xE040FB);
-		fy = paintFilter(context, px, fy, mouseX, mouseY, Text.translatable("screen.cantale.map.inworld").getString(),
+		fy = paintFilter(context, px, fy, mouseX, mouseY, Component.translatable("screen.cantale.map.inworld").getString(),
 				WaypointManager.isShowInWorld(), 0xFFD54F);
 
 		int btnY = fy + 4;
@@ -888,9 +892,9 @@ public final class MapScreen extends Screen {
 		int gap = 4;
 		int btnW = (PANEL_W - 20 - gap) / 2;
 		paintMiniButton(context, px + 8, btnY, btnW, btnH, mouseX, mouseY,
-				Text.translatable("screen.cantale.map.recenter").getString());
+				Component.translatable("screen.cantale.map.recenter").getString());
 		paintMiniButton(context, px + 8 + btnW + gap, btnY, btnW, btnH, mouseX, mouseY,
-				Text.translatable("screen.cantale.map.add_waypoint").getString());
+				Component.translatable("screen.cantale.map.add_waypoint").getString());
 
 		listTop = btnY + btnH + 8;
 		listBottom = height - HINT_H;
@@ -921,14 +925,13 @@ public final class MapScreen extends Screen {
 					paintCheckbox(context, px + 8, y + 4, row.checked());
 					int nameColor = 0xFF000000 | row.color();
 					String name = ellipsize(row.label(), PANEL_W - 70);
-					context.drawTextWithShadow(textRenderer, name, px + 22, y + 4, nameColor);
+					context.text(font, name, px + 22, y + 4, nameColor, true);
 					if (row.delete()) {
 						context.fill(width - 22, y + 2, width - 8, y + 13, 0xFF5A1A1A);
-						context.drawTextWithShadow(textRenderer, "×", width - 19, y + 3, 0xFFFFFFFF);
+						context.text(font, "×", width - 19, y + 3, 0xFFFFFFFF, true);
 					} else if (row.command() != null) {
 						context.fill(width - 32, y + 2, width - 8, y + 13, 0xFF1A3A4A);
-						context.drawTextWithShadow(textRenderer, Text.translatable("screen.cantale.map.tp").getString(),
-								width - 28, y + 3, 0xFFFFFFFF);
+						context.text(font, Component.translatable("screen.cantale.map.tp").getString(), width - 28, y + 3, 0xFFFFFFFF, true);
 					}
 				}
 				y += LIST_ROW_H;
@@ -945,11 +948,11 @@ public final class MapScreen extends Screen {
 			context.fill(width - 3, thumbY, width - 1, thumbY + thumbH, 0xAA8A8A9A);
 		}
 
-		String hint = Text.translatable("screen.cantale.map.hint").getString();
+		String hint = Component.translatable("screen.cantale.map.hint").getString();
 		drawWrappedHint(context, hint, px + 6, height - HINT_H + 4, PANEL_W - 12);
 	}
 
-	private int paintFilter(DrawContext context, int px, int y, int mouseX, int mouseY,
+	private int paintFilter(GuiGraphicsExtractor context, int px, int y, int mouseX, int mouseY,
 							String label, boolean on, int rgb) {
 		boolean hover = mouseX >= px + 8 && mouseX <= px + PANEL_W - 8 && mouseY >= y && mouseY < y + FILTER_ROW_H;
 		if (hover) {
@@ -957,20 +960,20 @@ public final class MapScreen extends Screen {
 		}
 		paintCheckbox(context, px + 8, y + 4, on);
 		context.fill(px + 22, y + 5, px + 30, y + 13, 0xFF000000 | rgb);
-		context.drawTextWithShadow(textRenderer, label, px + 34, y + 4, COL_TEXT);
+		context.text(font, label, px + 34, y + 4, COL_TEXT, true);
 		return y + FILTER_ROW_H;
 	}
 
-	private void paintMiniButton(DrawContext context, int x, int y, int w, int h,
+	private void paintMiniButton(GuiGraphicsExtractor context, int x, int y, int w, int h,
 								 int mouseX, int mouseY, String label) {
 		boolean hover = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
 		context.fill(x, y, x + w, y + h, hover ? 0xFF2A2A3C : 0xFF1A1A28);
 		context.fill(x, y, x + w, y + 1, COL_PANEL_EDGE);
-		int tw = textRenderer.getWidth(label);
-		context.drawTextWithShadow(textRenderer, label, x + Math.max(2, (w - tw) / 2), y + 4, COL_TEXT);
+		int tw = font.width(label);
+		context.text(font, label, x + Math.max(2, (w - tw) / 2), y + 4, COL_TEXT, true);
 	}
 
-	private void paintCheckbox(DrawContext context, int x, int y, boolean on) {
+	private void paintCheckbox(GuiGraphicsExtractor context, int x, int y, boolean on) {
 		context.fill(x, y, x + 8, y + 8, 0xFF2A2A38);
 		context.fill(x + 1, y + 1, x + 7, y + 7, 0xFF12121A);
 		if (on) {
@@ -978,12 +981,12 @@ public final class MapScreen extends Screen {
 		}
 	}
 
-	private void paintMarkerTooltip(DrawContext context, int mouseX, int mouseY, MapCanvas.MapMarker hover) {
+	private void paintMarkerTooltip(GuiGraphicsExtractor context, int mouseX, int mouseY, MapCanvas.MapMarker hover) {
 		String type = switch (hover.kind()) {
-			case WARP -> Text.translatable("screen.cantale.map.tooltip.warp").getString();
-			case HOME -> Text.translatable("screen.cantale.map.tooltip.home").getString();
-			case FACTION_SPAWN -> Text.translatable("screen.cantale.map.tooltip.fw").getString();
-			case WAYPOINT -> Text.translatable("screen.cantale.map.tooltip.waypoint").getString();
+			case WARP -> Component.translatable("screen.cantale.map.tooltip.warp").getString();
+			case HOME -> Component.translatable("screen.cantale.map.tooltip.home").getString();
+			case FACTION_SPAWN -> Component.translatable("screen.cantale.map.tooltip.fw").getString();
+			case WAYPOINT -> Component.translatable("screen.cantale.map.tooltip.waypoint").getString();
 		};
 		String coords = (int) Math.round(hover.x()) + " / " + (int) Math.round(hover.z());
 		List<String> lines = new ArrayList<>();
@@ -991,14 +994,14 @@ public final class MapScreen extends Screen {
 		lines.add(type);
 		lines.add(coords);
 		if (hover.canTeleport()) {
-			lines.add(Text.translatable("screen.cantale.map.tooltip.tp").getString());
+			lines.add(Component.translatable("screen.cantale.map.tooltip.tp").getString());
 		} else {
-			lines.add(Text.translatable("screen.cantale.map.tooltip.rightclick").getString());
+			lines.add(Component.translatable("screen.cantale.map.tooltip.rightclick").getString());
 		}
 
 		int boxW = 8;
 		for (String line : lines) {
-			boxW = Math.max(boxW, textRenderer.getWidth(line) + 10);
+			boxW = Math.max(boxW, font.width(line) + 10);
 		}
 		int boxH = lines.size() * 11 + 6;
 		int tx = mouseX + 14;
@@ -1010,20 +1013,20 @@ public final class MapScreen extends Screen {
 		int ly = ty + 4;
 		for (int i = 0; i < lines.size(); i++) {
 			int color = i == 0 ? (0xFF000000 | hover.rgb()) : COL_MUTED;
-			context.drawTextWithShadow(textRenderer, lines.get(i), tx + 6, ly, color);
+			context.text(font, lines.get(i), tx + 6, ly, color, true);
 			ly += 11;
 		}
 	}
 
-	private void drawLabel(DrawContext context, String text, int x, int y, int color) {
-		int w = textRenderer.getWidth(text);
+	private void drawLabel(GuiGraphicsExtractor context, String text, int x, int y, int color) {
+		int w = font.width(text);
 		context.fill(x - 2, y - 1, x + w + 2, y + 10, 0xCC101018);
-		context.drawTextWithShadow(textRenderer, text, x, y, color);
+		context.text(font, text, x, y, color, true);
 	}
 
-	private void drawWrappedHint(DrawContext context, String hint, int x, int y, int maxW) {
-		if (textRenderer.getWidth(hint) <= maxW) {
-			context.drawTextWithShadow(textRenderer, hint, x, y, COL_MUTED);
+	private void drawWrappedHint(GuiGraphicsExtractor context, String hint, int x, int y, int maxW) {
+		if (font.width(hint) <= maxW) {
+			context.text(font, hint, x, y, COL_MUTED, true);
 			return;
 		}
 		String[] words = hint.split(" ");
@@ -1031,8 +1034,8 @@ public final class MapScreen extends Screen {
 		int ly = y;
 		for (String word : words) {
 			String trial = line.isEmpty() ? word : line + " " + word;
-			if (textRenderer.getWidth(trial) > maxW && !line.isEmpty()) {
-				context.drawTextWithShadow(textRenderer, line.toString(), x, ly, COL_MUTED);
+			if (font.width(trial) > maxW && !line.isEmpty()) {
+				context.text(font, line.toString(), x, ly, COL_MUTED, true);
 				ly += 9;
 				line = new StringBuilder(word);
 			} else {
@@ -1040,17 +1043,17 @@ public final class MapScreen extends Screen {
 			}
 		}
 		if (!line.isEmpty()) {
-			context.drawTextWithShadow(textRenderer, line.toString(), x, ly, COL_MUTED);
+			context.text(font, line.toString(), x, ly, COL_MUTED, true);
 		}
 	}
 
 	private String ellipsize(String text, int maxWidthPx) {
-		if (textRenderer.getWidth(text) <= maxWidthPx) return text;
+		if (font.width(text) <= maxWidthPx) return text;
 		String ellipsis = "…";
-		int max = maxWidthPx - textRenderer.getWidth(ellipsis);
+		int max = maxWidthPx - font.width(ellipsis);
 		StringBuilder sb = new StringBuilder();
 		for (int i = 0; i < text.length(); i++) {
-			if (textRenderer.getWidth(sb.toString() + text.charAt(i)) > max) break;
+			if (font.width(sb.toString() + text.charAt(i)) > max) break;
 			sb.append(text.charAt(i));
 		}
 		return sb + ellipsis;
@@ -1062,7 +1065,7 @@ public final class MapScreen extends Screen {
 
 		List<ServerDataStore.Marker> homes = ServerDataStore.markersIn(ServerDataStore.homes(), world);
 		if (!homes.isEmpty()) {
-			rows.add(PanelRow.header(Text.translatable("screen.cantale.map.section.homes").getString()));
+			rows.add(PanelRow.header(Component.translatable("screen.cantale.map.section.homes").getString()));
 			for (ServerDataStore.Marker home : homes) {
 				String key = WaypointManager.homeKey(home.name());
 				rows.add(new PanelRow(false, home.name(), 0x7CFC3F, WaypointManager.isMarkerEnabled(key),
@@ -1072,7 +1075,7 @@ public final class MapScreen extends Screen {
 
 		List<ServerDataStore.Marker> warps = ServerDataStore.markersIn(ServerDataStore.warps(), world);
 		if (!warps.isEmpty()) {
-			rows.add(PanelRow.header(Text.translatable("screen.cantale.map.section.warps").getString()));
+			rows.add(PanelRow.header(Component.translatable("screen.cantale.map.section.warps").getString()));
 			for (ServerDataStore.Marker warp : warps) {
 				String key = WaypointManager.warpKey(warp.name());
 				rows.add(new PanelRow(false, warp.name(), warp.event() ? 0xFFD24A : 0x35E0D0,
@@ -1083,7 +1086,7 @@ public final class MapScreen extends Screen {
 
 		ServerDataStore.Marker fspawn = ServerDataStore.factionSpawn();
 		if (fspawn != null && world.equals(fspawn.world())) {
-			rows.add(PanelRow.header(Text.translatable("screen.cantale.map.section.fw").getString()));
+			rows.add(PanelRow.header(Component.translatable("screen.cantale.map.section.fw").getString()));
 			rows.add(new PanelRow(false, fspawn.name(), 0xFF6E40,
 					WaypointManager.isMarkerEnabled(WaypointManager.FACTION_SPAWN_KEY),
 					WaypointManager.FACTION_SPAWN_KEY, null, "f spawn", false, fspawn.x(), fspawn.z()));
@@ -1091,7 +1094,7 @@ public final class MapScreen extends Screen {
 
 		List<WaypointManager.CustomWaypoint> wps = WaypointManager.listCustomWaypointsInWorld(world, false);
 		if (!wps.isEmpty()) {
-			rows.add(PanelRow.header(Text.translatable("screen.cantale.map.section.waypoints").getString()));
+			rows.add(PanelRow.header(Component.translatable("screen.cantale.map.section.waypoints").getString()));
 			for (WaypointManager.CustomWaypoint wp : wps) {
 				rows.add(new PanelRow(false, wp.getName(), wp.getColor(), wp.isEnabled(),
 						null, wp.getId(), null, true, wp.getX(), wp.getZ()));
@@ -1120,10 +1123,10 @@ public final class MapScreen extends Screen {
 		tipAnchorX = (int) mouseX;
 		tipAnchorY = (int) mouseY;
 		int seq = ServerDataStore.openTooltip(world, chunkX, chunkZ, cell.factionId(), cell.rel(), faction, leader);
-		CantaleNetworkHandler.sendInspect(MinecraftClient.getInstance(), world, chunkX, chunkZ, seq);
+		CantaleNetworkHandler.sendInspect(Minecraft.getInstance(), world, chunkX, chunkZ, seq);
 	}
 
-	private void paintClaimTooltip(DrawContext context) {
+	private void paintClaimTooltip(GuiGraphicsExtractor context) {
 		ServerDataStore.ClaimTooltip tip = ServerDataStore.tooltip();
 		if (tip == null) return;
 		if (tip.seq() != tipSeq || !tip.faction().equals(tipFaction)
@@ -1133,18 +1136,18 @@ public final class MapScreen extends Screen {
 			tipLeader = tip.leader();
 			tipRel = tip.rel();
 			tipLineFaction = tipFaction.isEmpty()
-					? Text.translatable("cantale.map.unknown_faction")
-					: Text.literal(tipFaction);
-			Text leader = tipLeader.isEmpty()
-					? Text.translatable("cantale.map.unknown_leader")
-					: Text.literal(tipLeader);
-			tipLineLeader = Text.translatable("cantale.map.leader", leader);
-			tipLineRelation = Text.translatable("cantale.map.relation",
-					Text.translatable(ClaimColors.translationKey(tipRel)));
+					? Component.translatable("cantale.map.unknown_faction")
+					: Component.literal(tipFaction);
+			Component leader = tipLeader.isEmpty()
+					? Component.translatable("cantale.map.unknown_leader")
+					: Component.literal(tipLeader);
+			tipLineLeader = Component.translatable("cantale.map.leader", leader);
+			tipLineRelation = Component.translatable("cantale.map.relation",
+					Component.translatable(ClaimColors.translationKey(tipRel)));
 		}
 
-		int textW = Math.max(textRenderer.getWidth(tipLineFaction),
-				Math.max(textRenderer.getWidth(tipLineLeader), textRenderer.getWidth(tipLineRelation)));
+		int textW = Math.max(font.width(tipLineFaction),
+				Math.max(font.width(tipLineLeader), font.width(tipLineRelation)));
 		int boxW = textW + 16;
 		int boxH = 40;
 		int tx = Math.min(Math.max(2, tipAnchorX + 12), Math.max(2, width - boxW - 2));
@@ -1153,13 +1156,13 @@ public final class MapScreen extends Screen {
 
 		context.fill(tx, ty, tx + boxW, ty + boxH, 0xF014141C);
 		context.fill(tx, ty, tx + 2, ty + boxH, 0xFF000000 | rgb);
-		context.drawTextWithShadow(textRenderer, tipLineFaction, tx + 8, ty + 4, 0xFFF4F4FA);
-		context.drawTextWithShadow(textRenderer, tipLineLeader, tx + 8, ty + 15, 0xFFD0D0DC);
-		context.drawTextWithShadow(textRenderer, tipLineRelation, tx + 8, ty + 26, 0xFF000000 | rgb);
+		context.text(font, tipLineFaction, tx + 8, ty + 4, 0xFFF4F4FA, true);
+		context.text(font, tipLineLeader, tx + 8, ty + 15, 0xFFD0D0DC, true);
+		context.text(font, tipLineRelation, tx + 8, ty + 26, 0xFF000000 | rgb, true);
 	}
 
 	@Override
-	public boolean shouldPause() {
+	public boolean isPauseScreen() {
 		return false;
 	}
 

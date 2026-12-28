@@ -3,6 +3,7 @@ package fr.cantale.plugin.quests;
 public enum QuestPeriod {
     DAILY("Journalière", "jour"),
     WEEKLY("Hebdomadaire", "semaine"),
+    MONTHLY("Mensuelle", "mois"),
     SEASONAL("Saisonnière", "saison");
 
     private final String french;

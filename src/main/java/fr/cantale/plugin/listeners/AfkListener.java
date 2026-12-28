@@ -89,9 +89,9 @@ public class AfkListener implements Listener {
         if (player.hasPermission("cantale.admin")) {
             return -1L;
         }
-        PlayerRank rank = plugin.getRankManager() != null
-                ? plugin.getRankManager().getRank(player)
-                : PlayerRank.NONE;
+        PlayerRank rank = plugin.getSubscriptionManager() != null
+                ? plugin.getSubscriptionManager().displayRank(player.getUniqueId())
+                : (plugin.getRankManager() != null ? plugin.getRankManager().getRank(player) : PlayerRank.NONE);
         if (rank == PlayerRank.ADMIN || rank == PlayerRank.OWNER) {
             return -1L;
         }

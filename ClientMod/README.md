@@ -1,11 +1,14 @@
 # Cantale Client — mod Fabric
 
 Mod client officiel du serveur **Cantale** : une vraie carte du monde façon JourneyMap,
-intégrée au serveur (claims de factions colorés par relation, warps, homes, spawn de
-faction synchronisés en direct).
+intégrée au serveur (claims de royaumes colorés par relation, warps, homes, spawn de
+royaume synchronisés en direct). Optionnel. Bedrock n’a pas ce mod : `/r map` + messages de claim.
 
-- **Minecraft** : 1.21.11 · **Java** : 21 · **Loader** : Fabric (Fabric API requis)
+- **Minecraft** : 26.3 · **Java** : 25 · **Loader** : Fabric 0.20.1+ (Fabric API 0.170.0+26.3 requis)
+- **Portage** : [`docs/PORTAGE_FABRIC_26_3.md`](../docs/PORTAGE_FABRIC_26_3.md)
 - **Licence** : propriétaire — réservé au serveur Cantale.
+- **HUD S1** : combat tag + territoire. Aucun cœur de vies.
+- **Inventaire GUI / HUD** : [`docs/INTERFACES_GUI.md`](../docs/INTERFACES_GUI.md)
 
 ## Fonctionnalités
 
@@ -16,19 +19,18 @@ faction synchronisés en direct).
 
 **Overlays serveur** (quand le serveur exécute le plugin Cantale) :
 
-- **Claims colorés par relation** : vert = ta faction, bleu = allié, **orange = guerre**,
-  rouge = ennemi, **violet = PASDIC**, gris = autre. Les factions en mode **secret**
-  sont invisibles pour les non-membres (même règle que la carte du site et `/carte`).
+- **Claims colorés par relation** : vert = ton royaume, bleu = allié, **orange = guerre**,
+  rouge = ennemi, **violet = claim renforcé**, gris = autre.
 - **Warps** publics (cyan, or pour les warps d'event), **homes** perso (vert),
-  **/f spawn** de ta faction (orange), **flèche du joueur** orientée.
-- Mises à jour **en direct** : claim/unclaim, changement de diplomatie, PASDIC,
+  **/r spawn** de ton royaume (orange), **flèche du joueur** orientée.
+- Mises à jour **en direct** : claim/unclaim, changement de diplomatie, claim renforcé,
   warps/homes créés ou supprimés.
 
 Les touches sont reconfigurables dans *Options → Contrôles → Cantale*.
 
 ## Build
 
-Prérequis : **JDK 21+** installé (le wrapper Gradle télécharge le reste).
+Prérequis : **JDK 25** installé (le wrapper Gradle télécharge le reste).
 
 ```bash
 cd ClientMod
@@ -36,16 +38,16 @@ cd ClientMod
 ```
 
 Le jar se trouve dans `build/libs/cantale-client-<version>.jar`.
-Le premier build est long (téléchargement des mappings Yarn + client Minecraft) ;
+Le premier build est long (téléchargement du client Minecraft 26.3) ;
 les suivants prennent quelques secondes.
 
 ## Installation / distribution
 
-1. Le joueur installe **Fabric Loader 1.21.11** (installateur sur fabricmc.net) ou
+1. Le joueur installe **Fabric Loader 26.3** (installateur sur fabricmc.net) ou
    utilise un launcher compatible (Prism, Modrinth App…).
 2. Déposer dans le dossier `mods/` :
    - `cantale-client-<version>.jar`
-   - **Fabric API** 1.21.11 (obligatoire — téléchargeable sur Modrinth/CurseForge).
+   - **Fabric API** 26.3 (obligatoire — téléchargeable sur Modrinth/CurseForge).
 3. Lancer le jeu et rejoindre le serveur : le log client affiche
    `Serveur Cantale détecté — carte synchronisée.`
 

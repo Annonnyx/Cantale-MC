@@ -65,6 +65,35 @@ public final class SeasonPassService implements Listener {
         }
     }
 
+    public String buyPremium(Player player) {
+        int cost = SeasonPassRules.premiumCostCouronnes(
+                plugin.getConfig().getInt("pass.premium-couronnes", 250));
+        if (cost <= 0) {
+            return "Prix Couronnes de la piste premium encore ouvert (CDC §21). Aucun débit.";
+        }
+        if (plugin.getCouronnesManager() == null) {
+            return "Couronnes indisponibles.";
+        }
+        try (Connection conn = plugin.getDatabaseManager().getConnection()) {
+            if (conn == null) {
+                return "Base indisponible.";
+            }
+            if (SeasonPassRepository.hasPremium(conn, player.getUniqueId())) {
+                return "Piste Couronnes déjà débloquée.";
+            }
+            if (!plugin.getCouronnesManager().withdraw(player.getUniqueId(), cost)) {
+                return "Solde Couronnes insuffisant (" + cost + ").";
+            }
+            SeasonPassRepository.unlockPremium(conn, player.getUniqueId(), System.currentTimeMillis() / 1000L);
+            refresh(player.getUniqueId());
+            publish();
+            return null;
+        } catch (SQLException e) {
+            plugin.getLogger().warning("[Pass] premium : " + e.getMessage());
+            return "Déblocage premium impossible.";
+        }
+    }
+
     public int xpOf(UUID uuid) {
         try (Connection conn = plugin.getDatabaseManager().getConnection()) {
             if (conn == null || uuid == null) {

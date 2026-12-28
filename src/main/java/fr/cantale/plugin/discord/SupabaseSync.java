@@ -133,7 +133,7 @@ public class SupabaseSync {
 
             upsert("factions", factions, "id");
         } catch (SQLException e) {
-            plugin.getLogger().log(Level.WARNING, "[Discord] syncFactions SQL error", e);
+            plugin.getLogger().log(Level.WARNING, "[Discord] syncRoyaumes SQL error", e);
         }
     }
 

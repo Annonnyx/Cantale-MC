@@ -1,7 +1,8 @@
 # Cantale — Guide du Resource Pack
 
-> Pack **obligatoire** pour jouer.  
-> **Minecraft 1.21.11** — `min_format` / `max_format` 75.
+> Pack **optionnel** (Saison 1). Refus = le joueur reste connecté.  
+> **Minecraft 26.3** — `min_format` / `max_format` `[97, 1]`. Identité sans cœurs de vies.  
+> Inventaire GUI / items / textures : [`docs/INTERFACES_GUI.md`](docs/INTERFACES_GUI.md).
 
 ---
 
@@ -13,7 +14,7 @@ Cantale-ResourcePack-full/
 ├── pack.png
 ├── assets/
 │   ├── minecraft/
-│   │   ├── font/default.json              # Caractères custom (vies HUD)
+│   │   ├── font/default.json              # Police vanilla (plus de glyphes de vies)
 │   │   ├── items/                         # Item Model Definitions 1.21.4+
 │   │   │   ├── iron_pickaxe.json
 │   │   │   ├── diamond_pickaxe.json
@@ -68,9 +69,9 @@ Cantale-ResourcePack-full/
 ```json
 {
   "pack": {
-    "min_format": 75,
-    "max_format": 75,
-    "description": "CANTALE - Trois vies. C'est tout."
+    "min_format": [97, 1],
+    "max_format": [97, 1],
+    "description": "CANTALE Saison 1 — Royaumes, build, PvP, farm."
   }
 }
 ```
@@ -221,8 +222,8 @@ Les anciens `overrides` dans `models/item/*.json` sont **ignorés** par le clien
 ```properties
 resource-pack=https://raw.githubusercontent.com/Annonnyx/Cantale-resourcepack/main/cantale-resourcepack.zip
 resource-pack-sha1=<SHA1_DU_ZIP>
-require-resource-pack=true
-resource-pack-prompt=§6Cantale §7requiert le resource pack pour jouer.
+require-resource-pack=false
+resource-pack-prompt=§6Cantale §7propose le resource pack Saison 1.
 ```
 
 ```bash
@@ -234,15 +235,15 @@ shasum -a 1 cantale-resourcepack.zip
 
 ## 11. Checklist
 
-- [x] `pack.mcmeta` avec `min_format`/`max_format` 75
+- [x] `pack.mcmeta` avec `min_format`/`max_format` `[97, 1]` (26.3)
 - [x] `pack.png` 64×64
 - [x] 14 textures items dans `assets/cantale/textures/item/`
 - [x] 35 modèles JSON dans `assets/cantale/models/item/`
 - [x] 21 Item Model Definitions dans `assets/minecraft/items/`
 - [x] `generic_54.png`, `crafting_table.png`, `inventory.png`
-- [x] HUD : vies, hotbar, XP, cœurs, nourriture
+- [x] HUD : hotbar, XP, cœurs vanilla, nourriture (plus de cœurs de vies Cantale)
 - [x] `minecraft.png` logo titre
-- [x] `font/default.json` avec `\uE000` / `\uE001`
+- [x] `font/default.json` sans glyphes de vies (`\uE000` / `\uE001` retirés ; PNG conservés)
 - [x] `lang/fr_fr.json`
 - [ ] `enderchest.png` (absent)
 - [ ] `edition.png` (absent)

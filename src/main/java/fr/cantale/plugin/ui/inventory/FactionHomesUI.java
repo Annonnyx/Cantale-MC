@@ -19,9 +19,9 @@ public class FactionHomesUI extends BaseUI {
     @Override
     protected void init() {
         fillEmpty();
-        setItem(13, Material.BARRIER, "§cHomes de faction retirés",
+        setItem(13, Material.BARRIER, "§cHomes de royaume retirés",
                 "§7Utilise §e/home §7(perso)",
-                "§7ou §e/f spawn §7/ §e/fw");
+                "§7ou §e/r spawn §7/ §e/rw");
         addNavigationBar(true, true);
     }
 

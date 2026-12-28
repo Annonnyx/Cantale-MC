@@ -74,6 +74,10 @@ public class CustomItemManager {
             addRuneFortificationLore(lore);
         } else if (type.isGardeArmor()) {
             addGardeArmorLore(type, meta, lore);
+        } else if (type.isStatioLytras()) {
+            lore.add(ChatColor.AQUA + "Clic droit : vol libre 15 min");
+            lore.add(ChatColor.GRAY + "Consommable, non équipable");
+            lore.add(ChatColor.DARK_GRAY + "Le temps s'ajoute si un vol est déjà actif");
         }
 
         // Compteur d'utilisations posé dès la création (seule jauge de l'outil).
@@ -297,9 +301,9 @@ public class CustomItemManager {
     }
 
     private void addRuneFortificationLore(List<String> lore) {
-        lore.add(ChatColor.AQUA + "Clic-droit dans un claim de votre faction");
+        lore.add(ChatColor.AQUA + "Clic-droit dans un claim de votre royaume");
         lore.add(ChatColor.GRAY + "Fortifie le chunk entier : seuls les membres");
-        lore.add(ChatColor.GRAY + "de votre faction peuvent y casser des blocks,");
+        lore.add(ChatColor.GRAY + "de votre royaume peuvent y casser des blocks,");
         lore.add(ChatColor.GRAY + "et rien n'y explose (TNT, cristaux, wither…).");
         lore.add("");
         lore.add(ChatColor.GOLD + "Coût : 50 Cantox/jour par chunk fortifié");
@@ -495,6 +499,7 @@ public class CustomItemManager {
             case MULTI_CANTOOL_NETHERITE_1X1 -> 3021;
             case MULTI_CANTOOL_NETHERITE -> 3022;
             case CANTALAME -> 5001;
+            case STATIO_LYTRAS -> 22;
             case RUNE_FORTIFICATION -> 6001;
             case VIE -> 7001;
             case GARDE_HELMET -> 9001;

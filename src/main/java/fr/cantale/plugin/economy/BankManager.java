@@ -29,6 +29,8 @@ public class BankManager {
     public static final String ACTION_SECRET_TAX = "SECRET_TAX";
     public static final String ACTION_PASDIC = "PASDIC";
     public static final String ACTION_WAR_REPARATION = "WAR_REPARATION";
+    public static final String ACTION_RSHOP = "RSHOP";
+    public static final String ACTION_WAR_DECLARE = "WAR_DECLARE";
 
     private final CantalePlugin plugin;
     private final FactionManager factionManager;
@@ -73,6 +75,58 @@ public class BankManager {
         }
         logTransaction(factionId, playerUuid, ACTION_WITHDRAW, amount, updated, "Retrait par joueur");
         return true;
+    }
+
+    /**
+     * Crédite la banque sans débiter un membre (vente `/rshop`).
+     */
+    public boolean creditExternal(int factionId, UUID actor, double amount, String reason) {
+        if (amount <= 0) {
+            return false;
+        }
+        Faction faction = factionManager.getFaction(factionId);
+        if (faction == null) {
+            return false;
+        }
+        try (Connection conn = plugin.getDatabaseManager().getConnection()) {
+            if (conn == null || !FactionBalanceRepository.applyDelta(conn, factionId, amount)) {
+                return false;
+            }
+            double after = FactionBalanceRepository.readBalance(conn, factionId);
+            faction.setBalance(after);
+            logTransaction(factionId, actor, ACTION_RSHOP, amount, after, reason);
+            return true;
+        } catch (SQLException e) {
+            plugin.getLogger().severe("Crédit banque rshop échoué : " + e.getMessage());
+            return false;
+        }
+    }
+
+    /** Sink banque (déclaration de guerre). */
+    public boolean debitSink(int factionId, double amount, String action, String reason) {
+        if (amount <= 0) {
+            return false;
+        }
+        Faction faction = factionManager.getFaction(factionId);
+        if (faction == null) {
+            return false;
+        }
+        try (Connection conn = plugin.getDatabaseManager().getConnection()) {
+            if (conn == null || !FactionBalanceRepository.applyDelta(conn, factionId, -amount)) {
+                return false;
+            }
+            double after = FactionBalanceRepository.readBalance(conn, factionId);
+            faction.setBalance(after);
+            logTransaction(factionId, null, action, amount, after, reason);
+            return true;
+        } catch (SQLException e) {
+            plugin.getLogger().severe("Débit banque sink échoué : " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean creditSinkRefund(int factionId, double amount, String action, String reason) {
+        return creditExternal(factionId, null, amount, reason);
     }
 
     /**

@@ -244,7 +244,7 @@ export function PartnershipForm({ discordName }: { discordName: string | null })
             type="text"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="Ex. Onyx, FactionNord…"
+            placeholder="Ex. Onyx, RoyaumeNord…"
             maxLength={NAME_MAX_LENGTH}
             className={inputClasses}
             autoComplete="nickname"

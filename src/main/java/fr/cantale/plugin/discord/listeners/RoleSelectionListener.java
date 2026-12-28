@@ -85,7 +85,7 @@ public class RoleSelectionListener extends ListenerAdapter {
                 .setColor(Color.MAGENTA)
                 .setTitle("🎨 Sélection de rôles")
                 .setDescription(desc.toString())
-                .setFooter("Cantale Network", null)
+                .setFooter("Cantale — Saison 1", null)
                 .setTimestamp(Instant.now());
 
             channel.sendMessageEmbeds(embed.build())

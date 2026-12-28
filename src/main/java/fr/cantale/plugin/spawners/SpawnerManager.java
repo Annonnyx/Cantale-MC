@@ -337,15 +337,14 @@ public class SpawnerManager {
     }
 
     /**
-     * Intervalle d'un cycle : {@code base-interval-seconds / palier}.
+     * Intervalle d'un cycle S1 : {@code spawners.cycle-seconds} (défaut 8).
+     * Palier N spawn N mobs par cycle. T8 = 1 mob/s.
      * Golem de fer : encore multiplié par {@code iron-golem-interval-multiplier} (défaut 2).
      * Governor : multiplié par {@link #rateMultiplier} (ralentissement sous charge).
      * Plancher 1 s (le tick spawn tourne toutes les 20 ticks).
      */
     public long intervalMs(SpawnerRecord record) {
-        double base = plugin.getConfig().getDouble("spawners.base-interval-seconds", 12.0);
-        int tier = clampTier(record.tier());
-        double intervalSeconds = base / tier;
+        double intervalSeconds = plugin.getConfig().getDouble("spawners.cycle-seconds", 8.0);
         if (record.mob().slowSpawn()) {
             intervalSeconds *= plugin.getConfig().getDouble("spawners.iron-golem-interval-multiplier", 2.0);
         }
@@ -650,12 +649,12 @@ public class SpawnerManager {
     public String denyPlaceMessage(org.bukkit.entity.Player player, Block block) {
         Faction fac = plugin.getFactionManager().getPlayerFaction(player.getUniqueId());
         if (fac == null) {
-            return "§8[§6Cantale§8] §cTu dois être dans une faction pour poser un spawner.";
+            return "§8[§6Cantale§8] §cTu dois être dans un royaume pour poser un spawner.";
         }
         Claim claim = plugin.getFactionManager().getClaimAt(
                 block.getWorld().getName(), block.getChunk().getX(), block.getChunk().getZ());
         if (claim == null || claim.getFactionId() != fac.getId()) {
-            return "§8[§6Cantale§8] §cLes spawners se posent uniquement dans les claims de ta faction.";
+            return "§8[§6Cantale§8] §cLes spawners se posent uniquement dans les claims de ton royaume.";
         }
         return "§8[§6Cantale§8] §cTu ne peux pas poser de spawner ici.";
     }

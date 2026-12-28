@@ -12,7 +12,7 @@ class FaqCoreTest {
     void normalizerExpandsAbbreviationsAndRemovesAccents() {
         String input = "cmt jfé pr crée une faction ???";
         String normalized = FaqNormalizer.stripPolitenessWords(FaqNormalizer.normalize(input));
-        assertEquals("comment je fais pour cree une faction ?", normalized);
+        assertEquals("comment je fais pour cree une royaume ?", normalized);
     }
 
     @Test

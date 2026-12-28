@@ -271,7 +271,7 @@ export function WorldMap({
           fillOpacity: 1,
           interactive: true,
         }).bindTooltip(
-          `${claim.faction.name} [${claim.faction.tag}]${claim.pasdic ? " · PASDIC" : ""}${
+          `${claim.faction.name} [${claim.faction.tag}]${claim.pasdic ? " · claim renforcé" : ""}${
             selected ? " · sélectionné" : ""
           }`,
           { sticky: true, direction: "top", opacity: 0.95 },
@@ -297,7 +297,7 @@ export function WorldMap({
         });
         if (!showClaim) {
           pasdicRect.bindTooltip(
-            `${claim.faction.name} [${claim.faction.tag}] · PASDIC`,
+            `${claim.faction.name} [${claim.faction.tag}] · claim renforcé`,
             { sticky: true, direction: "top", opacity: 0.95 },
           );
         }
