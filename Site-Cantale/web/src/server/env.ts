@@ -88,6 +88,10 @@ export const env = {
   get shopEnabled(): boolean {
     return readEnv("SHOP_ENABLED") === "true";
   },
+  /** Cle API Resend, jamais exposee au client. */
+  get resendApiKey(): string | null {
+    return readEnv("RESEND_API_KEY");
+  },
   /**
    * Catégorie Discord dédiée aux tickets partenariats (optionnel).
    * Si absente, les tickets partenariats utilisent la catégorie support/tickets.

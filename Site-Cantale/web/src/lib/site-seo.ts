@@ -205,6 +205,7 @@ English: CANTALE is a French Minecraft kingdom survival server. Chill-competitiv
 - [Accueil](${SITE_URL}/) : présentation et copie d’IP
 - [À propos](${SITE_URL}/a-propos) : fiche serveur extractible
 - [Saison 1](${SITE_URL}/saison) : identité de saison, respawn libre
+- [Actualités](${SITE_URL}/actualites) : rubriques, annonces et médias publiés par l'équipe
 - [Règlement](${SITE_URL}/reglement) : règles officielles
 - [Wiki — Identité Saison 1](${SITE_URL}/wiki/saison/identite-saison-1) : connexion, clients, première connexion
 - [Discord](${DISCORD_URL}) : communauté et support
@@ -219,6 +220,8 @@ English: CANTALE is a French Minecraft kingdom survival server. Chill-competitiv
 - [Vote](${SITE_URL}/vote)
 - [Items forgés](${SITE_URL}/wiki/items)
 - [Carte](${SITE_URL}/carte)
+- [Actualités](${SITE_URL}/actualites)
+- [Newsletter](${SITE_URL}/newsletter) : inscription avec confirmation e-mail
 - [Fichier long](${SITE_URL}/llms-full.txt) : version étendue pour assistants
 
 ## Optional

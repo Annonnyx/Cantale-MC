@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { canAccessSiteAdmin, getSessionUser } from "@/server/session";
-import { AdminPanel } from "./admin-panel";
+import { AdminConsole } from "./admin-console";
 
 export const dynamic = "force-dynamic";
 
@@ -27,13 +27,13 @@ export default async function AdminPage() {
       </span>
       <h1 className="mt-3 font-display text-4xl font-semibold text-bone">Admin</h1>
       <p className="mt-4 max-w-2xl text-sm text-steel-light">
-        Liste de tous les joueurs (online / offline). Clique un pseudo pour ouvrir son profil :
-        lecture publique pour tous, outils Direction (inspect inventaire / EC / PC, edits) si tu es
-        admin. Badges online via <code className="text-ember-glow">server_status.online_json</code>.
+        Contenu public du site (rubriques, médias, annonces, vidéos), newsletter
+        (abonnés confirmés, envoi depuis contact@cantale.world) puis liste des joueurs
+        (online / offline). Clique un pseudo pour ouvrir son profil : lecture publique pour tous,
+        outils Direction (inspect inventaire / EC / PC, edits) si tu es admin. Badges online via{" "}
+        <code className="text-ember-glow">server_status.online_json</code>.
       </p>
-      <div className="mt-10">
-        <AdminPanel />
-      </div>
+      <AdminConsole />
     </main>
   );
 }

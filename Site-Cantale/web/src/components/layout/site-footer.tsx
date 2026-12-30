@@ -23,6 +23,7 @@ const FOOTER_LINKS = [
       { href: "/carte", label: "Carte" },
       { href: "/chat", label: "Chat" },
       { href: "/saison", label: "Saison 1" },
+      { href: "/actualites", label: "Actualités" },
     ],
   },
   {
@@ -30,6 +31,7 @@ const FOOTER_LINKS = [
     links: [
       { href: "/recrutement", label: "Recrutement" },
       { href: "/partenariats", label: "Partenariats" },
+      { href: "/newsletter", label: "Newsletter" },
       { href: "/connexion", label: "Connexion" },
       { href: DISCORD_URL, label: "Discord", external: true },
     ],

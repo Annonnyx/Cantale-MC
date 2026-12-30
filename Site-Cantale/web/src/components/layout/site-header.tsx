@@ -7,17 +7,18 @@ import { LiveCounter } from "./live-counter";
 import { MobileMenu } from "./mobile-menu";
 
 const NAV_LINKS = [
-  { href: "/wiki/items", label: "Items" },
   { href: "/royaumes", label: "Royaumes" },
   { href: "/classements", label: "Classements" },
   { href: "/carte", label: "Carte" },
-  { href: "/wiki", label: "Wiki" },
+  { href: "/actualites", label: "Actualités" },
   { href: "/boutique", label: "Boutique" },
   { href: "/vote", label: "Vote" },
 ];
 
 /** Découverte secondaire — footer + section « Plus » du menu. */
 const EXTRA_LINKS = [
+  { href: "/wiki/items", label: "Items" },
+  { href: "/wiki", label: "Wiki" },
   { href: "/chat", label: "Chat" },
   { href: "/recrutement", label: "Recrutement" },
   { href: "/partenariats", label: "Partenariats" },
@@ -25,6 +26,7 @@ const EXTRA_LINKS = [
   { href: "/reglement", label: "Règlement" },
   { href: "/stats", label: "Statistiques" },
   { href: "/saison", label: "Saison 1" },
+  { href: "/newsletter", label: "Newsletter" },
 ];
 
 const DISCORD_LINK = { href: DISCORD_URL, label: "Discord", external: true as const };

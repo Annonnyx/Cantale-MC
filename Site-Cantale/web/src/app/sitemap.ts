@@ -28,6 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry("/chat", "hourly", 0.7),
     entry("/vote", "weekly", 0.7),
     entry("/saison", "daily", 0.6),
+    entry("/actualites", "daily", 0.6),
     entry("/boutique", "weekly", 0.6),
     entry("/reglement", "monthly", 0.6),
     entry("/mentions-legales", "yearly", 0.3),
@@ -35,6 +36,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry("/cookies", "yearly", 0.3),
     entry("/recrutement", "monthly", 0.6),
     entry("/partenariats", "monthly", 0.5),
+    entry("/newsletter", "monthly", 0.4),
     ...WIKI_CATEGORIES.map((category) =>
       category.slug === "items"
         ? entry("/wiki/items", "weekly", 0.8)
