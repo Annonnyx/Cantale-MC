@@ -141,6 +141,7 @@ Déjà fait côté textes Discord joueur (identité) : welcome S1 sans vies, foo
 - [x] Lots 0 à 2 en local, catalogue révisé, moteur commun, recherche privée sur les deux plateformes et premiers contrôles Discord. Détail et résultats dans la [TODO principale](../TODO.md).
 - [x] Lots 5 à 8 développés et testés localement. Guide, avis privés, reprise des rôles et panneaux, suivi du support, modération et automatisations persistantes. 127 tests réussis, dont 15 scénarios de transactions sur SQLite et MySQL.
 - [x] [Lot 9](RECETTE_BOTS_LOT_9.md) en local. Comparaison des moteurs, 135 tests, restauration SQL, essais du processus autonome avec et sans Redis. Panneau de modération privé et rappel de bump administrable.
+- [x] Service autonome déployé sur le VPS. 41 commandes vérifiées en guilde, 66 fiches et trois panneaux enregistrés. `/rappel-bump`, `/bot-etat` et `/modconfig` disponibles. Le déploiement Paper reste distinct.
 - [ ] Faire valider les sujets par le staff sur des questions inédites, exécuter la [recette des lots 5 à 8](RECETTE_BOTS_LOTS_5_8.md) avec Paper et Discord et compléter les contrôles de mise en service du lot 9.
 
 ### 10.1 Bot Discord — identité et commandes

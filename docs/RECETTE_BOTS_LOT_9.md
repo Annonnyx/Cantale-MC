@@ -40,6 +40,15 @@ unzip -q "$BUILD/cantale-discord-bot.jar" faq.yml discord-bot.yml -d "$BUILD/rec
 java -Xverify:all -cp "$BUILD:$BUILD/cantale-discord-bot.jar" DiscordSmoke "$BUILD/recette"
 ```
 
+## Déploiement du service autonome
+
+La révision [473d258](https://github.com/Annonnyx/Cantale-MC/commit/473d258fb0feed12cd50142d1de7b619317dfcda) est en service sur le VPS depuis le 30 décembre 2026 à 21 h 54 UTC. Le SHA-256 du JAR installé est `f19b47670b7feb1aa97e60f43d22ef7d8fd347e6d8d02aa43f3e2115946e02ad`. La sauvegarde antérieure, protégée sur le VPS, contient le JAR d’origine, les ressources, l’unité de service et l’export `snapshot.sql.gz` de sept tables existantes. Utiliser uniquement les fichiers du manifeste SHA256SUMS pour la reprise.
+
+- Le service a démarré avec MySQL, Redis, les capacités de contenu et de membres, les 66 fiches et les trois panneaux. Le fichier de configuration Discord a été comparé à la sauvegarde et reste identique. Seules les fiches du fichier FAQ ont changé.
+- Quatre commandes en attente ont été synchronisées individuellement avec les déclarations du JAR. Le registre de guilde expose 41 commandes, vérifiées par JDA puis comparées à l’API. Les permissions administrateur de `/rappel-bump` et `/bot-etat` sont présentes. La commande joueur `/faq` est disponible. L’auteur peut demander la fermeture de son ticket. Les autres actions de gestion conservent leurs contrôles de rôle.
+- Contrôle des droits de lecture, envoi, intégration, historique et gestion des messages sur les destinations configurées. Le salon de bump est `moderator-only`. Les deux rôles d’abonnement VIP et GOAT ne sont pas renseignés. Aucune permission de guilde n’a été modifiée.
+- La passerelle indique Paper hors ligne ou sans signal. Aucun JAR de jeu n’a été installé sur ce VPS. Les tests de la console, les formulaires sérialisés et la comparaison de l’API ne simulent ni un clic de joueur ni une sanction réelle.
+
 ## Validation à poursuivre
 
 Observer au moins 48 h en bêta. Mesurer les accusés de réception Discord, les temps de tick, les erreurs de remise, les reformulations et les avis. Refaire les parcours de [recette](RECETTE_BOTS_LOTS_5_8.md) avec deux comptes joueurs, un modérateur, des clients Java et Bedrock et deux nœuds de jeu. Aucun test de sanction, de paiement réel ou d’envoi de masse sur la communauté.

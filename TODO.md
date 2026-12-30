@@ -43,8 +43,9 @@
 - [x] 135 tests locaux passés, dont 16 scénarios SQL sur SQLite et MySQL. Restauration des 14 tables synthétiques sur base vierge avec exports identiques.
 - [x] Service autonome testé sans jeton. JDBC, 41 commandes, 12 formulaires et 66 fiches. Redis séparé du service actif, test de lecture, écriture et indisponibilité sur le VPS. Vérification des capacités Discord, du salon de bump et des éventuels concours en cours.
 - [x] [Recette du lot 9](docs/RECETTE_BOTS_LOT_9.md). Archives Paper et autonome contrôlées sous Java 25. Sauvegarde privée sur le VPS du service, des ressources et de sept tables MariaDB, intégrité contrôlée.
-- [ ] Confirmer l’enregistrement des commandes et l’état du service après déploiement.
-- [ ] Publier les sources sur GitHub puis sauvegarder et déployer le service Discord sur le VPS. Contrôler sa connexion et ses commandes.
+- [x] Confirmer l’enregistrement des 41 commandes. Vérification du registre par JDA et par lecture de l’API Discord, aucune différence sur les noms, options et permissions par défaut. Contrôle des droits de lecture, envoi, intégration, historique et modération sur les destinations configurées. Service actif, aucun redémarrage automatique au contrôle.
+- [x] Sources publiées sur GitHub dans `473d258`. Service Discord autonome déployé le 30 décembre à 21 h 54 UTC. JDA, MySQL et Redis connectés, contenu et membres disponibles, trois panneaux en base. FAQ 66 fiches. Aucun changement de salon ni de permission de guilde.
+- [ ] Rôles d’abonnement VIP et GOAT sans identifiants configurés et sans correspondance par nom. À définir avec l’exploitation avant toute synchronisation d’abonnement.
 - [ ] Mesurer les parcours avec les joueurs et les délais Discord, observer pendant 48 h et faire valider les réponses par le support.
 
 ## Recette d’ouverture S1 — 30 décembre 2026
