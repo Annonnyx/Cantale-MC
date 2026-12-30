@@ -41,13 +41,13 @@ Ordre d’implémentation : chaque lot s’appuie sur le précédent. Les points
 
 ## 2. Portage Paper 26.3 + Via + Geyser
 
-Préparation : [`docs/PORTAGE_PAPER_26_3.md`](./PORTAGE_PAPER_26_3.md). Plugin compilé et packagé contre `paper-api` 26.3.build.278-stable, Java 25. 78 tests OK.
+Préparation : [`docs/PORTAGE_PAPER_26_3.md`](./PORTAGE_PAPER_26_3.md). Plugin compilé et packagé contre `paper-api` 26.3.build.278-stable, Java 25. 93 tests réussis, voir [le compte rendu de recette](AUDIT_S1_2026-12-30.md).
 
 - [x] **Paper 26.3 + Java 25** — `pom.xml` + `api-version: '26.3'`. CDC §3.1, §3.6.
-- [x] **Porter CantalePlugin 1.21.11 → 26.3** — compile sans erreur d’API ; jar `target/cantale-plugin-1.0.0-SNAPSHOT.jar`. Boot serveur 26.3 encore à faire en ops. CDC §3.6.
-- [ ] **ViaVersion + ViaBackwards** — softdepend déclaré ; jars serveur hors dépôt. CDC §3.2.
-- [ ] **Geyser + Floodgate** — softdepend déclaré ; jars serveur hors dépôt. CDC §3.3.
-- [ ] **GrimAC + module natif** sur 26.3. CDC §3.1, §15.1.
+- [x] **Porter CantalePlugin 1.21.11 → 26.3** — compile sans erreur d’API ; jar `target/cantale-plugin-1.0.0-SNAPSHOT.jar`. Démarrage local validé avec SQLite et MySQL. CDC §3.6.
+- [-] **ViaVersion + ViaBackwards 5.13.2** — statuts des trois protocoles vérifiés. Connexions et véhicules à tester. CDC §3.2.
+- [-] **Geyser + Floodgate** — statut Bedrock local reçu. Session Bedrock et accès réseau à vérifier. CDC §3.3.
+- [-] **GrimAC + module natif** actifs sur 26.3. Recette des alertes et du comportement avec ViaBackwards à effectuer. CDC §3.1, §15.1.
 - [x] **Kick clair Java < 1.21** — `ProtocolGuardListener` via protocole Via (seuil 767). CDC §3.2.
 - [x] **GUI coffres utilisables Bedrock** (clic simple) — `/mondes` déjà simple ; claims, warps, carte monde Bedrock, shop (mode vente) ouvrent des menus clic simple. CDC §3.3, §23.
 
@@ -180,7 +180,10 @@ Déjà fait côté textes Discord joueur (identité) : welcome S1 sans vies, foo
 ## 11. Ouverture
 
 - [ ] **Recette CDC §20** complète (identité, mondes, royaumes, éco, guerre, events, staff).
-- [ ] **Trancher §21** avant ouverture publique : prix euros Couronnes, durée abo QoL, drops Couronnes, fusion tickets, calendrier mini-jeux, mobs spawners.
+- [x] **Paiement fermé** pour l’ouverture. Checkout refusé lors de la recette locale.
+- [-] **§21** — voir les valeurs existantes dans [l’audit](AUDIT_S1_2026-12-30.md). Valider l’équilibrage et le calendrier après la bêta.
+- [x] **Sauvegarde de recette** — mondes, plugins et 71 tables MySQL restaurés et comparés.
+- [ ] **Préproduction** — valider la sauvegarde réelle, les extensions, les accès réseau, les votes externes et les relais Discord.
 - [ ] **Bêta fermée + passe d’éco**. CDC §19.
-- [ ] **Aucun fichier dépôt supprimé**. CDC §20.7.
-- [ ] **Annonce S1** site + Discord, IP `play.cantale.world`.
+- [x] **Aucun fichier dépôt supprimé pendant la recette**. CDC §20.7.
+- [-] **Annonce S1** rédigée dans l’audit. Publication en attente de la décision d’ouverture.

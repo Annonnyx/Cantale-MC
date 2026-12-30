@@ -47,8 +47,10 @@ public class QuestConfig {
     }
 
     public void load() {
-        plugin.saveResource("quests.yml", false);
         File file = new File(plugin.getDataFolder(), "quests.yml");
+        if (!file.exists()) {
+            plugin.saveResource(file.getName(), false);
+        }
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
 
         seasonDurationDays = Math.max(14, yaml.getInt("season.duration-days", 90));

@@ -74,8 +74,10 @@ public class EventsConfig {
     }
 
     public void load() {
-        plugin.saveResource("events.yml", false);
         File file = new File(plugin.getDataFolder(), "events.yml");
+        if (!file.exists()) {
+            plugin.saveResource(file.getName(), false);
+        }
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
 
         loadChat(yaml.getConfigurationSection("chat-reactions"));

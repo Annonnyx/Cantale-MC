@@ -40,12 +40,6 @@ public class WebAdminBridge {
         this.inventoryMutator = new AdminInventoryMutator(plugin);
     }
 
-    public void start() {
-        plugin.getLogger().info("[Web] WebAdminBridge branché sur Redis "
-                + fr.cantale.plugin.cache.RedisChannels.ADMIN_ACTIONS
-                + " (polling SQL désactivé, archivage conservé).");
-    }
-
     public void stop() {
         // L'abonnement est fermé par RedisCache.shutdown().
     }
@@ -54,52 +48,29 @@ public class WebAdminBridge {
      * Appelé sur le thread Pub/Sub. {@link #dispatch} revient sur le thread principal.
      */
     public void onRedisMessage(String body) {
-        Pending pending = fromRedis(body);
-        if (pending == null) {
-            plugin.getLogger().warning("[Web] Action admin Redis ignorée (JSON invalide).");
+        var signal = RedisBridgeMessages.parseAdmin(body);
+        if (signal == null || signal.id() <= 0) {
+            plugin.getLogger().warning("[Web] Action admin sans identifiant valide ignorée.");
             return;
         }
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            if (!reserve(pending)) {
+            RedisBridgeMessages.Admin pending;
+            try (Connection conn = plugin.getDatabaseManager().getConnection()) {
+                pending = AdminActionClaim.reserve(conn, signal.id());
+            } catch (SQLException e) {
+                plugin.getLogger().warning("[Web] Réservation admin #" + signal.id() + " impossible : " + e.getMessage());
                 return;
             }
+            if (pending == null) return;
             try {
                 Bukkit.getScheduler().runTask(plugin, () -> handleOnMain(pending));
-            } catch (Exception e) {
-                plugin.getLogger().warning("[Web] Action admin Redis non planifiée : " + e.getMessage());
+            } catch (RuntimeException e) {
+                mark(pending.id(), "failed", "Serveur en arrêt");
             }
         });
     }
 
-    private boolean reserve(Pending pending) {
-        if (pending.id() <= 0) {
-            if (plugin.getConfigManager().isVelocityEnabled()) {
-                plugin.getLogger().warning("[Web] Action admin sans id ignorée : elle ne peut pas être dédoublonnée.");
-                return false;
-            }
-            return true;
-        }
-        try (Connection conn = plugin.getDatabaseManager().getConnection()) {
-            if (conn == null) {
-                return false;
-            }
-            return AdminActionClaim.claim(conn, pending.id());
-        } catch (SQLException e) {
-            plugin.getLogger().warning("[Web] Réservation admin #" + pending.id() + " impossible : " + e.getMessage());
-            return false;
-        }
-    }
-
-    private static Pending fromRedis(String body) {
-        RedisBridgeMessages.Admin admin = RedisBridgeMessages.parseAdmin(body);
-        if (admin == null) {
-            return null;
-        }
-        return new Pending(admin.id(), admin.type(), admin.targetUuid(), admin.targetName(),
-                admin.payload(), admin.actorDiscordId());
-    }
-
-    private void handleOnMain(Pending pending) {
+    private void handleOnMain(RedisBridgeMessages.Admin pending) {
         if ("set_pasdic".equalsIgnoreCase(pending.type())) {
             processSetPasdic(pending);
             return;
@@ -108,7 +79,7 @@ public class WebAdminBridge {
         try {
             err = dispatch(pending);
         } catch (Exception e) {
-            err = e.getMessage();
+            err = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
         }
         String resultError = err;
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> applyMark(pending.id(), resultError));
@@ -127,16 +98,11 @@ public class WebAdminBridge {
         }
     }
 
-    private record Pending(
-            long id, String type, String targetUuid, String targetName, String payload, String actorDiscordId) {
-    }
-
     /**
      * PASDIC carte site : charge chaque chunk en async, scanne spawners/stockage,
      * applique uniquement les claims propres. Hors timeout 12 s du pont.
      */
-    private void processSetPasdic(Pending pending) {
-        mark(pending.id(), "processing", null);
+    private void processSetPasdic(RedisBridgeMessages.Admin pending) {
         var service = plugin.getPasdicService();
         if (service == null) {
             mark(pending.id(), "failed", "service claim renforcé indisponible");
@@ -156,7 +122,7 @@ public class WebAdminBridge {
         }
     }
 
-    private String dispatch(Pending p) {
+    private String dispatch(RedisBridgeMessages.Admin p) {
         String type = p.type() == null ? "" : p.type().toLowerCase(Locale.ROOT);
         UUID uuid = parseUuid(p.targetUuid());
         String name = p.targetName();

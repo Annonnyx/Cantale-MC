@@ -7,7 +7,6 @@ import org.bukkit.configuration.ConfigurationSection;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.*;
 
@@ -23,7 +22,8 @@ public class VoteMilestoneManager {
         ConfigurationSection tiers = plugin.getConfig().getConfigurationSection("vote.milestones.tiers");
         if (tiers == null) return;
 
-        Set<Integer> alreadyClaimed = loadClaimed(plugin, playerUuid);
+        var player = Bukkit.getPlayer(playerUuid);
+        if (player == null || !player.isOnline()) return;
         List<Integer> thresholds = new ArrayList<>();
         for (String key : tiers.getKeys(false)) {
             try { thresholds.add(Integer.parseInt(key)); } catch (NumberFormatException ignored) {}
@@ -31,51 +31,37 @@ public class VoteMilestoneManager {
         Collections.sort(thresholds);
 
         for (int threshold : thresholds) {
-            if (totalVotes >= threshold && !alreadyClaimed.contains(threshold)) {
+            if (totalVotes >= threshold && claim(plugin, playerUuid, threshold)) {
                 String path = String.valueOf(threshold);
                 String message = plugin.getConfig().getString("vote.milestones.tiers." + path + ".message", "&6%player% &ea atteint &6" + threshold + " votes &e!");
                 String command = plugin.getConfig().getString("vote.milestones.tiers." + path + ".reward-command");
 
-                String playerName = Bukkit.getOfflinePlayer(playerUuid).getName();
-                if (playerName == null) playerName = playerUuid.toString();
+                String playerName = player.getName();
 
                 if (command != null && !command.isBlank()) {
-                    Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command.replace("%player%", playerName));
+                    VoteRewardManager.runRewardCommand(command, playerName);
                 }
 
                 Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&',
                         message.replace("%player%", playerName).replace("%threshold%", String.valueOf(threshold))));
-
-                markClaimed(plugin, playerUuid, threshold);
             }
         }
     }
 
-    private static Set<Integer> loadClaimed(CantalePlugin plugin, UUID playerUuid) {
-        Set<Integer> set = new HashSet<>();
-        String sql = "SELECT milestone FROM vote_milestones WHERE player_uuid = ?";
-        try (Connection conn = plugin.getDatabaseManager().getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, playerUuid.toString());
-            ResultSet rs = stmt.executeQuery();
-            while (rs.next()) {
-                set.add(rs.getInt("milestone"));
+    private static boolean claim(CantalePlugin plugin, UUID playerUuid, int milestone) {
+        String insert = plugin.getDatabaseManager().isSQLite() ? "INSERT OR IGNORE" : "INSERT IGNORE";
+        try (Connection conn = plugin.getDatabaseManager().getConnection()) {
+            if (conn == null) return false;
+            try (PreparedStatement stmt = conn.prepareStatement(insert +
+                    " INTO vote_milestones (player_uuid, milestone, claimed_at) VALUES (?, ?, ?)")) {
+                stmt.setString(1, playerUuid.toString());
+                stmt.setInt(2, milestone);
+                stmt.setLong(3, java.time.Instant.now().getEpochSecond());
+                return stmt.executeUpdate() == 1;
             }
         } catch (SQLException e) {
-            plugin.getLogger().warning("VoteMilestoneManager.loadClaimed : " + e.getMessage());
-        }
-        return set;
-    }
-
-    private static void markClaimed(CantalePlugin plugin, UUID playerUuid, int milestone) {
-        String sql = "INSERT INTO vote_milestones (player_uuid, milestone) VALUES (?, ?)";
-        try (Connection conn = plugin.getDatabaseManager().getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, playerUuid.toString());
-            stmt.setInt(2, milestone);
-            stmt.executeUpdate();
-        } catch (SQLException e) {
-            plugin.getLogger().warning("VoteMilestoneManager.markClaimed : " + e.getMessage());
+            plugin.getLogger().warning("[Vote] Palier non réservé : " + e.getMessage());
+            return false;
         }
     }
 }

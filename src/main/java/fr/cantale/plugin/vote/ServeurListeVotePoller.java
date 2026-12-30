@@ -165,24 +165,12 @@ public final class ServeurListeVotePoller extends BukkitRunnable {
         String username = vote.username;
         String address = vote.address == null ? "" : vote.address;
         String externalId = vote.externalId;
-        Bukkit.getScheduler().runTask(plugin, () -> {
-            try {
-                if (tooOld) {
-                    voteDAO.tryMarkExternalVoteProcessed(SITE_SERVICE, externalId, username);
-                    return;
-                }
-                // Pas de pré-check cooldown ici : l'intervalle du site (1 h 30) est plus court
-                // qu'un cooldown en heures entières → tout vote à 1h30–2h était avalé puis
-                // marqué trop vieux (perdu). La dédup atomique par external_id + le cooldown
-                // site de handleVote (1 h, config vote.sites) suffisent.
-                if (!voteDAO.tryMarkExternalVoteProcessed(SITE_SERVICE, externalId, username)) {
-                    return;
-                }
-                voteListener.handleVote(username, SITE_SERVICE, address);
-            } catch (Exception e) {
-                plugin.getLogger().log(Level.WARNING, "[Vote] ServeurListe : échec grant pour " + username, e);
-            }
-        });
+        if (tooOld) {
+            voteDAO.tryMarkExternalVoteProcessed(SITE_SERVICE, externalId, username);
+            return;
+        }
+        Bukkit.getScheduler().runTask(plugin, () ->
+                voteListener.handleVote(username, SITE_SERVICE, address, externalId));
     }
 
     String resolveToken() {

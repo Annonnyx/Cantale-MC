@@ -19,7 +19,8 @@ function getPool(): mysql.Pool {
       connectionLimit: 4,
       connectTimeout: 5_000,
       waitForConnections: true,
-      queueLimit: 10,
+      // Plusieurs pages publiques lancent simultanément leurs agrégats et la carte.
+      queueLimit: 64,
       enableKeepAlive: true,
       keepAliveInitialDelay: 0,
       namedPlaceholders: true,
@@ -44,15 +45,34 @@ function getPool(): mysql.Pool {
 export type SqlValue = string | number | bigint | boolean | Date | null;
 
 /**
- * Lecture seule sur les tables du plugin.
+ * Accès partagé aux tables du plugin et aux files du site.
  * Règle d'or /f secret : une faction secrète reste visible (nom, page,
  * membres, stats) ; seuls ses CLAIMS sont exclus de la carte — au niveau SQL
  * (`secret_until > UNIX_TIMESTAMP()` dans repo/map.ts), jamais côté client.
  */
 export async function query<T>(sql: string, params: Record<string, SqlValue> = {}): Promise<T[]> {
-  const timeout = new Promise<never>((_, reject) => {
-    setTimeout(() => reject(new Error("MySQL query timeout")), QUERY_TIMEOUT_MS);
+  const pool = getPool();
+  let expired = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      expired = true;
+      reject(new Error("MySQL query timeout"));
+    }, QUERY_TIMEOUT_MS);
   });
-  const [rows] = await Promise.race([getPool().execute(sql, params), timeout]);
-  return rows as T[];
+  const work = pool.getConnection().then(async (connection) => {
+    try {
+      // Une écriture restée dans la file après expiration ne doit plus partir.
+      if (expired) throw new Error("MySQL queue timeout");
+      const [rows] = await connection.execute({ sql, timeout: QUERY_TIMEOUT_MS }, params);
+      return rows as T[];
+    } finally {
+      connection.release();
+    }
+  });
+  try {
+    return await Promise.race([work, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
 }

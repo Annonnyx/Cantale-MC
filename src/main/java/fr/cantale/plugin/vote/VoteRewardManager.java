@@ -18,6 +18,19 @@ public class VoteRewardManager {
 
     private final CantalePlugin plugin;
 
+    static String normalizeCommand(String command) {
+        // Compatibilité avec les anciens fichiers YAML qui utilisent un faux identifiant vanilla.
+        return command.trim().replaceFirst(
+                "(?i)^give\\s+%player%\\s+cantale:crate_(vote|rare|epic|mythic|legendary)\\s+([1-9][0-9]*)$",
+                "crate give %player% $1 $2");
+    }
+
+    static void runRewardCommand(String command, String playerName) {
+        org.bukkit.Bukkit.dispatchCommand(org.bukkit.Bukkit.getConsoleSender(),
+                normalizeCommand(command).replace("%player%", playerName));
+    }
+
+
     public VoteRewardManager(CantalePlugin plugin) {
         this.plugin = plugin;
     }

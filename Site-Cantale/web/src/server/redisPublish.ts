@@ -11,9 +11,6 @@ import net from "node:net";
 const CHAT_WEB_TO_MC = "cantale:chat:web2mc";
 const ADMIN_ACTIONS = "cantale:admin:actions";
 
-let missingHostWarned = false;
-let lastFailureAt = 0;
-
 function readEnv(name: string): string | null {
   const value = process.env[name];
   if (typeof value !== "string") return null;
@@ -59,54 +56,47 @@ export function publishAdminAction(body: AdminActionPublish): Promise<void> {
 
 function publish(channel: string, message: string): Promise<void> {
   const host = readEnv("CANTALE_REDIS_HOST");
-  if (!host) {
-    if (!missingHostWarned) {
-      missingHostWarned = true;
-      console.warn(
-        "[redis] CANTALE_REDIS_HOST absent : message archivé en SQL, non publié. Pas de repli polling.",
-      );
-    }
-    return Promise.resolve();
-  }
-  const portRaw = readEnv("CANTALE_REDIS_PORT");
-  const port = portRaw ? Number.parseInt(portRaw, 10) : 6379;
+  if (!host) throw new Error("Relais Redis non configuré");
+  const port = Number(readEnv("CANTALE_REDIS_PORT") ?? 6379);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Port Redis invalide");
   const password = readEnv("CANTALE_REDIS_PASSWORD");
-  const commands: string[][] = [];
-  if (password) commands.push(["AUTH", password]);
-  commands.push(["PUBLISH", channel, message]);
-  commands.push(["QUIT"]);
 
-  return new Promise((resolve) => {
-    const socket = net.connect({
-      host,
-      port: Number.isFinite(port) && port > 0 ? port : 6379,
-    });
+  return new Promise((resolve, reject) => {
+    const socket = net.connect({ host, port });
     let settled = false;
-    const finish = (warn?: string) => {
+    let authenticating = Boolean(password);
+    let response = "";
+    const finish = (error?: string) => {
       if (settled) return;
       settled = true;
-      if (warn) {
-        const now = Date.now();
-        if (now - lastFailureAt > 30_000) {
-          lastFailureAt = now;
-          console.warn(`[redis] ${warn}`);
-        }
-      }
+      clearTimeout(timer);
       socket.destroy();
-      resolve();
+      if (error) reject(new Error(error));
+      else resolve();
     };
-    socket.setTimeout(800);
-    socket.on("timeout", () => finish(`publication ${channel} expirée`));
-    socket.on("error", (error) => finish(`publication ${channel} impossible : ${error.message}`));
+    const timer = setTimeout(() => finish("Délai du relais Redis dépassé"), 1500);
+    const send = () => socket.write(encode(["PUBLISH", channel, message]));
+    socket.on("error", () => finish("Relais Redis indisponible"));
+    socket.on("close", () => finish("Réponse Redis incomplète"));
     socket.on("connect", () => {
-      for (const command of commands) socket.write(encode(command));
+      if (password) socket.write(encode(["AUTH", password]));
+      else send();
     });
+    socket.setEncoding("utf8");
     socket.on("data", (chunk) => {
-      const text = chunk.toString("utf8");
-      if (text.startsWith("-ERR") || text.includes("\r\n-ERR")) {
-        finish(`Redis a refusé la publication sur ${channel}`);
+      response += chunk;
+      if (response.length > 1024) return finish("Réponse Redis invalide");
+      if (!response.endsWith("\r\n")) return;
+      if (authenticating) {
+        if (response !== "+OK\r\n") return finish("Authentification Redis refusée");
+        authenticating = false;
+        response = "";
+        send();
+        return;
       }
+      // PUBLISH renvoie le nombre de clients abonnés. Zéro signifie que le message est perdu.
+      if (!/^:[1-9][0-9]*\r\n$/.test(response)) return finish("Aucun relais Redis confirmé");
+      finish();
     });
-    socket.on("close", () => finish());
   });
 }

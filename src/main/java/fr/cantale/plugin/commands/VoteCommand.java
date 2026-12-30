@@ -3,8 +3,6 @@ package fr.cantale.plugin.commands;
 import fr.cantale.plugin.CantalePlugin;
 import fr.cantale.plugin.vote.VoteDAO;
 import fr.cantale.plugin.vote.VoteListener;
-import fr.cantale.plugin.vote.VoteReward;
-import fr.cantale.plugin.vote.VoteRewardManager;
 import fr.cantale.plugin.vote.VoteSite;
 import org.bukkit.ChatColor;
 import org.bukkit.command.Command;
@@ -27,13 +25,11 @@ public class VoteCommand implements CommandExecutor, TabCompleter {
 
     private final CantalePlugin plugin;
     private final VoteDAO voteDAO;
-    private final VoteRewardManager rewardManager;
     private final VoteListener voteListener;
 
     public VoteCommand(CantalePlugin plugin) {
         this.plugin = plugin;
         this.voteDAO = plugin.getVoteDAO();
-        this.rewardManager = plugin.getVoteRewardManager();
         this.voteListener = plugin.getVoteListener();
     }
 
@@ -86,20 +82,7 @@ public class VoteCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(format("&cCette commande est réservée aux joueurs."));
             return;
         }
-        UUID uuid = player.getUniqueId();
-        List<VoteDAO.PendingVote> pending = voteDAO.getPendingVotes(uuid);
-        if (pending.isEmpty()) {
-            player.sendMessage(format("&7Aucune récompense en attente."));
-            return;
-        }
-        for (VoteDAO.PendingVote pv : pending) {
-            VoteReward reward = voteListener.rewardFromPending(pv);
-            rewardManager.deliverTo(player, reward);
-            voteDAO.markDelivered(pv.id());
-            player.sendMessage(format("&aRécompense : &e" + reward.getSummary()
-                    + " &7(via " + pv.site() + ")"));
-        }
-        player.sendMessage(format("&aTotal : &e" + pending.size() + " &arécompense(s) délivrée(s)."));
+        voteListener.deliverPending(player, true);
     }
 
     private void handleStats(CommandSender sender, String[] args) {

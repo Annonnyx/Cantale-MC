@@ -103,8 +103,10 @@ public class CrateConfig {
     }
 
     public void load() {
-        plugin.saveResource("crate.yml", false);
         File file = new File(plugin.getDataFolder(), "crate.yml");
+        if (!file.exists()) {
+            plugin.saveResource(file.getName(), false);
+        }
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
 
         loadStation(yaml.getConfigurationSection("mailbox"), mailboxLocations, mailboxBlocks,

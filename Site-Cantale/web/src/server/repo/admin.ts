@@ -231,14 +231,25 @@ export async function enqueueAdminAction(input: {
     },
   );
   const id = Number(result.insertId ?? 0);
-  await publishAdminAction({
-    id,
-    type: input.type,
-    targetUuid: input.targetUuid,
-    targetName: input.targetName,
-    payload: input.payload,
-    actorDiscordId: input.actorDiscordId,
-  });
+  try {
+    await publishAdminAction({
+      id,
+      type: input.type,
+      targetUuid: input.targetUuid,
+      targetName: input.targetName,
+      payload: input.payload,
+      actorDiscordId: input.actorDiscordId,
+    });
+  } catch (error) {
+    const failure = await execute(
+      `UPDATE web_admin_actions
+       SET status = 'failed', result = 'Relais indisponible', processed_at = CURRENT_TIMESTAMP
+       WHERE id = :id AND status = 'pending'`,
+      { id },
+    );
+    // En cas de perte de l'accusé, ne pas inviter à rejouer une action déjà prise en charge.
+    if (failure.affectedRows > 0) throw error;
+  }
   return id;
 }
 

@@ -485,8 +485,6 @@ public class CantalePlugin extends JavaPlugin {
         this.spawnerManager.start();
         this.performanceGovernor = new fr.cantale.plugin.optimization.PerformanceGovernor(this);
         this.performanceGovernor.start();
-        saveResource("quests.yml", false);
-        saveResource("collections.yml", false);
         fr.cantale.plugin.quests.QuestConfig questConfig = new fr.cantale.plugin.quests.QuestConfig(this);
         questConfig.load();
         fr.cantale.plugin.quests.QuestDAO questDAO = new fr.cantale.plugin.quests.QuestDAO(this);
@@ -502,12 +500,13 @@ public class CantalePlugin extends JavaPlugin {
         this.playerLockManager = new fr.cantale.plugin.moderation.PlayerLockManager(this);
 
         // Bot FAQ
-        saveResource("faq.yml", false);
+        if (!new java.io.File(getDataFolder(), "faq.yml").exists()) {
+            saveResource("faq.yml", false);
+        }
         migrateLegacyFaqIfNeeded();
         this.faqCore = new fr.cantale.plugin.chatbot.faq.FaqCore(this);
 
         // Systèmes d'événements (chat reactions, faction events, weekly key)
-        saveResource("events.yml", false);
         this.eventSystemsManager = new fr.cantale.plugin.events.EventSystemsManager(this);
         this.rotatingBossBarManager = new fr.cantale.plugin.ui.bossbar.RotatingBossBarManager(this);
 
@@ -564,10 +563,8 @@ public class CantalePlugin extends JavaPlugin {
 
         // Pont site : Redis Pub/Sub. Les tables outbox/actions restent l'archive, sans SELECT périodique.
         this.webChatBridge = new fr.cantale.plugin.web.WebChatBridge(this);
-        this.webChatBridge.start();
 
         this.webAdminBridge = new fr.cantale.plugin.web.WebAdminBridge(this);
-        this.webAdminBridge.start();
         if (redisCache != null) {
             redisCache.startPubSub((channel, message) -> {
                 String origin = fr.cantale.plugin.web.RedisBridgeMessages.serverIdOf(message);

@@ -1,7 +1,6 @@
 package fr.cantale.plugin.web;
 
 import fr.cantale.plugin.CantalePlugin;
-import fr.cantale.plugin.cache.RedisChannels;
 import fr.cantale.plugin.factions.Faction;
 import org.bukkit.Bukkit;
 
@@ -22,11 +21,6 @@ public class WebChatBridge {
 
     public WebChatBridge(CantalePlugin plugin) {
         this.plugin = plugin;
-    }
-
-    public void start() {
-        plugin.getLogger().info("[Web] WebChatBridge branché sur Redis "
-                + RedisChannels.CHAT_WEB_TO_MC + " (polling SQL désactivé, archivage conservé).");
     }
 
     public void stop() {

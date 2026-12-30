@@ -13,7 +13,7 @@ public class DatabaseManager {
 
     private final CantalePlugin plugin;
     private final Object connectionLock = new Object();
-    private HikariDataSource dataSource;
+    private volatile HikariDataSource dataSource;
     private String databaseType;
 
     public DatabaseManager(CantalePlugin plugin) {
@@ -23,8 +23,7 @@ public class DatabaseManager {
     public void init() {
         this.databaseType = plugin.getConfigManager().getDatabaseType();
         if (!startPool()) {
-            plugin.getLogger().severe("Impossible de démarrer la base de données : pool non établi.");
-            return;
+            throw new IllegalStateException("Démarrage Cantale interrompu : pool SQL indisponible.");
         }
         createTables();
     }
@@ -163,8 +162,7 @@ public class DatabaseManager {
 
     private void createTables() {
         if (dataSource == null || dataSource.isClosed()) {
-            plugin.getLogger().severe("Impossible de créer les tables : le pool SQL est indisponible.");
-            return;
+            throw new IllegalStateException("Création du schéma impossible : pool SQL indisponible.");
         }
         try (Connection connection = dataSource.getConnection();
              Statement stmt = connection.createStatement()) {
@@ -741,13 +739,8 @@ public class DatabaseManager {
                     goal INTEGER DEFAULT 50
                 )
                 """);
-            // S'assurer qu'il y ait toujours une ligne
-            try (PreparedStatement ps = connection.prepareStatement(
-                    "INSERT INTO vote_party (id, day, count, goal) VALUES (1, 0, 0, 50) ON DUPLICATE KEY UPDATE id=id")) {
-                ps.executeUpdate();
-            } catch (SQLException sqle) {
-                // SQLite ne supporte pas ON DUPLICATE KEY ; ignorer silencieusement
-            }
+            stmt.execute("INSERT INTO vote_party (id, day, count, goal) VALUES (1, 0, 0, 50) " +
+                    (isSQLite() ? "ON CONFLICT(id) DO NOTHING" : "ON DUPLICATE KEY UPDATE id=id"));
 
             // Codes de liaison Discord (temporaires)
             stmt.execute("""
@@ -769,6 +762,17 @@ public class DatabaseManager {
                     player_name VARCHAR(255),
                     claimed_at INTEGER DEFAULT 0,
                     PRIMARY KEY (site, external_id)
+                )
+                """);
+
+            stmt.execute("""
+                CREATE TABLE IF NOT EXISTS vote_monthly_rewards (
+                    month_id INTEGER NOT NULL,
+                    position_id INTEGER NOT NULL,
+                    player_uuid VARCHAR(36) NOT NULL,
+                    delivered INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY (month_id, position_id),
+                    UNIQUE (month_id, player_uuid)
                 )
                 """);
 
@@ -1367,14 +1371,12 @@ public class DatabaseManager {
      * Emprunte une connexion au pool. L'appelant doit la fermer (try-with-resources) pour la rendre.
      */
     public Connection getConnection() {
-        if (dataSource == null || dataSource.isClosed()) {
-            if (!startPool()) {
-                plugin.getLogger().warning("Pool SQL indisponible : aucune connexion ne peut être empruntée.");
-                return null;
-            }
-        }
+        // Seuls init et le mécanisme de reconnexion peuvent créer le pool.
+        // Un dernier callback asynchrone ne doit pas le rouvrir après onDisable.
+        HikariDataSource ds = dataSource;
+        if (ds == null || ds.isClosed()) return null;
         try {
-            return dataSource.getConnection();
+            return ds.getConnection();
         } catch (SQLException e) {
             plugin.getLogger().severe("Impossible d'emprunter une connexion au pool : " + e.getMessage());
             return null;
@@ -1529,7 +1531,7 @@ public class DatabaseManager {
             "reinforced_blocks", "fortified_chunks", "secret_cooldowns", "diplomacy",
             "auction_listings", "homes", "warps", "player_warps", "mutes", "wanted",
             "private_chests", "player_permissions", "custom_tags", "player_unlocked_tags",
-            "votes", "vote_stats", "vote_party", "link_codes", "vote_milestones",
+            "votes", "vote_stats", "vote_party", "link_codes", "vote_milestones", "vote_monthly_rewards", "vote_external_ids",
             "discord_links", "pending_rewards", "legendary_tickets", "shop_daily_limits",
             "spawners", "seasons", "quest_pools", "quest_progress",
             "quest_contributions", "quest_winners", "collection_progress", "collection_claimed",

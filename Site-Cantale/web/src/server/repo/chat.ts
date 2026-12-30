@@ -143,13 +143,24 @@ export async function enqueueChatMessage(input: {
     },
   );
   const id = Number(result.insertId ?? 0);
-  await publishWebChat({
-    id,
-    playerUuid: input.playerUuid,
-    playerName: input.playerName,
-    message: input.message,
-    factionId,
-  });
+  try {
+    await publishWebChat({
+      id,
+      playerUuid: input.playerUuid,
+      playerName: input.playerName,
+      message: input.message,
+      factionId,
+    });
+  } catch (error) {
+    const failure = await execute(
+      `UPDATE web_chat_outbox
+       SET status = 'failed', result = 'Relais indisponible', processed_at = CURRENT_TIMESTAMP
+       WHERE id = :id AND status = 'pending'`,
+      { id },
+    );
+    // En cas de perte de l'accusé, ne pas inviter à rejouer une action déjà prise en charge.
+    if (failure.affectedRows > 0) throw error;
+  }
   return id;
 }
 

@@ -3,74 +3,76 @@ package fr.cantale.plugin.vote;
 import fr.cantale.plugin.CantalePlugin;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
-import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
+import org.bukkit.scheduler.BukkitRunnable;
 
-import java.sql.*;
-import java.time.Instant;
+import java.sql.SQLException;
+import java.time.YearMonth;
 import java.time.ZoneOffset;
-import java.time.ZonedDateTime;
-import java.util.*;
+import java.util.List;
 
-/**
- * Gère le classement mensuel des votes.
- * Se réinitialise automatiquement le premier jour de chaque mois et récompense le top N.
- */
-public class VoteMonthlyManager {
+/** Classement mensuel UTC. Les gagnants absents récupèrent leur prix à leur connexion. */
+public final class VoteMonthlyManager {
 
-    private static int lastKnownMonth = -1;
+    private VoteMonthlyManager() {}
 
-    public static void trackVote(CantalePlugin plugin, UUID playerUuid, String playerName) {
-        ZonedDateTime now = ZonedDateTime.ofInstant(Instant.now(), ZoneOffset.UTC);
-        int currentMonth = now.getYear() * 100 + now.getMonthValue();
-
-        // Réinitialisation mensuelle si nécessaire
-        if (lastKnownMonth != -1 && lastKnownMonth != currentMonth) {
-            rewardTopAndReset(plugin, lastKnownMonth);
-        }
-        lastKnownMonth = currentMonth;
-
-        VoteDAO.VoteStats stats = plugin.getVoteDAO().getStats(playerUuid);
-        int monthlyVotes = (stats == null || stats.lastMonth() != currentMonth) ? 0 : stats.monthlyVotes();
-        plugin.getVoteDAO().updateMonthlyVotes(playerUuid, playerName, currentMonth, monthlyVotes + 1);
-    }
-
-    /**
-     * Force la réinitialisation du classement du mois précédent (appelée au boot et au changement de mois).
-     */
-    public static void onStartup(CantalePlugin plugin) {
+    public static void start(CantalePlugin plugin) {
         if (!plugin.getConfig().getBoolean("vote.monthly-leaderboard.enabled", true)) return;
-        ZonedDateTime now = ZonedDateTime.ofInstant(Instant.now(), ZoneOffset.UTC);
-        int currentMonth = now.getYear() * 100 + now.getMonthValue();
-        lastKnownMonth = currentMonth;
-    }
+        int limit = Math.max(0, plugin.getConfig().getInt("vote.monthly-leaderboard.top-reward-count", 3));
+        new BukkitRunnable() {
+            private YearMonth settled;
 
-    private static void rewardTopAndReset(CantalePlugin plugin, int month) {
-        if (!plugin.getConfig().getBoolean("vote.monthly-leaderboard.enabled", true)) return;
-
-        int topCount = plugin.getConfig().getInt("vote.monthly-leaderboard.top-reward-count", 3);
-        List<VoteDAO.VoteStats> top = plugin.getVoteDAO().getMonthlyTop(month, topCount);
-
-        ConfigurationSection rewards = plugin.getConfig().getConfigurationSection("vote.monthly-leaderboard.rewards");
-        if (rewards == null) return;
-
-        int rank = 1;
-        for (VoteDAO.VoteStats entry : top) {
-            String path = String.valueOf(rank);
-            if (!rewards.contains(path)) continue;
-
-            String playerName = entry.name();
-            String message = plugin.getConfig().getString("vote.monthly-leaderboard.rewards." + path + ".message",
-                    "&e%player% termine " + rank + "ème du classement mensuel des votes !");
-            String command = plugin.getConfig().getString("vote.monthly-leaderboard.rewards." + path + ".reward-command");
-
-            if (command != null && !command.isBlank()) {
-                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command.replace("%player%", playerName));
+            @Override
+            public void run() {
+                YearMonth month = YearMonth.now(ZoneOffset.UTC).minusMonths(1);
+                if (month.equals(settled)) return;
+                var database = plugin.getDatabaseManager();
+                try (var conn = database.getConnection()) {
+                    if (conn == null) return;
+                    VoteRepository.settleMonth(conn, database.isSQLite(), month, limit);
+                    settled = month;
+                } catch (SQLException e) {
+                    plugin.getLogger().warning("[Vote] Classement mensuel différé : " + e.getMessage());
+                    return;
+                }
+                Bukkit.getScheduler().runTask(plugin, () ->
+                        Bukkit.getOnlinePlayers().forEach(player -> deliver(plugin, player)));
             }
+        }.runTaskTimerAsynchronously(plugin, 20L, 1200L);
+    }
 
-            Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&',
-                    message.replace("%player%", playerName).replace("%rank%", String.valueOf(rank))));
-
-            rank++;
-        }
+    static void deliver(CantalePlugin plugin, Player player) {
+        if (!plugin.getConfig().getBoolean("vote.monthly-leaderboard.enabled", true)) return;
+        var uuid = player.getUniqueId();
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            List<VoteRepository.Prize> prizes;
+            try (var conn = plugin.getDatabaseManager().getConnection()) {
+                if (conn == null) return;
+                prizes = VoteRepository.pendingPrizes(conn, uuid);
+            } catch (SQLException e) {
+                plugin.getLogger().warning("[Vote] Prix mensuels indisponibles : " + e.getMessage());
+                return;
+            }
+            if (prizes.isEmpty()) return;
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (!player.isOnline()) return;
+                for (var prize : prizes) {
+                    String path = "vote.monthly-leaderboard.rewards." + prize.position();
+                    var config = plugin.getConfig().getConfigurationSection(path);
+                    if (config == null) continue;
+                    try (var conn = plugin.getDatabaseManager().getConnection()) {
+                        if (conn == null || !VoteRepository.claimPrize(conn, uuid, prize)) continue;
+                    } catch (SQLException e) {
+                        plugin.getLogger().warning("[Vote] Prix mensuel non réservé : " + e.getMessage());
+                        continue;
+                    }
+                    String command = config.getString("reward-command", "");
+                    if (!command.isBlank()) VoteRewardManager.runRewardCommand(command, player.getName());
+                    String message = config.getString("message", "&e%player% termine au rang %rank% du mois !");
+                    Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&',
+                            message.replace("%player%", player.getName()).replace("%rank%", String.valueOf(prize.position()))));
+                }
+            });
+        });
     }
 }

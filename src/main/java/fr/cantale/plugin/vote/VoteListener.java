@@ -53,7 +53,7 @@ public class VoteListener implements Listener {
         this.rewardManager = plugin.getVoteRewardManager();
         this.partyManager = new VotePartyManager(plugin);
         new VoteReminder(plugin); // démarre le scheduler de rappels si activé
-        VoteMonthlyManager.onStartup(plugin);
+        VoteMonthlyManager.start(plugin);
         this.serveurPrivePoller = new ServeurPriveVotePoller(plugin, this);
         this.serveurListePoller = new ServeurListeVotePoller(plugin, this);
         this.serveurPrivePoller.start();
@@ -148,8 +148,6 @@ public class VoteListener implements Listener {
             String site     = invokeStringMethod(vote, "getServiceName");
             String address  = invokeStringMethod(vote, "getAddress");
 
-            plugin.getLogger().info("[Vote] Extrait — username=" + username + ", site=" + site + ", address=" + address);
-
             if (username == null || username.isEmpty()) {
                 plugin.getLogger().warning("[Vote] Vote reçu sans username");
                 return;
@@ -173,70 +171,71 @@ public class VoteListener implements Listener {
 
     /** Logique principale de traitement d'un vote (en ligne ou offline). */
     public void handleVote(String username, String site, String address) {
-        Player online = Bukkit.getPlayerExact(username);
-        UUID uuid;
-        String resolvedName;
-        if (online != null) {
-            uuid = online.getUniqueId();
-            resolvedName = online.getName();
-        } else {
-            OfflinePlayer offline = Bukkit.getOfflinePlayer(username);
-            uuid = offline.getUniqueId();
-            resolvedName = offline.getName() != null ? offline.getName() : username;
-        }
+        handleVote(username, site, address, null);
+    }
 
-        VoteSite voteSite = resolveSite(site);
-        String siteLabel = voteSite != null ? voteSite.displayName() : site;
-
-        if (voteSite == null) {
-            plugin.getLogger().warning("[Vote] Site Votifier non reconnu : \"" + site
-                    + "\" — fallback 1× Cadeau du Roi. Vérifie le serviceName NuVotifier / config vote.sites.");
-        }
-
-        // Anti-doublon site (Votifier + polling API Serveur-Prive / ServeurListe, ou double event).
-        // Pas de cooldown IP côté plugin : chaque site applique déjà le sien, et un filtre IP
-        // bloquait les foyers à IP partagée et avalait des votes légitimes.
-        if (voteSite != null && voteDAO.hasRecentVoteOnSite(uuid, siteLabel, voteSite.cooldownHours())) {
-            plugin.getLogger().info("[Vote] Vote ignoré pour " + resolvedName + " sur " + siteLabel
-                    + " : déjà récompensé dans la fenêtre de cooldown (" + voteSite.cooldownHours() + "h).");
+    void handleVote(String username, String site, String address, String externalId) {
+        if (!Bukkit.isPrimaryThread()) {
+            Bukkit.getScheduler().runTask(plugin, () -> handleVote(username, site, address, externalId));
             return;
         }
-
-        VoteDAO.VoteStats stats = voteDAO.applyVote(uuid, resolvedName);
-        if (stats == null) {
-            plugin.getLogger().warning("[Vote] Impossible de comptabiliser le vote de " + resolvedName
-                    + " sur " + site + " (erreur base de données).");
-            if (online != null) {
-                online.sendMessage("§8[§6Vote§8] §cUne erreur est survenue lors de l'enregistrement de ton vote. " +
-                        "Contacte un administrateur si le problème persiste.");
+        if (username == null || username.isBlank() || username.length() > 32) return;
+        OfflinePlayer known = Bukkit.getPlayerExact(username);
+        if (known == null) known = Bukkit.getOfflinePlayerIfCached(username);
+        if (known != null) {
+            submit(known.getUniqueId(), known.getName() == null ? username : known.getName(), site, address, externalId);
+            return;
+        }
+        // La résolution d'un profil inconnu peut contacter les services Minecraft.
+        Bukkit.createPlayerProfile(username).update().whenComplete((profile, failure) -> {
+            if (failure != null || profile == null || profile.getUniqueId() == null) {
+                plugin.getLogger().warning("[Vote] Profil introuvable pour " + username + ", vote non comptabilisé.");
+                return;
             }
-            return;
-        }
+            Bukkit.getScheduler().runTask(plugin, () -> submit(profile.getUniqueId(),
+                    profile.getName() == null ? username : profile.getName(), site, address, externalId));
+        });
+    }
 
-        VoteReward reward = rewardManager.roll(stats.streakDays(), voteSite);
-
-        if (online != null) {
-            rewardManager.deliverTo(online, reward);
-            voteDAO.recordVote(uuid, resolvedName, siteLabel, address,
-                    "VOTE", reward.getSummary(), true);
-
-            plugin.getLogger().info("[Vote] " + resolvedName + " a voté sur " + siteLabel
-                    + " (service=" + site + ", online) — récompense : " + reward.getSummary());
-            sendThanksMessage(online, siteLabel, reward, stats.streakDays());
-            broadcastVote(resolvedName, siteLabel, reward.getSummary());
-            partyManager.onVote(online);
-            VoteMilestoneManager.checkAndReward(plugin, uuid, stats.totalVotes());
-            VoteMonthlyManager.trackVote(plugin, uuid, resolvedName);
-        } else {
-            voteDAO.recordVote(uuid, resolvedName, siteLabel, address,
-                    "VOTE", reward.getSummary(), false);
-            plugin.getLogger().info("[Vote] " + resolvedName + " a voté sur " + siteLabel
-                    + " (service=" + site + ", offline) — " + reward.getSummary() + " en attente.");
-            broadcastVote(resolvedName, siteLabel, reward.getSummary());
-            partyManager.onVote(null);
-            VoteMilestoneManager.checkAndReward(plugin, uuid, stats.totalVotes());
-            VoteMonthlyManager.trackVote(plugin, uuid, resolvedName);
-        }
+    private void submit(UUID uuid, String name, String service, String address, String externalId) {
+        VoteSite site = resolveSite(service);
+        String label = site == null ? service : site.displayName();
+        int count = site == null ? 1 : site.crateCount();
+        int goal = plugin.getConfig().getBoolean("vote.vote-party.enabled", true)
+                ? Math.max(1, plugin.getConfig().getInt("vote.vote-party.goal", 50)) : 0;
+        var vote = new VoteRepository.Request(uuid, name, service, label, address, externalId,
+                VoteRewardManager.formatKeySummary(count), site == null ? 0 : site.cooldownHours(),
+                goal, java.time.Instant.now().getEpochSecond());
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            var database = plugin.getDatabaseManager();
+            VoteRepository.Receipt result;
+            try (var conn = database.getConnection()) {
+                result = VoteRepository.record(conn, database.isSQLite(), vote);
+            } catch (java.sql.SQLException e) {
+                plugin.getLogger().severe("[Vote] Échec SQL pour " + name + " : " + e.getMessage());
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    Player player = Bukkit.getPlayer(uuid);
+                    if (player != null) player.sendMessage("§cVote non enregistré. Contacte le staff.");
+                });
+                return;
+            }
+            if (result == null) {
+                plugin.getLogger().fine("[Vote] Vote déjà comptabilisé pour " + name + " sur " + label);
+                return;
+            }
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                Player online = Bukkit.getPlayer(uuid);
+                if (online != null && voteDAO.claim(result.id(), uuid)) {
+                    VoteReward reward = rewardManager.buildKeyReward(count);
+                    rewardManager.deliverTo(online, reward);
+                    sendThanksMessage(online, label, reward, result.streak());
+                    VoteMilestoneManager.checkAndReward(plugin, uuid, result.total());
+                }
+                plugin.getLogger().info("[Vote] " + name + " a voté sur " + label + " — " + vote.reward());
+                broadcastVote(name, label, vote.reward());
+                if (result.party()) partyManager.triggerParty(goal);
+            });
+        });
     }
 
     /**
@@ -316,29 +315,40 @@ public class VoteListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
-        UUID uuid = player.getUniqueId();
-
-        List<VoteDAO.PendingVote> pending = voteDAO.getPendingVotes(uuid);
-        if (pending.isEmpty()) return;
-
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (!player.isOnline()) return;
-
-            for (VoteDAO.PendingVote pv : pending) {
-                VoteReward reward = rewardFromPending(pv);
-                rewardManager.deliverTo(player, reward);
-                voteDAO.markDelivered(pv.id());
-
-                player.sendMessage("§8[§6Vote§8] §aRécompense en attente délivrée : §e" + reward.getSummary()
-                        + " §7via §f" + pv.site());
-            }
-
-            player.sendMessage("§8[§6Vote§8] §7Total : §a" + pending.size() + " §7vote(s) récupéré(s).");
+            deliverPending(player, false);
+            VoteMonthlyManager.deliver(plugin, player);
         }, 60L);
+    }
+
+    public void deliverPending(Player player, boolean explicit) {
+        UUID uuid = player.getUniqueId();
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            List<VoteDAO.PendingVote> pending = voteDAO.getPendingVotes(uuid);
+            VoteDAO.VoteStats stats = voteDAO.getStats(uuid);
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (!player.isOnline()) return;
+                int delivered = 0;
+                for (VoteDAO.PendingVote pv : pending) {
+                    VoteReward reward = rewardFromPending(pv);
+                    if (!voteDAO.claim(pv.id(), uuid)) continue;
+                    rewardManager.deliverTo(player, reward);
+                    delivered++;
+                    player.sendMessage("§8[§6Vote§8] §aRécompense délivrée : §e" + reward.getSummary()
+                            + " §7via §f" + pv.site());
+                }
+                if (stats != null) VoteMilestoneManager.checkAndReward(plugin, uuid, stats.totalVotes());
+                if (explicit && delivered == 0) player.sendMessage("§7Aucune récompense en attente.");
+            });
+        });
     }
 
     /** Reconstruit la récompense clés à partir d'un pending (site ou summary). */
     public VoteReward rewardFromPending(VoteDAO.PendingVote pv) {
+        if (pv.rewardSummary() != null && pv.rewardSummary().contains("Cadeau du Roi")) {
+            return rewardManager.buildKeyReward(parseCrateCountFromSummary(pv.rewardSummary()));
+        }
         VoteSite site = resolveSite(pv.site());
         if (site != null) {
             return rewardManager.roll(1, site);

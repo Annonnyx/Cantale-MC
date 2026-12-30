@@ -63,7 +63,10 @@ public final class WebChatLog {
                     }
                     ps.executeUpdate();
                 }
-                publishToWeb(plugin, cleanSource, playerUuid, name, text, factionId);
+                // Tous les nœuds ont déjà reçu le chat du site sur web2mc.
+                if (!"web".equals(cleanSource)) {
+                    publishToWeb(plugin, cleanSource, playerUuid, name, text, factionId);
+                }
             } catch (SQLException e) {
                 plugin.getLogger().warning("[Web] web_chat_messages insert impossible : " + e.getMessage());
             }

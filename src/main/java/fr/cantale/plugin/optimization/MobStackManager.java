@@ -144,7 +144,7 @@ public class MobStackManager {
         Integer newValue = seconds == null ? null : Math.max(5, seconds);
         if (java.util.Objects.equals(newValue, this.intervalOverrideSeconds)) return;
         this.intervalOverrideSeconds = newValue;
-        if (enabled && Bukkit.isPrimaryThread() && task != null) {
+        if (enabled && plugin.isEnabled() && Bukkit.isPrimaryThread() && task != null) {
             start();
         }
     }

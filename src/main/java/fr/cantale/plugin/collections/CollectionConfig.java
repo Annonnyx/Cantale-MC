@@ -24,8 +24,10 @@ public class CollectionConfig {
     }
 
     public void load() {
-        plugin.saveResource("collections.yml", false);
         File file = new File(plugin.getDataFolder(), "collections.yml");
+        if (!file.exists()) {
+            plugin.saveResource(file.getName(), false);
+        }
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
         List<Integer> defaultTiers = yaml.getIntegerList("default-tiers");
         if (defaultTiers.isEmpty()) {

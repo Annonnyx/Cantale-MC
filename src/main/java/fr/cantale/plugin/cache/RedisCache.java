@@ -18,11 +18,11 @@ public class RedisCache {
 
     private final CantalePlugin plugin;
     private JedisPool jedisPool;
-    private boolean enabled;
+    private volatile boolean enabled;
     private final AtomicBoolean pubSubRunning = new AtomicBoolean();
     private volatile Thread pubSubThread;
     private volatile JedisPubSub pubSub;
-    private volatile Jedis subscribedJedis;
+    private volatile redis.clients.jedis.Connection subscribedConnection;
     private volatile BiConsumer<String, String> pubSubHandler;
 
     public RedisCache(CantalePlugin plugin) {
@@ -62,7 +62,8 @@ public class RedisCache {
             JedisPoolConfig poolConfig = new JedisPoolConfig();
             poolConfig.setMaxTotal(20);
             poolConfig.setMaxIdle(10);
-            poolConfig.setMinIdle(5);
+            poolConfig.setMinIdle(0);
+            poolConfig.setMaxWait(Duration.ofSeconds(2));
             poolConfig.setTestOnBorrow(true);
             poolConfig.setTestWhileIdle(true);
             poolConfig.setMinEvictableIdleTimeMillis(Duration.ofSeconds(60).toMillis());
@@ -73,17 +74,9 @@ public class RedisCache {
                 jedisPool = new JedisPool(poolConfig, host, port);
             }
 
-            // Test connection
-            try (Jedis jedis = jedisPool.getResource()) {
-                jedis.ping();
-            }
-
-            enabled = true;
-            plugin.getLogger().info("Redis connecté avec succès !");
+            // Le worker Pub/Sub vérifie la connexion hors du thread Paper.
         } catch (Exception e) {
-            plugin.getLogger().warning("Impossible de se connecter à Redis : " + e.getMessage());
-            plugin.getLogger().warning("Cache Redis désactivé.");
-            enabled = false;
+            plugin.getLogger().warning("[Redis] Initialisation impossible : " + safeMessage(e));
         }
     }
 
@@ -198,14 +191,12 @@ public class RedisCache {
 
     /**
      * Worker bloquant Jedis sur {@link RedisChannels#SUBSCRIPTIONS}.
-     * Redis absent : log explicite, pas de thread, pas de polling SQL de remplacement.
+     * Une panne au démarrage suit le même cycle de reprise qu’une coupure en jeu.
      */
     public void startPubSub(BiConsumer<String, String> handler) {
         this.pubSubHandler = handler;
-        if (!enabled || jedisPool == null) {
-            plugin.getLogger().warning("[Redis] Pub/Sub inactif : Redis est absent ou injoignable. "
-                    + "Les files web_chat_outbox et web_admin_actions ne sont plus lues en polling. "
-                    + "Les INSERT d'archivage restent en place. Aucun SELECT périodique de secours.");
+        if (jedisPool == null) {
+            plugin.getLogger().warning("[Redis] Relais web inactifs, pool indisponible.");
             return;
         }
         if (!pubSubRunning.compareAndSet(false, true)) {
@@ -218,8 +209,19 @@ public class RedisCache {
     }
 
     private void pubSubLoop() {
+        int failures = 0;
         while (pubSubRunning.get() && !Thread.currentThread().isInterrupted()) {
             JedisPubSub subscription = new JedisPubSub() {
+                @Override
+                public void onSubscribe(String channel, int count) {
+                    if (!pubSubRunning.get()) {
+                        unsubscribe();
+                    } else if (count == RedisChannels.SUBSCRIPTIONS.length) {
+                        enabled = true;
+                        plugin.getLogger().info("[Redis] Pub/Sub abonné : " + String.join(", ", RedisChannels.SUBSCRIPTIONS));
+                    }
+                }
+
                 @Override
                 public void onMessage(String channel, String message) {
                     BiConsumer<String, String> handler = pubSubHandler;
@@ -235,23 +237,29 @@ public class RedisCache {
             };
             this.pubSub = subscription;
             try (Jedis jedis = jedisPool.getResource()) {
-                this.subscribedJedis = jedis;
-                plugin.getLogger().info("[Redis] Pub/Sub abonné : "
-                        + RedisChannels.CHAT_WEB_TO_MC + ", "
-                        + RedisChannels.CHAT_MC_TO_WEB + ", "
-                        + RedisChannels.ADMIN_ACTIONS + ".");
+                subscribedConnection = jedis.getConnection();
+                if (!pubSubRunning.get()) {
+                    break;
+                }
                 jedis.subscribe(subscription, RedisChannels.SUBSCRIPTIONS);
             } catch (Exception e) {
                 if (!pubSubRunning.get()) {
                     break;
                 }
-                plugin.getLogger().warning("[Redis] Pub/Sub interrompu : " + safeMessage(e)
-                        + " — nouvel essai dans 5 s, sans polling SQL.");
+                if (enabled) {
+                    failures = 0;
+                }
+                enabled = false;
+                if (failures++ % 12 == 0) {
+                    plugin.getLogger().warning("[Redis] Relais web inactifs : " + safeMessage(e)
+                            + " — nouvelle tentative toutes les 5 s.");
+                }
                 if (!sleepRetry()) {
                     break;
                 }
             } finally {
-                this.subscribedJedis = null;
+                enabled = false;
+                subscribedConnection = null;
                 this.pubSub = null;
             }
         }
@@ -277,16 +285,18 @@ public class RedisCache {
                 // La fermeture de socket ci-dessous débloque subscribe().
             }
         }
-        Jedis held = this.subscribedJedis;
-        if (held != null) {
-            try {
-                held.close();
-            } catch (Exception ignored) {
-                // Déjà rendu au pool ou fermé par le thread d'écoute.
-            }
-        }
+        enabled = false;
         Thread thread = pubSubThread;
         if (thread != null && thread != Thread.currentThread()) {
+            // Le worker reste seul propriétaire du prêt Jedis. Ne jamais le rendre deux fois.
+            var connection = subscribedConnection;
+            if (connection != null && (subscription == null || !subscription.isSubscribed())) {
+                try {
+                    connection.disconnect();
+                } catch (RuntimeException ignored) {
+                    // Déjà fermé par le worker.
+                }
+            }
             thread.interrupt();
             try {
                 thread.join(PUBSUB_JOIN_MS);
