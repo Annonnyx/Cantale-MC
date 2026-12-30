@@ -68,7 +68,7 @@ commands:
     usage: /rshop [create|remove|item|price|stock|list]
     aliases: [fshop]
   couronnes:
-    description: Solde de Couronnes (staff: give/take/qol)
+    description: "Solde de Couronnes (staff: give/take/qol)"
     usage: /couronnes [give|take|qol <joueur> <montant>]
   profile:
     description: Affiche le profil du joueur
@@ -331,7 +331,7 @@ commands:
     aliases: [ac]
     permission: cantale.admin
   faq:
-    description: Consulter la FAQ Saison 1 (staff : reload|add|remove)
+    description: "Consulter la FAQ Saison 1 (staff : reload|add|remove)"
     usage: /faq [question|reload|add|remove]
   shop:
     description: Boutique Admin (Cantox) — plancher de prix et sink économique

@@ -331,10 +331,11 @@ public class NPCManager {
             }
             
             plugin.getLogger().info(loadedNPCs.size() + " NPCs chargés.");
-            ensureHubNpcs();
         } catch (java.sql.SQLException e) {
             plugin.getLogger().severe("Erreur loadNPCs : " + e.getMessage());
+            return;
         }
+        ensureHubNpcs();
     }
 
     /**

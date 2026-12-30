@@ -50,7 +50,7 @@ public class LegendaryTicketManager {
                     created_at INTEGER DEFAULT 0,
                     used_at INTEGER DEFAULT 0
                 )
-                """);
+                """.replace("AUTO_INCREMENT", plugin.getDatabaseManager().isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
         } catch (Exception e) {
             plugin.getLogger().warning("[LegendaryTicket] Impossible de créer/vérifier la table : " + e.getMessage());
         }

@@ -96,7 +96,7 @@ public class FactionPermissionManager {
         if (plugin == null || plugin.getDatabaseManager() == null) {
             return;
         }
-        String sql = "SELECT faction_id, rank, permission, value FROM faction_permissions";
+        String sql = "SELECT faction_id, `rank`, permission, value FROM faction_permissions";
         try (Connection conn = plugin.getDatabaseManager().getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
@@ -121,7 +121,7 @@ public class FactionPermissionManager {
             return;
         }
         String sql = plugin.getDatabaseManager().upsertSql(
-                "faction_permissions (faction_id, rank, permission, value)",
+                "faction_permissions (faction_id, `rank`, permission, value)",
                 "?, ?, ?, ?",
                 "value = VALUES(value)");
         try (Connection conn = plugin.getDatabaseManager().getConnection();

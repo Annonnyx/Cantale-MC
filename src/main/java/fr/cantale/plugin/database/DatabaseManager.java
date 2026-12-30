@@ -203,7 +203,7 @@ public class DatabaseManager {
                     created_at INTEGER DEFAULT 0,
                     spawn_world VARCHAR(255)
                 )
-                """);
+                """.replace("AUTO_INCREMENT", isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
 
             // Migration : ajouter colonne power si elle n'existe pas
             try {
@@ -217,7 +217,7 @@ public class DatabaseManager {
 
             // Migration : ajouter colonne type si elle n'existe pas
             try {
-                stmt.execute("ALTER TABLE factions ADD COLUMN type TEXT DEFAULT 'normal'");
+                stmt.execute("ALTER TABLE factions ADD COLUMN type VARCHAR(255) DEFAULT 'normal'");
             } catch (SQLException e) {
                 // La colonne existe probablement déjà
                 if (!isDuplicateColumn(e)) {
@@ -262,7 +262,7 @@ public class DatabaseManager {
                 CREATE TABLE IF NOT EXISTS faction_members (
                     faction_id INTEGER NOT NULL,
                     player_uuid VARCHAR(36) NOT NULL,
-                    rank VARCHAR(32) DEFAULT 'recruit',
+                    `rank` VARCHAR(32) DEFAULT 'recruit',
                     joined_at INTEGER DEFAULT 0,
                     PRIMARY KEY (faction_id, player_uuid),
                     FOREIGN KEY (faction_id) REFERENCES factions(id) ON DELETE CASCADE
@@ -282,7 +282,7 @@ public class DatabaseManager {
                     FOREIGN KEY (faction_id) REFERENCES factions(id) ON DELETE CASCADE,
                     UNIQUE(world, chunk_x, chunk_z)
                 )
-                """);
+                """.replace("AUTO_INCREMENT", isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
 
             // Warp de faction
             stmt.execute("""
@@ -296,7 +296,7 @@ public class DatabaseManager {
                     z REAL NOT NULL,
                     FOREIGN KEY (faction_id) REFERENCES factions(id) ON DELETE CASCADE
                 )
-                """);
+                """.replace("AUTO_INCREMENT", isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
             ensureFactionWarpUniqueNames(connection);
 
             // Homes personnels (faction)
@@ -312,16 +312,16 @@ public class DatabaseManager {
                     z REAL NOT NULL,
                     FOREIGN KEY (faction_id) REFERENCES factions(id) ON DELETE CASCADE
                 )
-                """);
+                """.replace("AUTO_INCREMENT", isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
 
             // Permissions de faction
             stmt.execute("""
                 CREATE TABLE IF NOT EXISTS faction_permissions (
                     faction_id INTEGER NOT NULL,
-                    rank VARCHAR(32) NOT NULL,
+                    `rank` VARCHAR(32) NOT NULL,
                     permission VARCHAR(100) NOT NULL,
                     value TEXT,
-                    PRIMARY KEY (faction_id, rank, permission),
+                    PRIMARY KEY (faction_id, `rank`, permission),
                     FOREIGN KEY (faction_id) REFERENCES factions(id) ON DELETE CASCADE
                 )
                 """);
@@ -340,7 +340,7 @@ public class DatabaseManager {
                     created_at INTEGER DEFAULT 0,
                     FOREIGN KEY (faction_id) REFERENCES factions(id) ON DELETE CASCADE
                 )
-                """);
+                """.replace("AUTO_INCREMENT", isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
 
             // NPCs
             stmt.execute("""
@@ -358,7 +358,7 @@ public class DatabaseManager {
                     skin VARCHAR(50) DEFAULT 'default',
                     created_at INTEGER DEFAULT 0
                 )
-                """);
+                """.replace("AUTO_INCREMENT", isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
 
 
             // Blocks fortifiés (runes) - LEGACY (par bloc)
@@ -372,7 +372,7 @@ public class DatabaseManager {
                     faction_id INTEGER NOT NULL,
                     reinforced_at INTEGER DEFAULT 0
                 )
-                """);
+                """.replace("AUTO_INCREMENT", isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
 
             // Chunks fortifiés (runes) - NOUVEAU : 1 rune = 1 chunk protégé
             stmt.execute("""
@@ -387,7 +387,7 @@ public class DatabaseManager {
                     UNIQUE(world, chunk_x, chunk_z),
                     FOREIGN KEY (faction_id) REFERENCES factions(id) ON DELETE CASCADE
                 )
-                """);
+                """.replace("AUTO_INCREMENT", isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
 
             // Cooldowns commande secret (legacy — remplacé par la taxe journalière)
             stmt.execute("""
@@ -410,11 +410,14 @@ public class DatabaseManager {
                     ends_at INTEGER DEFAULT 0,
                     active INTEGER DEFAULT 1,
                     FOREIGN KEY (attacker_faction_id) REFERENCES factions(id) ON DELETE CASCADE,
-                    FOREIGN KEY (defender_faction_id) REFERENCES factions(id) ON DELETE CASCADE,
-                    INDEX idx_faction_raids_defender (defender_faction_id, active),
-                    INDEX idx_faction_raids_attacker (attacker_faction_id, active)
+                    FOREIGN KEY (defender_faction_id) REFERENCES factions(id) ON DELETE CASCADE%s
                 )
-                """);
+                """.formatted(isSQLite() ? "" : ", INDEX idx_faction_raids_defender (defender_faction_id, active), INDEX idx_faction_raids_attacker (attacker_faction_id, active)")
+                    .replace("AUTO_INCREMENT", isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
+            if (isSQLite()) {
+                stmt.execute("CREATE INDEX IF NOT EXISTS idx_faction_raids_defender ON faction_raids(defender_faction_id, active)");
+                stmt.execute("CREATE INDEX IF NOT EXISTS idx_faction_raids_attacker ON faction_raids(attacker_faction_id, active)");
+            }
 
             // Migrations : mode secret (gratuité) et dernière date de raid
             try {
@@ -498,7 +501,7 @@ public class DatabaseManager {
                     FOREIGN KEY (faction_id) REFERENCES factions(id) ON DELETE CASCADE,
                     FOREIGN KEY (target_faction_id) REFERENCES factions(id) ON DELETE CASCADE
                 )
-                """);
+                """.replace("AUTO_INCREMENT", isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
             // Migration : expiration des déclarations de guerre / propositions de paix en attente
             // (0 = permanent : alliances et guerres actives)
             try {
@@ -519,7 +522,7 @@ public class DatabaseManager {
                     expires_at INTEGER NOT NULL,
                     buyer_uuid VARCHAR(36)
                 )
-                """);
+                """.replace("AUTO_INCREMENT", isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
 
             // Homes personnels
             stmt.execute("""
@@ -536,7 +539,7 @@ public class DatabaseManager {
                     created_at INTEGER DEFAULT 0,
                     UNIQUE(player_uuid, name)
                 )
-                """);
+                """.replace("AUTO_INCREMENT", isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
 
             // Warps
             stmt.execute("""
@@ -553,7 +556,7 @@ public class DatabaseManager {
                     is_active INTEGER DEFAULT 1,
                     created_at INTEGER DEFAULT 0
                 )
-                """);
+                """.replace("AUTO_INCREMENT", isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
 
             // Warps personnels
             stmt.execute("""
@@ -570,7 +573,7 @@ public class DatabaseManager {
                     created_at INTEGER DEFAULT 0,
                     UNIQUE(player_uuid, name)
                 )
-                """);
+                """.replace("AUTO_INCREMENT", isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
 
             // Warps publics de faction (/fw) : accessibles à tous, sans zone protégée
             stmt.execute("""
@@ -588,7 +591,7 @@ public class DatabaseManager {
                     created_at INTEGER DEFAULT 0,
                     FOREIGN KEY (faction_id) REFERENCES factions(id) ON DELETE CASCADE
                 )
-                """);
+                """.replace("AUTO_INCREMENT", isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
 
             // Mutes
             stmt.execute("""
@@ -601,7 +604,7 @@ public class DatabaseManager {
                     duration INTEGER NOT NULL,
                     muted_at INTEGER DEFAULT 0
                 )
-                """);
+                """.replace("AUTO_INCREMENT", isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
 
             // Wanted (primes)
             stmt.execute("""
@@ -616,7 +619,7 @@ public class DatabaseManager {
                     reason TEXT,
                     active INTEGER DEFAULT 1
                 )
-                """);
+                """.replace("AUTO_INCREMENT", isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
 
             // Private Chests (PC1, PC2, PC3, EC)
             stmt.execute("""
@@ -635,10 +638,10 @@ public class DatabaseManager {
             stmt.execute("""
                 CREATE TABLE IF NOT EXISTS faction_permissions (
                     faction_id INTEGER NOT NULL,
-                    rank VARCHAR(32) NOT NULL,
+                    `rank` VARCHAR(32) NOT NULL,
                     permission VARCHAR(100) NOT NULL,
                     value INTEGER DEFAULT 0,
-                    PRIMARY KEY (faction_id, rank, permission)
+                    PRIMARY KEY (faction_id, `rank`, permission)
                 )
                 """);
 
@@ -689,12 +692,15 @@ public class DatabaseManager {
                     reward_summary TEXT,
                     voted_at INTEGER DEFAULT 0,
                     delivered INTEGER DEFAULT 0,
-                    delivered_at INTEGER,
-                    INDEX idx_votes_player (player_uuid),
-                    INDEX idx_votes_address_site (address, site),
-                    INDEX idx_votes_voted_at (voted_at)
+                    delivered_at INTEGER%s
                 )
-                """);
+                """.formatted(isSQLite() ? "" : ", INDEX idx_votes_player (player_uuid), INDEX idx_votes_address_site (address, site), INDEX idx_votes_voted_at (voted_at)")
+                    .replace("AUTO_INCREMENT", isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
+            if (isSQLite()) {
+                stmt.execute("CREATE INDEX IF NOT EXISTS idx_votes_player ON votes(player_uuid)");
+                stmt.execute("CREATE INDEX IF NOT EXISTS idx_votes_address_site ON votes(address, site)");
+                stmt.execute("CREATE INDEX IF NOT EXISTS idx_votes_voted_at ON votes(voted_at)");
+            }
 
             // Compteur cumulatif de votes par joueur (lifetime + streak)
             stmt.execute("""
@@ -813,7 +819,7 @@ public class DatabaseManager {
                     claimed INTEGER DEFAULT 0,
                     created_at INTEGER DEFAULT 0
                 )
-                """);
+                """.replace("AUTO_INCREMENT", isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
 
             // Tickets légendaires (gagnés via les caisses, suivis par numéro unique)
             stmt.execute("""
@@ -827,7 +833,7 @@ public class DatabaseManager {
                     created_at INTEGER DEFAULT 0,
                     used_at INTEGER DEFAULT 0
                 )
-                """);
+                """.replace("AUTO_INCREMENT", isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
 
             // Migration : ajouter colonne playtime à la table players
             try {
@@ -870,7 +876,7 @@ public class DatabaseManager {
                     created_at INTEGER DEFAULT 0,
                     delivered INTEGER DEFAULT 0
                 )
-                """);
+                """.replace("AUTO_INCREMENT", isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
 
             // Migration : victoires réactions chat
             try {
@@ -1000,7 +1006,7 @@ public class DatabaseManager {
                         WHERE f.id = faction_members.faction_id AND f.created_at > 0
                     )
                     WHERE (joined_at IS NULL OR joined_at = 0)
-                      AND UPPER(rank) = 'LEADER'
+                      AND UPPER(`rank`) = 'LEADER'
                       AND EXISTS (
                         SELECT 1 FROM factions f
                         WHERE f.id = faction_members.faction_id AND f.created_at > 0
@@ -1184,9 +1190,9 @@ public class DatabaseManager {
                 )
                 """.formatted(isSQLite() ? "AUTOINCREMENT" : "AUTO_INCREMENT"));
             try {
-                stmt.execute("CREATE INDEX IF NOT EXISTS idx_ac_violations_player ON anticheat_violations (player_uuid, created_at)");
+                stmt.execute((isSQLite() ? "CREATE INDEX IF NOT EXISTS" : "CREATE INDEX") + " idx_ac_violations_player ON anticheat_violations (player_uuid, created_at)");
             } catch (SQLException e) {
-                plugin.getLogger().warning("Index anticheat_violations : " + e.getMessage());
+                if (e.getErrorCode() != 1061) plugin.getLogger().warning("Index anticheat_violations : " + e.getMessage());
             }
             // Migration données : le code insérait historiquement des MILLIS dans des colonnes
             // INTEGER prévues pour des SECONDES epoch (rejetées en MySQL strict, stockées en SQLite).
@@ -1214,9 +1220,9 @@ public class DatabaseManager {
                 }
             }
             try {
-                stmt.execute(TradePendingReturnRepository.CREATE_INDEX_SQL);
+                stmt.execute(isSQLite() ? TradePendingReturnRepository.CREATE_INDEX_SQL : TradePendingReturnRepository.CREATE_INDEX_SQL.replace(" IF NOT EXISTS", ""));
             } catch (SQLException e) {
-                plugin.getLogger().warning("Index trade_pending_returns : " + e.getMessage());
+                if (e.getErrorCode() != 1061) plugin.getLogger().warning("Index trade_pending_returns : " + e.getMessage());
             }
 
             stmt.execute(fr.cantale.plugin.rshop.KingdomShopDAO.createSql(isSQLite()));
@@ -1237,7 +1243,7 @@ public class DatabaseManager {
             plugin.getLogger().info("Tables créées / vérifiées avec succès.");
         } catch (SQLException e) {
             plugin.getLogger().severe("Erreur lors de la création des tables : " + e.getMessage());
-            e.printStackTrace();
+            throw new IllegalStateException("Impossible de créer le schéma de la base", e);
         }
     }
 

@@ -361,7 +361,7 @@ public class FactionDAO {
     }
 
     private void loadMembers(Faction faction) {
-        String sql = "SELECT player_uuid, rank FROM faction_members WHERE faction_id = ?";
+        String sql = "SELECT player_uuid, `rank` FROM faction_members WHERE faction_id = ?";
         try (Connection conn = databaseManager.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, faction.getId());
@@ -402,7 +402,7 @@ public class FactionDAO {
 
     public void addMember(int factionId, UUID playerUuid, FactionRank rank) {
         // joined_at en secondes Unix (même unité que factions.created_at / claims.created_at)
-        String sql = "INSERT INTO faction_members (faction_id, player_uuid, rank, joined_at) VALUES (?, ?, ?, ?)";
+        String sql = "INSERT INTO faction_members (faction_id, player_uuid, `rank`, joined_at) VALUES (?, ?, ?, ?)";
         try (Connection conn = databaseManager.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, factionId);
@@ -428,7 +428,7 @@ public class FactionDAO {
     }
 
     public void updateMemberRank(int factionId, UUID playerUuid, FactionRank rank) {
-        String sql = "UPDATE faction_members SET rank = ? WHERE faction_id = ? AND player_uuid = ?";
+        String sql = "UPDATE faction_members SET `rank` = ? WHERE faction_id = ? AND player_uuid = ?";
         try (Connection conn = databaseManager.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, rank.name());
@@ -510,7 +510,7 @@ public class FactionDAO {
 
     public Map<String, String> getPermissions(int factionId, String rank) {
         Map<String, String> permissions = new HashMap<>();
-        String sql = "SELECT permission, value FROM faction_permissions WHERE faction_id = ? AND rank = ?";
+        String sql = "SELECT permission, value FROM faction_permissions WHERE faction_id = ? AND `rank` = ?";
         try (Connection conn = databaseManager.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, factionId);
@@ -527,7 +527,7 @@ public class FactionDAO {
 
     public void setPermission(int factionId, String rank, String permission, String value) {
         String sql = databaseManager.upsertSql(
-                "faction_permissions (faction_id, rank, permission, value)",
+                "faction_permissions (faction_id, `rank`, permission, value)",
                 "?, ?, ?, ?",
                 "value = VALUES(value)");
         try (Connection conn = databaseManager.getConnection();
