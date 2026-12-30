@@ -16,7 +16,10 @@
 - [x] Avant publication, vérifier la branche GitHub `main` à `bf9ae41` et le JAR installé sur le VPS. Discord, MariaDB et Redis actifs, version du lot 9 confirmée.
 - [x] Recette de publication sous Java 25. 150 tests réussis sous SQLite et sur trois bases MySQL indépendantes, dont cinq nouveaux tests de droits, aide, mises simultanées et reprise. Les 17 tables synthétiques restaurées donnent un export identique.
 - [x] Sur le VPS, tester le JAR autonome sans jeton. Deux démarrages validés sur une MariaDB 10.11 isolée avec la structure de neuf tables de production. Vérifier la création des deux tables de paris et de l’index de modération, la conservation de la donnée témoin et le comportement avec et sans Redis. Les 41 déclarations précédentes sont inchangées, quatre ajouts.
-- [ ] Publier les sources sur GitHub puis sauvegarder et déployer le service Discord autonome. Contrôler le registre Discord, les droits et les connexions.
+- [x] Publier les sources sur GitHub dans [7c9e029](https://github.com/Annonnyx/Cantale-MC/commit/7c9e029d5254af09178ae52c8b93bb1fefc6133c). Sauvegarde privée du JAR précédent, des ressources, de l’unité et de neuf tables MariaDB vérifiée avant installation.
+- [x] Déployer le service autonome le 30 décembre 2026 à 23 h 52 UTC. JAR SHA-256 `413c0e67df6621cce4226155def2fee1faa73cb21dab9b65d793f4f2799237e4`. MySQL, Redis, contenu et membres connectés. Les deux tables InnoDB et l’index de modération sont présents. Les trois fichiers YAML sont identiques à la sauvegarde.
+- [x] Vérifier les 45 commandes via l’API Discord après synchronisation. Aucune commande manquante, aucun écart de description, d’options ou de permissions par défaut. `/modstats` exige le droit de modérer. `/bot-etat` et `/rappel-bump` restent réservées aux administrateurs. Les trois commandes joueur sont enregistrées. Les identifiants VIP et GOAT sont toujours à zéro.
+- [ ] Installer le plugin Paper sur le serveur de jeu lorsqu’il sera disponible. Le déploiement VPS concerne uniquement Discord. Les défis en direct et les mises en jeu nécessitent Paper et la base partagée.
 
 ## Bots de réponse, Minecraft et Discord — 30 décembre 2026
 
