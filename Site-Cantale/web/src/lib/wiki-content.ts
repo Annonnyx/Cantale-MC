@@ -99,7 +99,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             ],
             list: [
               "Build — bases, villages, claims, patrimoine.",
-              "PvP — warzone, guerres, sièges, primes, events.",
+              "PvP — combat hors claim dans le Monde Build, guerres, sièges, primes, events.",
               "Farm — ressources, spawners, shop, HDV, collections.",
             ],
           },
@@ -154,7 +154,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "mondes",
         title: "Les quatre mondes",
         summary:
-          "Hub, Monde Build, Monde Ressources, Warzone. /spawn ramène au Hub. /rtp uniquement Build ou Ressources. PvP coupé dans le Monde Build, même hors claim.",
+          "Hub, Monde Build, Monde Ressources, Monde Event. Hors claim, le Monde Build est une warzone où le PvP est ouvert. /spawn ramène au Hub et /rtp fonctionne uniquement dans les mondes Build et Ressources.",
         featured: true,
         related: ["identite-saison-1", "teleportation", "claims-territoire", "guerre-siege"],
         sections: [
@@ -166,15 +166,15 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
                 headers: ["Monde", "Rôle", "PvP", "Claims", "Faim"],
                 rows: [
                   ["Hub", "Sanctuaire, spawn, shops, PNJ, tutoriel, warps, caisses", "Interdit", "Aucun", "Désactivée"],
-                  ["Monde Build", "Bases, fermes, villages, commerces de royaume", "Interdit hors guerre en fenêtre de siège, ou event PvP global", "Oui, royaumes uniquement", "Activée"],
+                  ["Monde Build", "Bases, villages, claims de royaume", "Ouvert hors claim. Dans un claim, uniquement pendant une fenêtre de siège en guerre ou un événement PvP global.", "Oui, royaumes uniquement", "Activée"],
                   ["Monde Ressources", "Mine, récolte, exploration", "Interdit", "Aucun", "Activée"],
-                  ["Warzone", "PvP forcé, minerais rares, casus belli", "Forcé", "Aucun", "Activée"],
+                  ["Monde Event", "Arènes, mini-jeux et tournois", "Forcé", "Aucun", "Activée"],
                 ],
               },
             ],
             paragraphs: [
-              "Nether et End s'ouvrent depuis le Monde Build et le Monde Ressources, sans claims. Le Hub n'ouvre pas de portail.",
-              "Les instances de mini-jeux et de tournois sont des mondes temporaires, pas un cinquième monde de claims.",
+              "Nether et End s'ouvrent depuis le Monde Build et le Monde Ressources, sans claims. Le Hub et le Monde Event n’ouvrent pas de portail.",
+              "Les mini-jeux et les tournois ont lieu dans le Monde Event. Rejoins une arène avec /arene 1 ou /arene 2, ou l’événement en cours avec /event.",
             ],
           },
           {
@@ -192,7 +192,8 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             list: [
               "Claims par chunk, uniquement dans ce monde.",
               "Un étranger ne pose pas, ne casse pas, n'ouvre pas les conteneurs d'un claim.",
-              "Hors claim, le PvP reste désactivé. Un joueur n'est pas une cible libre dans le Monde Build.",
+              "Hors claim, le PvP est ouvert. Si tu élimines un autre joueur, tu récupères son butin et tu peux déclencher un casus belli.",
+              "Dans un claim, le PvP est limité aux fenêtres de siège en guerre et aux événements PvP globaux.",
               "/rtp autorisé hors claims.",
             ],
           },
@@ -200,18 +201,18 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "ressources",
             title: "Monde Ressources",
             list: [
-              "Pas de claims, pas de homes personnels.",
+              "PvP interdit. Pas de claims ni de homes personnels.",
               "Farm et mine. Reset périodique annoncé, timer visible dans /mondes.",
               "Pas de Cœur, pas de siège.",
             ],
           },
           {
-            id: "warzone",
-            title: "Warzone",
+            id: "event",
+            title: "Monde Event",
             list: [
-              "PvP forcé dès l'entrée. Pas de claims.",
-              "Minerais plus rares et plus denses que le Monde Ressources.",
-              "Un kill peut ouvrir un casus belli.",
+              "Choisis une arène avec /arene 1, /arene 2 ou le numéro de ton choix.",
+              "Utilise /event pour rejoindre l’événement en cours. Tu peux aussi passer par /events join.",
+              "Pas de claims ni de homes. Les joueurs ne peuvent pas construire dans ce monde.",
               "Le KOTH n'existe que pendant un event annoncé.",
             ],
           },
@@ -231,7 +232,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               {
                 syntax: "/rtp",
                 description: "Téléportation aléatoire dans le Monde Build ou le Monde Ressources.",
-                note: "Jamais Hub, jamais Warzone. La Warzone a un warp dédié.",
+                note: "Aucune destination au Hub ou dans le Monde Event.",
               },
             ],
           },
@@ -339,7 +340,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               {
                 headers: ["Classement", "Score", "Votes"],
                 rows: [
-                  ["PvP", "Kills warzone, victoires de siège, primes, victoires tournois PvP", "Bonus d'ambiance, plafonné à 5 %"],
+                  ["PvP", "Kills hors claim dans le Monde Build, victoires de siège, primes, victoires tournois PvP", "Bonus d'ambiance, plafonné à 5 %"],
                   ["Build", "Grille staff : originalité, technique, taille, finition (chacun /25, total /100)", "Bonus d'ambiance, plafonné à 5 %"],
                   ["Économie", "Cantox cumulés banque + membres, anti-transferts fictifs", "Bonus d'ambiance, plafonné à 5 %"],
                   ["Events", "Mini-jeux du soir, events aléatoires, tournois week-end", "Bonus d'ambiance, plafonné à 5 %"],
@@ -494,6 +495,14 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
                 syntax: "/rtp",
                 description: "TP aléatoire Monde Build ou Monde Ressources.",
                 note: "Alias : /wild",
+              },
+              {
+                syntax: "/arene <n>",
+                description: "Rejoint une arène du Monde Event. Remplace <n> par le numéro de l’arène.",
+              },
+              {
+                syntax: "/event",
+                description: "Rejoint l’événement en cours.",
               },
               {
                 syntax: "/warp [nom]",
@@ -680,8 +689,10 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
                 headers: ["Commande", "Destination", "Notes"],
                 rows: [
                   ["/spawn", "Hub", "Toujours"],
-                  ["/rtp", "Monde Build ou Monde Ressources", "Jamais Hub, jamais Warzone"],
-                  ["/mondes", "Hub, Build, Ressources, Warzone", "GUI ou argument"],
+                  ["/rtp", "Monde Build ou Monde Ressources", "Jamais au Hub ni dans le Monde Event"],
+                  ["/mondes", "Hub, Build, Ressources, Event", "GUI ou argument"],
+                  ["/arene <n>", "Arène du Monde Event", "Exemples : /arene 1, /arene 2"],
+                  ["/event", "Événement en cours", "Sinon /events"],
                   ["/home", "Homes perso", "3 / 5 / 8 / 13 selon le grade"],
                   ["/r home", "Homes de royaume", "Claim du royaume, Monde Build"],
                   ["/rw", "Warps de royaume", "Publics si le warp l'est"],
@@ -695,7 +706,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             title: "/tpa",
             list: [
               "Demande valable 60 s. /tpaccept (alias /tpyes) et /tpdeny (alias /tpno).",
-              "Interdit vers un joueur en Warzone si le demandeur n'y est pas déjà.",
+              "Le Monde Event se rejoint avec /arene ou /event, pas avec /rtp.",
               "Interdit pendant un siège si l'un des deux est dans un claim belligérant.",
             ],
             commands: [
@@ -781,7 +792,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             title: "Staff",
             list: [
               "Les modos n'ont aucun avantage QoL de grade payant.",
-              "Outils staff : modération, inspection d'inventaires, /lastdeath, /waradmin, /chunkprotect, /jury, /combattant.",
+              "Outils staff : modération, inspection d'inventaires, /lastdeath, /waradmin, /chunkprotect, /jury, /combattant, /crate station.",
               "/lastdeath est une commande staff : inventaire de la dernière mort, restitution.",
             ],
           },
@@ -960,7 +971,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "claims-territoire",
         title: "Claims et territoire",
         summary:
-          "Claims uniquement dans le Monde Build. Quota selon le prestige royaume, R0 = 40. Claim renforcé, patrimoine, PvP coupé hors fenêtre de siège.",
+          "Claims uniquement dans le Monde Build. Quota selon le prestige royaume, R0 = 40. Claim renforcé, patrimoine et PvP ouvert hors claim.",
         related: ["creer-gerer-royaume", "guerre-siege", "prestige", "spawners"],
         sections: [
           {
@@ -969,8 +980,8 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             list: [
               "Uniquement dans le Monde Build.",
               "Protection par défaut : pas de vol, pas de grief, pas d'ouverture de conteneurs par un étranger.",
-              "PvP dans un claim : interdit hors fenêtre de siège en guerre, ou event PvP global.",
-              "Hors claim, dans le Monde Build, le PvP reste désactivé.",
+              "Dans un claim, le PvP est limité aux fenêtres de siège en guerre et aux événements PvP globaux.",
+              "Hors claim, dans le Monde Build, le PvP est ouvert.",
               "Nombre max de claims = prestige royaume. R0 = 40.",
               "Taxe de territoire prélevée sur la banque, réduite par les Négociants.",
             ],
@@ -1440,7 +1451,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
   {
     slug: "combat",
     name: "Combat",
-    tagline: "Warzone, guerres, sièges",
+    tagline: "PvP hors claim, guerres, sièges",
     description:
       "Respawn libre, loot selon le lieu, guerres déclarées par les joueurs, fenêtre 18h–22h, kit de siège et Cœur.",
     articles: [
@@ -1448,7 +1459,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "mort-respawn",
         title: "Mort, respawn et loot",
         summary:
-          "Respawn infini. Combat-tag 20 s. Keep inventory au Hub et en event. Transfert au tueur en Warzone et en guerre pendant la fenêtre.",
+          "Respawn infini. Combat-tag 20 s. Keep inventory au Hub et en event. Transfert au tueur hors claim dans le Monde Build et en guerre pendant la fenêtre de siège.",
         featured: true,
         related: ["mondes", "guerre-siege", "primes-wanted", "claims-territoire"],
         sections: [
@@ -1487,17 +1498,17 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
                 rows: [
                   ["Event PvP (mini-jeu, tournoi, event global annoncé)", "Keep inventory"],
                   ["Hub", "Keep inventory"],
-                  ["Warzone, kill PvP", "Transfert au tueur"],
+                  ["Monde Build hors claim, kill PvP", "Transfert au tueur"],
                   ["Guerre, kill PvP dans un claim d'un belligérant, pendant une fenêtre de siège", "Transfert au tueur"],
-                  ["Monde Build hors guerre", "Drop au sol. Propriétaire tout de suite ; les autres après 5 min"],
+                  ["Monde Build, claim hors guerre", "Drop au sol. Propriétaire tout de suite ; les autres après 5 min"],
                   ["Monde Ressources", "Drop au sol, protection 5 min"],
-                  ["Mort PvE, y compris en Warzone, hors events", "Drop au sol, protection 5 min"],
+                  ["Mort PvE, y compris hors claim, hors événements", "Drop au sol, protection 5 min"],
                 ],
               },
             ],
             paragraphs: [
               "Transfert au tueur : inventaire du tueur, puis PC, puis EC, puis surplus au sol. Si le tueur est un mob ou l'environnement, drop au sol.",
-              "Le keep inventory des events s'applique même si l'event a lieu en Warzone.",
+              "Tu conserves ton inventaire pendant les événements du Monde Event.",
             ],
           },
         ],
@@ -1538,7 +1549,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               "Nouveau : moins de 7 jours depuis la première connexion Saison 1, ou prestige joueur P0. Établi : ni l'un ni l'autre. Les grades internes et les Couronnes ne comptent pas.",
             ],
             list: [
-              "En Warzone, hors event, un casus s'ouvre si un joueur Établi tue un joueur Nouveau d'un autre royaume.",
+              "Hors claim dans le Monde Build, en dehors des événements, un casus s'ouvre si un joueur Établi tue un joueur Nouveau d'un autre royaume.",
               "Il s'ouvre aussi si le même royaume tueur totalise 5 kills sur le même royaume victime en 24 h, victimes Établies comprises.",
               "Un kill Nouveau contre Nouveau, ou Établi contre Établi isolé, n'ouvre pas de casus.",
               "Le royaume victime a 24 h pour répondre.",
@@ -1559,7 +1570,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             title: "Pendant la guerre",
             list: [
               "Les claims des deux belligérants deviennent vulnérables uniquement pendant la fenêtre 18h00–22h00 Europe/Paris.",
-              "Hors fenêtre : claims de nouveau protégés, PvP de claim coupé. La Warzone reste PvP 24h/24.",
+              "Hors fenêtre : claims de nouveau protégés, PvP de claim coupé. Hors claim, le PvP reste ouvert 24 h/24 dans le Monde Build.",
               "Casse à la main interdite sur les blocs de claim ennemi.",
               "Pose de TNT vanilla, cristaux, wither, seaux pour grief : interdite.",
               "Destruction uniquement par le kit de siège.",
@@ -1892,7 +1903,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
                 rows: [
                   ["Architecte", "Siège : le Cœur gagne +20 PV par Architecte (max +100). Blocs de claim : +1 coup de kit requis par Architecte, max +3. Hors siège : aucun bonus."],
                   ["Négociant", "−4 % par Négociant, max −20 %, sur : taxe de territoire, coût de claim renforcé, taxe HDV des membres. Aucune création de monnaie."],
-                  ["Chevalier", "Uniquement Warzone et events PvP : +3 % dégâts / −2 % dégâts reçus par Chevalier, max +15 % / −10 %. Jamais en Monde Build, jamais vendu, jamais lié aux Couronnes."],
+                  ["Chevalier", "Monde Build hors claim et Monde Event. +3 % dégâts / −2 % dégâts reçus par Chevalier, max +15 % / −10 %. Jamais dans un claim, jamais vendu, jamais lié aux Couronnes."],
                 ],
               },
             ],
@@ -1926,7 +1937,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
                   ["Cantaxe Fer / Diamant / Netherite", "Coupe un arbre entier, bois, melons, pastèques"],
                   ["Pickantaxe 1x1 / 3x3 / 5x5 / 7x7, trois matériaux", "Shift + clic droit change le mode. One-shot pierre et blocs de pioche hors minerais"],
                   ["Multi-Cantool", "Outil polyvalent, bascule visuelle"],
-                  ["Armure du Garde", "Set 4 pièces, confort et lisibilité. Bonus de combat éventuels désactivés en Warzone, guerre et events s'ils donnent un avantage PvP"],
+                  ["Armure du Garde", "Set 4 pièces, confort et lisibilité. Bonus de combat éventuels désactivés hors claim, en guerre et pendant les événements s'ils donnent un avantage PvP"],
                   ["Cantalame", "Voir l'article dédié"],
                   ["Statio-Lytras", "Consommable : clic droit, vol libre 15 min. Non équipable. Très rare en Cadeau du Roi, aussi au /shop custom"],
                 ],
@@ -1942,7 +1953,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "cantalame",
         title: "Cantalame",
         summary:
-          "Kills de joueurs uniques, jusqu'à 100. −1 kill si le porteur meurt avec la lame. Interdite dans tous les events. Autorisée en Warzone et en guerre, hors events.",
+          "Kills de joueurs uniques, jusqu'à 100. −1 kill si le porteur meurt avec la lame. Interdite dans tous les events. Autorisée hors claim dans le Monde Build et en guerre, hors événements.",
         related: ["items-forges", "events-royaume", "mort-respawn"],
         sections: [
           {
@@ -1953,7 +1964,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               "Monte jusqu'à 100 kills uniques, paliers d'enchants.",
               "Si le porteur meurt avec la Cantalame dans l'inventaire : −1 kill.",
               "Interdite dans tous les events : mini-jeux, tournois, events PvP, KOTH d'event. Confiscation temporaire à l'entrée, rendue à la sortie.",
-              "Autorisée en Warzone et en guerre, hors events.",
+              "Autorisée hors claim dans le Monde Build et en guerre, hors événements.",
               "Vendue au shop Items custom pour 1 000 Couronnes (`/shop custom`).",
             ],
           },
@@ -1963,14 +1974,14 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "armure-du-garde",
         title: "Armure du Garde",
         summary:
-          "Set 4 pièces. Effets de confort et de lisibilité. Tout bonus qui donnerait un avantage PvP est désactivé en Warzone, guerre et events.",
+          "Set 4 pièces. Effets de confort et de lisibilité. Tout bonus qui donnerait un avantage PvP est désactivé hors claim, en guerre et pendant les événements.",
         related: ["items-forges", "guerre-siege", "events-royaume"],
         sections: [
           {
             id: "regle",
             title: "Règle Saison 1",
             paragraphs: [
-              "L'Armure du Garde reste un set 4 pièces. Les effets visent le confort et la lisibilité. Si un bonus augmente les dégâts ou un autre avantage de combat, il est retiré en Warzone, guerre et events.",
+              "L'Armure du Garde reste un set 4 pièces. Les effets visent le confort et la lisibilité. Si un bonus augmente les dégâts ou un autre avantage de combat, il est retiré hors claim, en guerre et pendant les événements.",
             ],
           },
         ],
@@ -2057,6 +2068,17 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             ],
           },
           {
+            id: "stations",
+            title: "Stations au Hub",
+            list: [
+              "Cadeau du Roi : clic droit sur la boîte aux lettres en tenant le courrier.",
+              "Trésor Public : clic droit sur le coffre du Hub avec la clef.",
+              "Médaille du Tournoi : clic droit sur l'autel.",
+              "Pièce Mythique : jeter la pièce dans l'eau de la fontaine.",
+              "Ticket Légendaire : clic droit, sans station.",
+            ],
+          },
+          {
             id: "butin",
             title: "Butin",
             list: [
@@ -2074,7 +2096,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             commands: [
               {
                 syntax: "/crate",
-                description: "Aperçu des caisses. Stations physiques au Hub.",
+                description: "Aperçu des caisses. Ouverture aux stations du Hub.",
                 note: "/crate preview",
               },
             ],
@@ -2151,7 +2173,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             title: "Clear-lag",
             list: [
               "Clear-lag : 180 s.",
-              "Items de mort protégés 5 min hors Warzone et hors guerre.",
+              "Les objets tombés au sol à la mort sont protégés 5 min. En PvP hors claim dans le Monde Build ou pendant un siège, le butin est transféré au tueur.",
               "Gouverneur TPS conservé.",
             ],
           },
@@ -2250,7 +2272,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             title: "Bossbar et actionbar",
             list: [
               "Bossbar : combat-tag, event, guerre, KOTH, VoteParty.",
-              "Actionbar : entrée / sortie de claim, claim renforcé, Warzone.",
+              "Actionbar : entrée / sortie de claim, claim renforcé, zone PvP hors claim.",
             ],
           },
         ],

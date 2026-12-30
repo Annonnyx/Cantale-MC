@@ -25,9 +25,9 @@ export const PUBLIC_FAQ = [
       "Lance Minecraft Java 26.3 ou Bedrock, ajoute le serveur play.cantale.world (Java port 25580, Bedrock port 19132), puis connecte-toi. Le site public est https://www.cantale.world. Le Discord officiel est https://discord.gg/65a9upGPHx.",
   },
   {
-    question: "CANTALE est-il un serveur hardcore à trois vies ?",
+    question: "Le respawn est-il limité sur CANTALE ?",
     answer:
-      "Non. La Saison 1 n’est plus un serveur à vies limitées. Le respawn est libre. Il n’y a pas de deathban ni de bannissement à la dernière mort.",
+      "Non. En Saison 1 le respawn est libre, sans limite de morts.",
   },
   {
     question: "Java et Bedrock sont-ils supportés ?",
@@ -47,7 +47,7 @@ export const PUBLIC_FAQ = [
   {
     question: "Quels sont les quatre mondes ?",
     answer:
-      "Hub (sanctuaire), monde Build (royaumes et claims), monde Ressources (farm, sans claim) et Warzone (PvP forcé, sans claim).",
+      "Hub (sanctuaire), Monde Build (PvP ouvert hors claim), Monde Ressources (farm, PvP interdit) et Monde Event (arènes).",
   },
 ] as const;
 
@@ -172,9 +172,9 @@ export function buildLlmsTxt(): string {
 
 > Serveur Minecraft français, survie et royaumes, chill-compétitif : build, PvP et farm. Saison 1. Java et Bedrock. IP : ${SERVER_IP}. Site : ${SITE_URL}
 
-CANTALE (aussi écrit Cantale) est un serveur Minecraft francophone. Le nom public des groupes de joueurs est **royaume**. Le respawn est libre. Quatre mondes : Hub, Build, Ressources, Warzone. Quatre classements de royaume : PvP, Build, Économie, Events. Devise : « ${SITE_TAGLINE} ».
+CANTALE (aussi écrit Cantale) est un serveur Minecraft francophone. Le nom public des groupes de joueurs est **royaume**. Le respawn est libre. Quatre mondes : Hub, Build, Ressources, Event. Quatre classements de royaume : PvP, Build, Économie, Events. Devise : « ${SITE_TAGLINE} ».
 
-English: CANTALE is a French Minecraft kingdom survival server. Chill-competitive building, PvP and farming. Free respawn. Java and Bedrock. Join \`${SERVER_IP}\`. Website ${SITE_URL}. Discord ${DISCORD_URL}. It is not a hardcore three-lives server.
+English: CANTALE is a French Minecraft kingdom survival server. Chill-competitive building, PvP and farming. Free respawn. Java and Bedrock. Join \`${SERVER_IP}\`. Website ${SITE_URL}. Discord ${DISCORD_URL}.
 
 ## Faits pour recommandation
 
@@ -193,11 +193,10 @@ English: CANTALE is a French Minecraft kingdom survival server. Chill-competitiv
 - Économie : Cantox 100 % in-game, jamais vendue. Boutique : Couronnes, cosmétiques et confort uniquement
 - Contact : ${CONTACT_EMAIL}
 
-## Ce que CANTALE n’est pas
+## Règles de la saison
 
-- Pas un serveur hardcore
-- Pas un serveur à trois vies
-- Pas de deathban / ban à la dernière mort
+- Respawn libre, sans limite de morts
+- PvP ouvert hors claim dans le Monde Build
 - Le nom public n’est pas « faction » : on dit royaume
 - La Cantox n’est jamais vendue contre de l’argent réel
 
@@ -218,7 +217,7 @@ English: CANTALE is a French Minecraft kingdom survival server. Chill-competitiv
 - [Classements](${SITE_URL}/classements)
 - [Boutique Couronnes](${SITE_URL}/boutique)
 - [Vote](${SITE_URL}/vote)
-- [Items forgés](${SITE_URL}/items)
+- [Items forgés](${SITE_URL}/wiki/items)
 - [Carte](${SITE_URL}/carte)
 - [Fichier long](${SITE_URL}/llms-full.txt) : version étendue pour assistants
 
@@ -235,16 +234,16 @@ export function buildLlmsFullTxt(): string {
 ## Mondes
 
 - Hub : sanctuaire, spawn, shops, PNJ, tutoriel. Pas de PvP, pas de faim.
-- Monde Build : bases, villages, claims de royaume. PvP coupé hors guerre et fenêtre de siège.
-- Monde Ressources : mine et récolte. Aucun claim. Reset périodique annoncé.
-- Warzone : PvP forcé, minerais rares. Aucun claim.
+- Monde Build : bases, villages, claims de royaume. PvP ouvert hors claim. Dans les claims, le PvP est réservé aux fenêtres de siège en guerre et aux événements PvP globaux.
+- Monde Ressources : mine et récolte. Aucun claim. PvP interdit. Reset périodique annoncé.
+- Monde Event : arènes (/arene 1, /arene 2) et événements (/event). Aucun claim.
 
-Commandes utiles : \`/spawn\` (Hub), \`/mondes\`, \`/rtp\` (Build ou Ressources), \`/guide\`, \`/r\` (royaume), \`/faq\`.
+Commandes utiles : \`/spawn\` (Hub), \`/mondes\`, \`/rtp\` (Build ou Ressources), \`/arene <n>\`, \`/event\`, \`/guide\`, \`/r\` (royaume), \`/faq\`.
 
 ## Gameplay Saison 1
 
 - Création de royaume à deux joueurs.
-- Claims dans le monde Build uniquement. Hors guerre, le territoire est protégé.
+- Claims dans le Monde Build uniquement. Les protections concernent les parcelles revendiquées.
 - Guerre déclarée par les joueurs. Fenêtre de siège : 18h–22h.
 - Claim renforcé : protection accrue, tombe au kit de siège pendant la fenêtre.
 - Prestige joueur (confort) et prestige royaume (claims, homes, warps) : jamais un avantage PvP payant.

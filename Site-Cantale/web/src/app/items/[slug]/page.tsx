@@ -1,9 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getItemBySlug, PUBLIC_ITEMS, CATEGORY_LABELS, RARITY_LABELS, RARITY_STYLES, isDeprecatedItem } from "@/lib/items-data";
+import {
+  getItemBySlug,
+  PUBLIC_ITEMS,
+  CATEGORY_LABELS,
+  RARITY_LABELS,
+  isDeprecatedItem,
+} from "@/lib/items-data";
 import { publicPageMetadata } from "@/lib/site-seo";
-import { ItemVisual } from "../item-visual";
+import { ZonePreview } from "../zone-preview";
+import { Pixel } from "../../wiki/illustrations";
+import { GameMenu } from "../../wiki/game-menu";
+import { ItemStage, ItemVisual, armor, rarityInk } from "../item-visual";
 
 type Params = { slug: string };
 
@@ -11,11 +20,7 @@ export function generateStaticParams(): Params[] {
   return PUBLIC_ITEMS.map((item) => ({ slug: item.slug }));
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<Params>;
-}): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { slug } = await params;
   const item = getItemBySlug(slug);
   if (!item || isDeprecatedItem(slug)) return { title: "Item introuvable" };
@@ -26,134 +31,148 @@ export async function generateMetadata({
   });
 }
 
-export default async function ItemDetailPage({
-  params,
-}: {
-  params: Promise<Params>;
-}) {
+export default async function ItemDetailPage({ params }: { params: Promise<Params> }) {
   const { slug } = await params;
   const item = getItemBySlug(slug);
   if (!item || isDeprecatedItem(slug)) notFound();
 
-  const styles = RARITY_STYLES[item.rarity];
-  const retired = isDeprecatedItem(item.slug);
-
+  const blade = item.slug === "cantalame";
+  const guard = item.slug === "armure-du-garde";
+  const pickaxe = item.slug.startsWith("pickantaxe-");
+  const family = item.slug.split("-").slice(0, -1).join("-");
+  const peers =
+    item.category === "outil"
+      ? PUBLIC_ITEMS.filter((entry) => entry.slug.startsWith(family + "-"))
+      : [];
+  const guide = blade || guard ? item.slug : "items-forges";
+  const ink = rarityInk[item.rarity];
+  const description = blade
+    ? "Chaque adversaire différent vaincu avec cette épée en netherite compte une fois, jusqu’à 100. Si tu meurs avec la lame dans ton inventaire, tu perds une élimination. Elle est interdite en événement."
+    : guard
+      ? "Réunis les quatre pièces de netherite pour profiter du bonus de l’ensemble. Les avantages de combat sont désactivés hors claim, en guerre et pendant les événements."
+      : item.description;
   return (
-    <main className="mx-auto w-full max-w-7xl px-5 pb-24 pt-28 sm:px-8 sm:pt-32">
-      <nav aria-label="Fil d'Ariane" className="pb-10">
-        <Link
-          href="/items"
-          className="font-tech text-[10px] uppercase tracking-[0.25em] text-steel transition-colors hover:text-bone"
-        >
+    <main className="mx-auto w-full max-w-6xl px-5 pb-24 pt-28 sm:px-8 sm:pt-32">
+      <nav
+        aria-label="Fil d’Ariane"
+        className="mb-6 flex flex-wrap items-center justify-between gap-3 text-steel-light"
+      >
+        <Link href="/wiki/items#objets" className="hover:text-gold">
           ← Tous les items
         </Link>
+        <Link href={`/wiki/items/${guide}`} className="text-gold hover:underline">
+          Règles dans le wiki →
+        </Link>
       </nav>
-
-      <article className="flex flex-col gap-12">
-        <header className="flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-10">
-          <ItemVisual item={item} size="lg" />
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <span
-                className={`border px-2.5 py-1 font-tech text-[10px] uppercase tracking-[0.24em] ${styles.chip}`}
-              >
-                {RARITY_LABELS[item.rarity]}
-              </span>
-              <span className="border border-iron-line px-2.5 py-1 font-tech text-[10px] uppercase tracking-[0.24em] text-steel">
-                {CATEGORY_LABELS[item.category]}
-              </span>
-            </div>
-            <h1 className={`font-display text-4xl font-semibold leading-[1.05] sm:text-5xl ${styles.text}`}>
+      <article className="space-y-6">
+        <header className="grid overflow-hidden border border-iron-line/25 bg-iron md:grid-cols-[36%_1fr]">
+          <ItemStage item={item} large />
+          <div className="flex flex-col justify-center gap-4 p-6 sm:p-9">
+            <p className="flex flex-wrap gap-4 font-tech text-xs uppercase tracking-[.17em] text-steel">
+              <span style={{ color: ink }}>◆ {RARITY_LABELS[item.rarity]}</span>
+              {CATEGORY_LABELS[item.category]}
+            </p>
+            <h1 className="font-display text-[clamp(2rem,4vw,3rem)] leading-[1.05] font-semibold [overflow-wrap:anywhere]">
               {item.name}
             </h1>
-            {retired && (
-              <p className="border border-iron-line bg-iron px-4 py-3 text-sm leading-relaxed text-steel">
-                Cet item est retiré du gameplay Saison 1. La fiche reste au registre,
-                hors vitrine.
-              </p>
+            <p className="max-w-prose leading-relaxed text-steel-light">{description}</p>
+            {peers.length > 1 && (
+              <nav aria-label="Comparer les matériaux" className="flex flex-wrap gap-2">
+                {peers.map((entry) => (
+                  <Link
+                    key={entry.slug}
+                    href={`/items/${entry.slug}`}
+                    aria-current={entry.slug === slug ? "page" : undefined}
+                    className="flex items-center gap-2 border border-iron-line/25 px-3 py-2 text-sm hover:border-gold aria-[current=page]:border-gold aria-[current=page]:bg-gold/10"
+                  >
+                    <ItemVisual item={entry} size={24} />
+                    {entry.name.split(" ").at(-1)}
+                  </Link>
+                ))}
+              </nav>
             )}
-            <p className="max-w-2xl text-base leading-relaxed text-steel">{item.description}</p>
           </div>
         </header>
-
-        <div className="grid gap-4 lg:grid-cols-2">
-          <section
-            aria-labelledby="item-effets"
-            className="border border-iron-line bg-iron p-6 sm:p-8"
-          >
-            <h2
-              id="item-effets"
-              className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow"
-            >
-              Effets & caractéristiques
+        {item.zones?.length ? <ZonePreview zones={item.zones} pickaxe={pickaxe} /> : null}
+        {guard && <GameMenu slug={slug} />}
+        <div className="grid items-start gap-6 lg:grid-cols-[1.15fr_1fr]">
+          <section aria-labelledby="item-effets" className="border border-iron-line/20 bg-iron p-6">
+            <h2 id="item-effets" className="font-display text-2xl font-semibold">
+              {blade ? "Progression et effets" : "Caractéristiques"}
             </h2>
-            <dl className="mt-6 flex flex-col">
+            <dl className="mt-4 divide-y divide-iron-line/15">
               {item.stats.map((stat) => (
                 <div
                   key={stat.label}
-                  className="flex flex-col gap-1 border-b border-iron-line/60 py-3.5 last:border-b-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
+                  className="grid gap-1 py-3.5 sm:grid-cols-[9rem_1fr] sm:gap-4"
                 >
-                  <dt className="shrink-0 font-tech text-[10px] uppercase tracking-[0.2em] text-steel">
-                    {stat.label}
-                  </dt>
-                  <dd className="text-sm leading-relaxed text-bone sm:text-right">{stat.value}</dd>
+                  <dt className="font-semibold text-steel">{stat.label}</dt>
+                  <dd className="leading-relaxed text-bone">{stat.value}</dd>
                 </div>
               ))}
             </dl>
           </section>
-
-          <div className="flex flex-col gap-4">
+          <div className="space-y-6">
             <section
               aria-labelledby="item-obtention"
-              className="border border-iron-line bg-iron p-6 sm:p-8"
+              className="border border-iron-line/20 bg-iron p-6"
             >
-              <h2
-                id="item-obtention"
-                className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow"
-              >
-                Obtention
+              <h2 id="item-obtention" className="font-display text-2xl font-semibold">
+                Comment l’obtenir
               </h2>
-              <ul className="mt-6 flex flex-col gap-3">
+              <ul className="my-5 space-y-4">
                 {item.obtention.map((source) => (
-                  <li key={source} className="flex items-start gap-3 text-sm leading-relaxed text-bone">
-                    <span aria-hidden className="mt-[7px] h-1.5 w-1.5 shrink-0 bg-gold" />
-                    {source}
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <section
-              aria-labelledby="item-variantes"
-              className="border border-iron-line bg-iron p-6 sm:p-8"
-            >
-              <h2
-                id="item-variantes"
-                className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow"
-              >
-                {item.variants.length > 1 ? "Variantes" : "Variante"}
-              </h2>
-              <ul className="mt-6 flex flex-col">
-                {item.variants.map((variant) => (
                   <li
-                    key={variant.name}
-                    className="flex flex-col gap-0.5 border-b border-iron-line/60 py-3 last:border-b-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
+                    key={source}
+                    className="flex items-center gap-4 leading-relaxed text-steel-light"
                   >
-                    <span className="font-display text-sm font-semibold text-bone">
-                      {variant.name}
-                    </span>
-                    {variant.note && (
-                      <span className="text-xs leading-relaxed text-steel sm:text-right">
-                        {variant.note}
-                      </span>
-                    )}
+                    <Pixel name={sourceIcon(source)} size={32} />
+                    <span>{source.replaceAll("`", "")}</span>
                   </li>
                 ))}
               </ul>
+              <Link className="text-gold hover:underline" href="/wiki/items/caisses-cles">
+                Voir les caisses et les clés →
+              </Link>
             </section>
+            {item.variants.length > 1 && (
+              <section
+                aria-labelledby="item-variantes"
+                className="border border-iron-line/20 bg-iron p-6"
+              >
+                <h2 id="item-variantes" className="font-display text-2xl font-semibold">
+                  {guard ? "Les quatre pièces" : "Variantes"}
+                </h2>
+                <ul className="mt-5 space-y-3">
+                  {item.variants.map((variant, i) => (
+                    <li key={variant.name} className="flex items-center gap-3">
+                      {guard ? (
+                        <Pixel name={armor[i]} size={40} />
+                      ) : (
+                        <ItemVisual item={item} size={32} />
+                      )}
+                      <div>
+                        <p className="font-semibold">{variant.name}</p>
+                        {variant.note && <p className="text-sm text-steel">{variant.note}</p>}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
         </div>
       </article>
     </main>
   );
+}
+
+function sourceIcon(source: string) {
+  if (source.startsWith("Ticket")) return "crate_legendary";
+  if (source.startsWith("Shop")) return "coin";
+  if (source.includes("(Vote)")) return "crate_vote";
+  if (source.includes("(Épique)")) return "crate_epic";
+  if (source.includes("(Mythique)")) return "crate_mythic";
+  if (source.includes("(Rare)")) return "crate_rare";
+  return "chest";
 }

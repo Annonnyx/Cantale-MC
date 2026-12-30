@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PUBLIC_ITEMS } from "@/lib/items-data";
 import { WIKI_CATEGORIES, getCategory } from "@/lib/wiki-content";
 import { publicPageMetadata } from "@/lib/site-seo";
+import { ItemsCatalog } from "../../items/items-catalog";
+import { GuideHero, GuideLink } from "../illustrations";
 import { WikiSearch } from "../wiki-search";
 
 export const dynamicParams = false;
@@ -21,7 +24,10 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
   if (!category) return {};
   return publicPageMetadata({
     title: `Wiki — ${category.name}`,
-    description: category.description,
+    description:
+      category.slug === "items"
+        ? "Compare les items de CANTALE en images, découvre où les obtenir et consulte les guides des outils, de la Cantalame, de l’armure, des spawners et des caisses."
+        : category.description,
     path: `/wiki/${category.slug}`,
   });
 }
@@ -30,6 +36,7 @@ export default async function WikiCategoryPage({ params }: CategoryPageProps) {
   const { categorie } = await params;
   const category = getCategory(categorie);
   if (!category) notFound();
+  const isItems = category.slug === "items";
 
   return (
     <main className="mx-auto w-full max-w-7xl px-5 pb-24 pt-28 sm:px-8 sm:pt-32">
@@ -42,48 +49,55 @@ export default async function WikiCategoryPage({ params }: CategoryPageProps) {
         </Link>
       </nav>
 
-      <header className="flex flex-col gap-4 pb-12">
-        <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow">
-          {category.tagline}
-        </span>
-        <h1 className="font-display text-4xl font-semibold leading-[1.05] text-bone sm:text-5xl">
-          {category.name}
-        </h1>
-        <p className="max-w-2xl text-base leading-relaxed text-steel">{category.description}</p>
-        <div className="mt-4 max-w-xl">
-          <WikiSearch />
-        </div>
-      </header>
-
+      {isItems ? (
+        <>
+          <GuideHero
+            title="Items"
+            eyebrow={`Wiki · Saison 1 · ${PUBLIC_ITEMS.length} objets`}
+            scene="forge"
+          >
+            <p className="mt-3 max-w-md text-lg leading-snug text-bone">
+              Compare les équipements. Ouvre une fiche pour voir ses effets et savoir où l’obtenir.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 font-semibold text-[#ffce75]">
+              <a href="#guides" className="hover:underline">
+                Voir les {category.articles.length} guides ↓
+              </a>
+              <Link href="/wiki/items/caisses-cles" className="hover:underline">
+                Caisses et clés →
+              </Link>
+            </div>
+          </GuideHero>
+          <ItemsCatalog items={PUBLIC_ITEMS} />
+        </>
+      ) : (
+        <GuideHero
+          title={category.name}
+          eyebrow={`Wiki · ${category.articles.length} articles`}
+          scene={["combat", "economie"].includes(category.slug) ? "forge" : "vallee"}
+        >
+          <p className="mt-4 text-base leading-relaxed text-bone">{category.description}</p>
+          <div className="mt-5">
+            <WikiSearch />
+          </div>
+        </GuideHero>
+      )}
       <section
-        aria-labelledby="category-articles"
-        className="border-t border-iron-line/60 py-14"
+        id="guides"
+        aria-label={`Articles de la catégorie ${category.name}`}
+        className="scroll-mt-24 py-8"
       >
-        <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow">
-          {category.articles.length} article{category.articles.length > 1 ? "s" : ""}
-        </span>
-        <h2 id="category-articles" className="sr-only">
-          Articles de la catégorie {category.name}
-        </h2>
-        <div className="mt-8 flex flex-col gap-4">
+        {isItems && (
+          <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
+            <h2 className="font-display text-3xl font-semibold">Guides des items</h2>
+            <a href="#objets" className="text-gold hover:underline">
+              Revenir aux objets ↑
+            </a>
+          </div>
+        )}
+        <div className="grid gap-4 md:grid-cols-2">
           {category.articles.map((article) => (
-            <Link
-              key={article.slug}
-              href={`/wiki/${category.slug}/${article.slug}`}
-              className="card-lift group flex flex-col gap-3 border border-iron-line bg-iron p-6 hover:border-ember sm:flex-row sm:items-center sm:justify-between sm:gap-10"
-            >
-              <span className="flex flex-col gap-2">
-                <span className="font-display text-xl font-semibold text-steel-light transition-colors group-hover:text-bone motion-reduce:transition-none">
-                  {article.title}
-                </span>
-                <span className="max-w-2xl text-sm leading-relaxed text-steel">
-                  {article.summary}
-                </span>
-              </span>
-              <span className="shrink-0 font-tech text-[10px] uppercase tracking-[0.25em] text-ember-glow">
-                Lire <span className="cta-arrow">→</span>
-              </span>
-            </Link>
+            <GuideLink key={article.slug} category={category} article={article} />
           ))}
         </div>
       </section>

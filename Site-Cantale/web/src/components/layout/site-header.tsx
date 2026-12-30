@@ -7,7 +7,7 @@ import { LiveCounter } from "./live-counter";
 import { MobileMenu } from "./mobile-menu";
 
 const NAV_LINKS = [
-  { href: "/items", label: "Items" },
+  { href: "/wiki/items", label: "Items" },
   { href: "/royaumes", label: "Royaumes" },
   { href: "/classements", label: "Classements" },
   { href: "/carte", label: "Carte" },

@@ -92,13 +92,13 @@ const SECTIONS: RuleSection[] = [
       {
         title: "Respawn libre",
         description:
-          "La Saison 1 n’a pas de vies limitées. Tu réapparais après chaque mort. Le stuff suit les règles du lieu : warzone et siège, drop au sol ailleurs, keep inventory en event.",
+          "La Saison 1 n’a pas de vies limitées. Tu réapparais après chaque mort. Tu gardes ton inventaire au Hub et pendant les événements. En PvP, le butin revient au tueur hors claim dans le Monde Build ou dans un claim belligérant pendant un siège. Ailleurs, il tombe au sol.",
         severity: { tone: "steel", label: "Info" },
       },
       {
         title: "Le PvP suit le monde",
         description:
-          "Hub, monde Build et monde Ressources : PvP coupé hors guerre. Warzone : PvP forcé. En guerre, les claims ne sont vulnérables que pendant la fenêtre 18h–22h.",
+          "Le PvP est interdit au Hub et dans le Monde Ressources. Dans le Monde Build, il est ouvert hors claim. En guerre, les claims ne sont vulnérables que pendant la fenêtre de siège de 18 h à 22 h. Le Monde Event accueille les arènes.",
         severity: { tone: "steel", label: "Info" },
       },
       {

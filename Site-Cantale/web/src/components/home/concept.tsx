@@ -30,7 +30,7 @@ export function Concept() {
           <div className="grid gap-3 sm:grid-cols-3">
             {[
               { title: "Build", text: "Bases, villages, territoires, patrimoine." },
-              { title: "PvP", text: "Warzone, guerres, sièges, primes, events." },
+              { title: "PvP", text: "Warzone hors claim, guerres, sièges, primes, events." },
               { title: "Farm", text: "Ressources, spawners, boutique du serveur, hôtel des ventes, collections." },
             ].map((pillar) => (
               <div key={pillar.title} className="card-soft border border-iron-line bg-iron p-4">
@@ -50,7 +50,7 @@ export function Concept() {
             },
             {
               title: "Quatre mondes",
-              text: "Hub, monde Build, monde Ressources, Warzone. Chacun a ses règles de PvP, de territoires et de farm.",
+              text: "Hub, Monde Build, Monde Ressources, Monde Event. Chacun a ses règles de PvP, de territoires et de farm.",
               href: "/wiki",
             },
             {

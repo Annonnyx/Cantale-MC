@@ -20,7 +20,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     entry("/", "weekly", 1),
     entry("/a-propos", "weekly", 0.9),
-    entry("/items", "weekly", 0.8),
     entry("/wiki", "weekly", 0.8),
     entry("/royaumes", "daily", 0.8),
     entry("/classements", "daily", 0.7),
@@ -36,7 +35,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry("/cookies", "yearly", 0.3),
     entry("/recrutement", "monthly", 0.6),
     entry("/partenariats", "monthly", 0.5),
-    ...WIKI_CATEGORIES.map((category) => entry(`/wiki/${category.slug}`, "monthly", 0.6)),
+    ...WIKI_CATEGORIES.map((category) =>
+      category.slug === "items"
+        ? entry("/wiki/items", "weekly", 0.8)
+        : entry(`/wiki/${category.slug}`, "monthly", 0.6),
+    ),
     ...getAllArticles().map((ref) => entry(getArticleHref(ref), "monthly", 0.7)),
     ...PUBLIC_ITEMS.map((item) => entry(`/items/${item.slug}`, "monthly", 0.7)),
     ...kingdoms.map((kingdom) => entry(kingdomPath(kingdom.name), "daily", 0.5)),

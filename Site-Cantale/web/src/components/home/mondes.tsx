@@ -9,17 +9,17 @@ const WORLDS = [
   {
     name: "Monde Build",
     role: "Royaumes",
-    text: "Territoires, bases, villages. Combat coupé hors guerre et créneau de siège.",
+    text: "Territoires, bases, villages. Hors claim, le PvP est ouvert.",
   },
   {
     name: "Monde Ressources",
     role: "Farm",
-    text: "Mine et récolte. Aucun territoire protégé. Remise à zéro annoncée.",
+    text: "Mine et récolte. Aucun territoire protégé. PvP interdit. Remise à zéro annoncée.",
   },
   {
-    name: "Warzone",
-    role: "PvP",
-    text: "Combat forcé et minerais rares. Un kill peut ouvrir un droit de riposte.",
+    name: "Monde Event",
+    role: "Arènes",
+    text: "Rejoins une arène avec /arene 1 ou /arene 2, ou l’événement en cours avec /event.",
   },
 ] as const;
 

@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ChevronDown, ArrowUpRight } from "lucide-react";
+import { CopyIp } from "@/components/layout/copy-ip";
+import { GuideHero, Pixel } from "../wiki/illustrations";
+import { GameMenu } from "../wiki/game-menu";
 import { JsonLd } from "@/components/seo/json-ld";
 import {
   DISCORD_URL,
@@ -7,7 +11,8 @@ import {
   BEDROCK_PORT,
   JAVA_PORT,
   SERVER_IP,
-  SITE_URL,
+  JAVA_VERSION,
+  BEDROCK_VERSION,
   faqJsonLd,
   publicPageMetadata,
 } from "@/lib/site-seo";
@@ -19,218 +24,277 @@ export const metadata: Metadata = publicPageMetadata({
   path: "/a-propos",
 });
 
-const FACTS = [
-  { label: "Nom", value: "CANTALE" },
-  { label: "Genre", value: "Survie Minecraft, royaumes, chill-compétitif" },
-  { label: "Langue", value: "Français (chat public)" },
-  { label: "Saison", value: "Saison 1 — 3 mois, soft reset" },
-  { label: "Plateforme", value: "Java 26.3 (Via dès 1.21) et Bedrock (Geyser)" },
-  { label: "IP", value: SERVER_IP },
-  { label: "Port Java", value: String(JAVA_PORT) },
-  { label: "Port Bedrock", value: String(BEDROCK_PORT) },
-  { label: "Site", value: SITE_URL.replace("https://", "") },
-  { label: "Discord", value: "discord.gg/65a9upGPHx" },
-  { label: "Piliers", value: "Build, PvP, farm" },
-  { label: "Mondes", value: "Hub, Build, Ressources, Warzone" },
-  { label: "Groupes", value: "Royaumes (nom public)" },
-  { label: "Respawn", value: "Libre — plus de vies limitées" },
-  { label: "Classements", value: "PvP, Build, Économie, Events" },
-  { label: "Monnaie", value: "Cantox in-game, jamais vendue" },
-  { label: "Boutique", value: "Couronnes — cosmétiques et confort" },
-] as const;
+const worlds = [
+  {
+    slug: "hub",
+    icon: "compass",
+    name: "Hub",
+    action: "Prendre ses repères",
+    text: "Récupère ton kit, découvre les boutiques et suis le tutoriel. Ici, ni faim ni combat.",
+  },
+  {
+    slug: "build",
+    icon: "grass",
+    name: "Monde Build",
+    action: "Installer sa base",
+    text: "Protège tes terres avec ton royaume. Hors claim, le Monde Build est une warzone où le PvP est ouvert.",
+  },
+  {
+    slug: "ressources",
+    icon: "pickantaxe_diamond",
+    name: "Monde Ressources",
+    action: "Remplir ses coffres",
+    text: "Mine et récolte sans PvP. Aucun claim possible. Les réinitialisations sont annoncées à l’avance.",
+  },
+  {
+    slug: "event",
+    icon: "star",
+    name: "Monde Event",
+    action: "Rejoindre une arène",
+    text: "Entre dans une arène avec /arene 1 ou /arene 2. Utilise /event pour rejoindre l’événement en cours.",
+  },
+];
 
-const WORLDS = [
-  { name: "Hub", text: "Sanctuaire, spawn, shops, tutoriel. Pas de PvP, pas de faim." },
-  { name: "Monde Build", text: "Royaumes, claims, bases. PvP coupé hors guerre et fenêtre de siège." },
-  { name: "Monde Ressources", text: "Mine et récolte. Aucun claim. Reset périodique annoncé." },
-  { name: "Warzone", text: "PvP forcé, minerais rares. Aucun claim." },
-] as const;
+const activities = [
+  {
+    icon: "shield",
+    name: "Fonder un royaume",
+    text: "Dans le monde Build, réunis deux joueurs sans royaume à moins de 32 blocs l’un de l’autre. Créez votre royaume gratuitement avec /r create <nom>.",
+    href: "/wiki/royaumes/creer-gerer-royaume",
+    link: "Protéger ma base",
+  },
+  {
+    icon: "multicantool_diamond",
+    name: "Récolter et construire",
+    text: "Une Pickantaxe peut miner jusqu’à 49 blocs d’un coup. Compare les outils de la saison pour choisir celui qui convient à ton chantier.",
+    href: "/wiki/items#objets",
+    link: "Comparer les outils",
+  },
+  {
+    icon: "cantalame",
+    name: "Combattre hors claim",
+    text: "Dans le Monde Build, le PvP est ouvert en dehors des claims. Si un autre joueur t’y élimine, il récupère ton butin.",
+    href: "/wiki/saison/mondes#build",
+    link: "Voir les règles du PvP",
+  },
+];
+
+const links = [
+  ["Wiki", "/wiki"],
+  ["Saison 1", "/saison"],
+  ["Royaumes", "/royaumes"],
+  ["Classements", "/classements"],
+  ["Boutique", "/boutique"],
+  ["Règlement", "/reglement"],
+];
 
 export default function AboutPage() {
   return (
-    <main className="mx-auto w-full max-w-7xl px-5 pb-24 pt-28 sm:px-8 sm:pt-32">
+    <main className="mx-auto w-full max-w-7xl space-y-14 px-5 pb-24 pt-28 sm:px-8 sm:pt-32">
       <JsonLd data={faqJsonLd()} />
-
-      <header className="flex flex-col gap-4 pb-14">
-        <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow">
-          Fiche serveur
-        </span>
-        <h1 className="font-display text-4xl font-semibold leading-[1.05] text-bone sm:text-5xl">
-          À propos de CANTALE
-        </h1>
-        <p className="max-w-2xl text-base leading-relaxed text-steel">
-          CANTALE est un serveur Minecraft français, survie et royaumes, chill-compétitif.
-          On construit, on farme, on se bat en warzone, et on grimpe quatre classements
-          de royaume. Java et Bedrock. Adresse : {SERVER_IP}.
+      <GuideHero eyebrow="Minecraft · Survie et royaumes" title="À propos de CANTALE">
+        <p className="mt-4 max-w-lg text-lg leading-relaxed text-bone">
+          Un serveur français où les joueurs Java et Bedrock partagent la même aventure. Construis
+          un village avec tes amis, vends tes récoltes ou défie un royaume rival.
         </p>
-      </header>
-
-      <section aria-labelledby="faits-title" className="border-t border-iron-line/60 py-14">
-        <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow">
-          01 — Identité
-        </span>
-        <h2 id="faits-title" className="mt-3 font-display text-3xl font-semibold text-bone">
-          Faits serveur
-        </h2>
-        <dl className="mt-8 grid gap-px bg-ash sm:grid-cols-2 lg:grid-cols-3">
-          {FACTS.map((fact) => (
-            <div key={fact.label} className="flex flex-col gap-1 bg-iron px-4 py-3.5">
-              <dt className="font-tech text-[10px] uppercase tracking-[0.22em] text-steel">
-                {fact.label}
-              </dt>
-              <dd className="font-display text-base font-semibold text-bone">{fact.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      <section aria-labelledby="rejoindre-title" className="border-t border-iron-line/60 py-14">
-        <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow">
-          02 — Connexion
-        </span>
-        <h2 id="rejoindre-title" className="mt-3 font-display text-3xl font-semibold text-bone">
-          Comment rejoindre
-        </h2>
-        <ol className="mt-6 max-w-2xl list-decimal space-y-3 pl-5 text-base leading-relaxed text-steel">
-          <li>Ouvre Minecraft Java ou Bedrock.</li>
-          <li>
-            Ajoute le serveur <span className="text-bone">{SERVER_IP}</span>.
-          </li>
-          <li>À la première connexion : Hub, kit, tutoriel via /guide.</li>
-          <li>
-            Lis le{" "}
-            <Link href="/reglement" className="text-steel-light underline decoration-iron-line underline-offset-4 hover:text-bone">
-              règlement
-            </Link>{" "}
-            et le{" "}
-            <Link href="/wiki/saison/identite-saison-1" className="text-steel-light underline decoration-iron-line underline-offset-4 hover:text-bone">
-              wiki Saison 1
-            </Link>
-            .
-          </li>
-        </ol>
-        <p className="mt-6 text-sm leading-relaxed text-steel">
-          Communauté :{" "}
+        <div className="mt-6 flex flex-wrap items-center gap-5">
+          <CopyIp />
           <a
+            className="flex items-center gap-1 font-semibold text-bone hover:text-gold"
             href={DISCORD_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-steel-light underline decoration-iron-line underline-offset-4 hover:text-bone"
           >
-            Discord CANTALE
+            Rejoindre le Discord <ArrowUpRight aria-hidden size={18} />
           </a>
-          .
-        </p>
+        </div>
+      </GuideHero>
+
+      <section aria-labelledby="faits-title">
+        <h2 id="faits-title" className="scroll-mt-24 font-display text-3xl font-semibold">
+          Que faire sur CANTALE ?
+        </h2>
+        <div className="mt-6 grid gap-4 md:grid-cols-3">
+          {activities.map((activity) => (
+            <article
+              key={activity.name}
+              className="flex flex-col items-start gap-4 border border-iron-line/20 bg-iron p-6"
+            >
+              <Pixel name={activity.icon} size={64} />
+              <h3 className="font-display text-xl font-semibold">{activity.name}</h3>
+              <p className="leading-relaxed text-steel-light">{activity.text}</p>
+              <Link className="mt-auto text-gold hover:underline" href={activity.href}>
+                {activity.link} →
+              </Link>
+            </article>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div className="flex flex-col items-start gap-3 border-l-2 border-gold bg-gold/5 p-6">
+            <h3 className="font-display text-xl font-semibold">
+              Respawn libre, sans limite de morts
+            </h3>
+            <p className="leading-relaxed text-steel-light">
+              Tu peux réapparaître après chaque mort. Au Hub et pendant les événements, tu gardes
+              ton inventaire. Ailleurs, ton butin dépend du lieu et des circonstances de ta mort.
+            </p>
+            <Link className="mt-auto text-gold hover:underline" href="/wiki/combat/mort-respawn">
+              Comprendre le butin →
+            </Link>
+          </div>
+          <div className="flex flex-col items-start gap-3 border-l-2 border-gold bg-gold/5 p-6">
+            <h3 id="pas-title" className="scroll-mt-24 font-display text-xl font-semibold">
+              Une saison de trois mois
+            </h3>
+            <p className="leading-relaxed text-steel-light">
+              Ton royaume progresse dans quatre classements, PvP, Build, Économie et Events. À la
+              fin de la saison, les soldes en Cantox et les prestiges repartent à zéro. Tu gardes
+              tes cosmétiques et tes Couronnes.
+            </p>
+            <Link
+              className="mt-auto text-gold hover:underline"
+              href="/wiki/saison/classements-saison"
+            >
+              Voir les règles de saison →
+            </Link>
+          </div>
+        </div>
       </section>
 
-      <section aria-labelledby="mondes-title" className="border-t border-iron-line/60 py-14">
-        <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow">
-          03 — Territoire
-        </span>
-        <h2 id="mondes-title" className="mt-3 font-display text-3xl font-semibold text-bone">
-          Quatre mondes
+      <section aria-labelledby="rejoindre-title" className="grid gap-6 lg:grid-cols-[.8fr_1.2fr]">
+        <div>
+          <h2 id="rejoindre-title" className="scroll-mt-24 font-display text-3xl font-semibold">
+            Ta première connexion
+          </h2>
+          <p className="mt-4 leading-relaxed text-steel-light">
+            Dans Minecraft, ajoute un serveur à l’adresse{" "}
+            <strong className="text-bone">{SERVER_IP}</strong>. Choisis le port de ton édition.
+          </p>
+          <dl className="my-4 divide-y divide-iron-line/20 border-y border-iron-line/20">
+            {[
+              [JAVA_VERSION, JAVA_PORT],
+              [BEDROCK_VERSION, BEDROCK_PORT],
+            ].map(([edition, port]) => (
+              <div key={edition} className="flex flex-wrap justify-between gap-2 py-3">
+                <dt>{edition}</dt>
+                <dd className="text-steel-light">
+                  Port <strong className="text-gold">{port}</strong>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mb-4 leading-relaxed text-steel-light">
+            Au Hub, lance <code className="text-bone">/guide</code> pour le tutoriel, puis choisis
+            ta destination avec <code className="text-bone">/mondes</code>.
+          </p>
+          <Link
+            className="text-gold hover:underline"
+            href="/wiki/saison/identite-saison-1#connexion"
+          >
+            Toutes les versions compatibles →
+          </Link>
+        </div>
+        <GameMenu slug="mondes" />
+      </section>
+      <section aria-labelledby="mondes-title">
+        <h2 id="mondes-title" className="scroll-mt-24 font-display text-3xl font-semibold">
+          Quel monde choisir ?
         </h2>
-        <div className="mt-8 grid gap-4 md:grid-cols-2">
-          {WORLDS.map((world) => (
-            <article key={world.name} className="border border-iron-line bg-iron p-6">
-              <h3 className="font-display text-xl font-semibold text-bone">{world.name}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-steel">{world.text}</p>
-            </article>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {worlds.map((world) => (
+            <Link
+              key={world.slug}
+              href={`/wiki/saison/mondes#${world.slug}`}
+              className="group border border-iron-line/20 bg-iron p-5 hover:border-gold"
+            >
+              <span className="flex items-center gap-3 font-tech text-xs uppercase tracking-widest text-gold">
+                <Pixel name={world.icon} />
+                {world.name}
+                <ArrowUpRight className="ml-auto" size={16} aria-hidden />
+              </span>
+              <h3 className="mt-4 font-display text-xl font-semibold">{world.action}</h3>
+              <p className="mt-2 leading-relaxed text-steel-light">{world.text}</p>
+            </Link>
           ))}
         </div>
       </section>
 
-      <section aria-labelledby="ethique-title" className="border-t border-iron-line/60 py-14">
-        <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow">
-          04 — Économie
-        </span>
-        <h2 id="ethique-title" className="mt-3 font-display text-3xl font-semibold text-bone">
-          Cantox et Couronnes
+      <section aria-labelledby="ethique-title">
+        <h2 id="ethique-title" className="scroll-mt-24 font-display text-3xl font-semibold">
+          Cantox ou Couronnes ?
         </h2>
-        <ul className="mt-6 max-w-2xl list-disc space-y-2 pl-5 text-base leading-relaxed text-steel">
-          <li>La Cantox se gagne en jeu. Elle n’est jamais vendue.</li>
-          <li>Les Couronnes servent aux cosmétiques et au confort.</li>
-          <li>Aucun article boutique ne donne d’avantage PvP ou d’event.</li>
-          <li>Les Couronnes ne se convertissent jamais en Cantox.</li>
-        </ul>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          {[
+            [
+              "coin",
+              "Cantox",
+              "Tu les gagnes en jouant, par exemple en vendant tes récoltes. Elles servent aux échanges entre joueurs et ne s’achètent jamais avec de l’argent réel.",
+              "cantox",
+            ],
+            [
+              "gold",
+              "Couronnes",
+              "La boutique propose des cosmétiques et des objets de confort. Les Couronnes ne se convertissent pas en Cantox et ne donnent aucun avantage en PvP ou en événement.",
+              "couronnes-boutique",
+            ],
+          ].map(([icon, name, text, slug]) => (
+            <Link
+              key={slug}
+              href={`/wiki/economie/${slug}`}
+              className="flex items-start gap-4 border border-iron-line/20 bg-iron p-5 hover:border-gold"
+            >
+              <Pixel name={icon} size={48} />
+              <div>
+                <h3 className="font-display text-xl font-semibold text-gold">{name} →</h3>
+                <p className="mt-2 leading-relaxed text-steel-light">{text}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
       </section>
 
-      <section aria-labelledby="pas-title" className="border-t border-iron-line/60 py-14">
-        <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow">
-          05 — Clarifications
-        </span>
-        <h2 id="pas-title" className="mt-3 font-display text-3xl font-semibold text-bone">
-          Ce que CANTALE n’est pas
-        </h2>
-        <ul className="mt-6 max-w-2xl list-disc space-y-2 pl-5 text-base leading-relaxed text-steel">
-          <li>Pas un serveur hardcore.</li>
-          <li>Pas un serveur à trois vies, ni un deathban à la dernière mort.</li>
-          <li>Le nom public des groupes est royaume.</li>
-          <li>La Saison 1 n’est plus présentée comme une course aux vies.</li>
-        </ul>
-      </section>
-
-      <section aria-labelledby="faq-title" className="border-t border-iron-line/60 py-14">
-        <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow">
-          06 — Questions
-        </span>
-        <h2 id="faq-title" className="mt-3 font-display text-3xl font-semibold text-bone">
+      <section
+        aria-labelledby="faq-title"
+        className="grid items-start gap-6 lg:grid-cols-[1fr_2fr]"
+      >
+        <h2 id="faq-title" className="scroll-mt-24 font-display text-3xl font-semibold">
           Questions fréquentes
         </h2>
-        <div className="mt-8 flex flex-col gap-4">
+        <div className="divide-y divide-iron-line/20 border-y border-iron-line/20">
           {PUBLIC_FAQ.map((item) => (
-            <article key={item.question} className="border border-iron-line bg-iron p-6">
-              <h3 className="font-display text-lg font-semibold text-bone">{item.question}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-steel">{item.answer}</p>
-            </article>
+            <details key={item.question} className="group">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg font-semibold hover:text-gold">
+                {item.question}
+                <ChevronDown
+                  aria-hidden
+                  className="shrink-0 text-gold group-open:rotate-180"
+                  size={20}
+                />
+              </summary>
+              <p className="max-w-prose pb-5 leading-relaxed text-steel-light">{item.answer}</p>
+            </details>
           ))}
         </div>
       </section>
 
-      <section aria-labelledby="sources-title" className="border-t border-iron-line/60 py-14">
-        <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow">
-          07 — Sources
-        </span>
-        <h2 id="sources-title" className="mt-3 font-display text-3xl font-semibold text-bone">
+      <nav aria-labelledby="sources-title" className="border-t border-iron-line/20 pt-6">
+        <h2 id="sources-title" className="scroll-mt-24 font-display text-2xl font-semibold">
           Pour aller plus loin
         </h2>
-        <ul className="mt-6 flex flex-col gap-2 text-sm text-steel-light">
-          <li>
-            <Link href="/wiki" className="hover:text-bone">
-              Wiki
+        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3 text-steel-light">
+          {links.map(([label, href]) => (
+            <Link key={href} href={href} className="hover:text-gold">
+              {label}
             </Link>
-          </li>
-          <li>
-            <Link href="/saison" className="hover:text-bone">
-              Saison 1
-            </Link>
-          </li>
-          <li>
-            <Link href="/royaumes" className="hover:text-bone">
-              Royaumes
-            </Link>
-          </li>
-          <li>
-            <Link href="/classements" className="hover:text-bone">
-              Classements
-            </Link>
-          </li>
-          <li>
-            <Link href="/boutique" className="hover:text-bone">
-              Boutique Couronnes
-            </Link>
-          </li>
-          <li>
-            <a href="/llms.txt" className="hover:text-bone">
-              llms.txt
-            </a>
-            {" · "}
-            <a href="/llms-full.txt" className="hover:text-bone">
-              llms-full.txt
-            </a>
-          </li>
-        </ul>
-      </section>
+          ))}
+          <a href="/llms.txt" className="hover:text-gold">
+            llms.txt
+          </a>
+          <a href="/llms-full.txt" className="hover:text-gold">
+            llms-full.txt
+          </a>
+        </div>
+      </nav>
     </main>
   );
 }

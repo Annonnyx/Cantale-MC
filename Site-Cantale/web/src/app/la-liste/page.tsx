@@ -25,7 +25,7 @@ export default function SaisonPage() {
         </h1>
         <p className="max-w-2xl text-base leading-relaxed text-steel">
           La Saison 1 n&apos;est plus un serveur à vies limitées. Le respawn est libre.
-          On forme un royaume, on construit, on farme, on se bat en warzone, et on
+          On forme un royaume, on construit, on farme, on se bat hors claim dans le Monde Build, et on
           grimpe les quatre classements.
         </p>
       </header>
@@ -33,7 +33,7 @@ export default function SaisonPage() {
       <div className="grid gap-4 md:grid-cols-3">
         {[
           { title: "Respawn libre", text: "Plus de bannissement à la dernière mort. Le stuff suit les règles du lieu." },
-          { title: "Quatre mondes", text: "Hub, Build, Ressources, Warzone. Le monde historique n'est plus jouable." },
+          { title: "Quatre mondes", text: "Hub, Monde Build, Monde Ressources, Monde Event. Le monde historique n'est plus jouable." },
           { title: "Quatre tableaux", text: "PvP, Build, Économie, Events — des scores de royaume, pas de mémorial." },
         ].map((card) => (
           <article key={card.title} className="border border-iron-line bg-iron p-6">

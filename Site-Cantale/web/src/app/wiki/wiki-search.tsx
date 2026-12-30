@@ -127,7 +127,12 @@ export function WikiSearch() {
           className="h-4 w-4 shrink-0 text-steel"
         >
           <circle cx="9" cy="9" r="6" stroke="currentColor" strokeWidth="1.5" />
-          <path d="m13.5 13.5 3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" />
+          <path
+            d="m13.5 13.5 3.5 3.5"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="square"
+          />
         </svg>
         <input
           ref={inputRef}
@@ -136,7 +141,7 @@ export function WikiSearch() {
           value={query}
           autoComplete="off"
           spellCheck={false}
-          placeholder="Rechercher une commande, une mécanique…"
+          placeholder="Une commande, un objet, un lieu…"
           onChange={(event) => {
             setQuery(event.target.value);
             setActiveIndex(0);
@@ -148,11 +153,9 @@ export function WikiSearch() {
           aria-expanded={showDropdown}
           aria-controls="wiki-search-results"
           aria-activedescendant={
-            showDropdown && results[activeIndex]
-              ? `wiki-search-option-${activeIndex}`
-              : undefined
+            showDropdown && results[activeIndex] ? `wiki-search-option-${activeIndex}` : undefined
           }
-          className="w-full bg-transparent font-sans text-sm text-bone placeholder:text-steel focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+          className="w-full min-w-0 bg-transparent font-sans text-base text-bone placeholder:text-steel focus:outline-none [&::-webkit-search-cancel-button]:hidden"
         />
         <kbd className="hidden shrink-0 border border-iron-line bg-ash-deep px-2 py-1 font-tech text-[10px] uppercase tracking-[0.18em] text-steel sm:inline-block">
           {shortcut}
@@ -167,7 +170,8 @@ export function WikiSearch() {
               id="wiki-search-results"
               role="listbox"
               aria-label="Résultats de recherche"
-              className="max-h-80 overflow-y-auto"
+              data-lenis-prevent
+              className="max-h-[min(42dvh,20rem)] overflow-y-auto"
             >
               {results.map((entry, index) => (
                 <li
@@ -184,7 +188,7 @@ export function WikiSearch() {
                       index === activeIndex ? "bg-iron-light" : "bg-transparent"
                     }`}
                   >
-                    <span className="flex items-center gap-3">
+                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <span className="font-display text-sm font-semibold text-bone">
                         {entry.title}
                       </span>
