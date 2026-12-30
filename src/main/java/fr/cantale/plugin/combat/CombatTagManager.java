@@ -84,6 +84,7 @@ public class CombatTagManager {
             return false;
         }
 
+        if (plugin.getWarpManager() != null && plugin.getWarpManager().isPvpProtected(location)) return true;
         FactionManager factionManager = plugin.getFactionManager();
         if (factionManager == null) {
             return false;

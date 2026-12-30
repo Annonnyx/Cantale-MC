@@ -33,6 +33,7 @@ public final class DiscordHelp {
                 **Discord — commandes joueur**
                 `/faq question` — réponse privée avec suggestions
                 `/help` ou `/aide` — cette aide
+                `/quiz` — entraînement · `/defis` — top 5 des royaumes · `/paris` — résultats
                 `/stats` `/status` — état du serveur Minecraft
                 `/profile <pseudo>` — profil Minecraft
                 `/balance` `/bal` — solde Cantox (compte lié)
@@ -52,7 +53,7 @@ public final class DiscordHelp {
         return """
                 **Staff Discord**
                 `/warn` — avertissement Discord uniquement (pas de `/warn` en jeu)
-                `/mute` `/kick` `/ban` `/clear` `/infractions`
+                `/mute` `/kick` `/ban` `/clear` `/infractions` `/modstats [jours]`
                 `/giveaway` `/annonce` `/miseajour` `/tournoi` `/event` `/partenariat`
                 `/ticket setup` `/ticket prendre` `/ticket attente` `/ticket suivi`
                 `/modconfig` `/rappel-bump` `/bot-etat` (admin) `/rules setup` `/faq-admin`

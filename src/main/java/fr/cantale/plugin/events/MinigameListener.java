@@ -41,6 +41,14 @@ public final class MinigameListener implements Listener {
     }
 
     @EventHandler
+    public void onRespawn(org.bukkit.event.player.PlayerRespawnEvent event) {
+        MinigameManager manager = plugin.getMinigameManager();
+        if (manager == null) return;
+        var point = manager.respawn(event.getPlayer().getUniqueId());
+        if (point != null) event.setRespawnLocation(point);
+    }
+
+    @EventHandler
     public void onDeath(PlayerDeathEvent event) {
         MinigameManager manager = plugin.getMinigameManager();
         Player victim = event.getEntity();

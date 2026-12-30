@@ -17,10 +17,12 @@ public class ChatReactionListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onChat(AsyncPlayerChatEvent event) {
         // Vérification sync côté main thread pour dépôt économie / broadcast
+        var current = manager.getActive();
+        if (current == null || current.getType() == ChatReactionManager.ReactionType.BLOCK_BREAK) return;
         String message = event.getMessage();
         org.bukkit.Bukkit.getScheduler().runTask(
                 fr.cantale.plugin.CantalePlugin.getInstance(),
-                () -> manager.tryWinScramble(event.getPlayer(), message)
+                () -> manager.tryWinChat(event.getPlayer(), message, current)
         );
     }
 

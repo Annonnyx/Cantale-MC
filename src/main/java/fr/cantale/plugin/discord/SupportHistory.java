@@ -16,6 +16,11 @@ public final class SupportHistory {
                     reason VARCHAR(500) NOT NULL, outcome VARCHAR(64) NOT NULL, created_ms BIGINT NOT NULL)
                 """);
             try {
+                s.execute("CREATE INDEX bot_guild_time ON bot_history(guild_id,created_ms)");
+            } catch (SQLException e) {
+                if (e.getErrorCode()!=1061 && !e.getMessage().contains("already exists")) throw e;
+            }
+            try {
                 s.execute("CREATE INDEX bot_subject_time ON bot_history(guild_id,subject,created_ms)");
             } catch (SQLException e) {
                 if (e.getErrorCode()!=1061 && !e.getMessage().contains("already exists")) throw e;
@@ -51,6 +56,44 @@ public final class SupportHistory {
 
     public static void result(Connection db, String id, String action, String outcome) throws SQLException {
         update(db,"UPDATE bot_history SET operation=?,outcome=? WHERE event_id=?",action,outcome,id);
+    }
+
+    public record Summary(long automatic, long manual, long game, long confirmed,
+                          long pending, long failed, long members, long tickets) {
+        public String describe(int days) {
+            return "**Modération · " + days + " j glissants**\n"
+                    + "Discord · " + automatic + " automatiques et " + manual + " manuelles\n"
+                    + "Confirmées **" + confirmed + "** · en attente **" + pending
+                    + "** · en échec ou non confirmées **" + failed + "**\n"
+                    + "Minecraft · " + game + " mesures relayées (comptes liés)\n"
+                    + "Membres concernés · " + members + " · Tickets avec activité enregistrée · " + tickets
+                    + "\nDétail avec `/infractions` · Réglages avec `/modconfig`";
+        }
+    }
+
+    public static Summary summary(Connection db, String guild, int days, long now) throws SQLException {
+        if (days < 1 || days > 30) throw new IllegalArgumentException("Période invalide");
+        try (var stmt = db.prepareStatement("""
+                SELECT COUNT(CASE WHEN source_kind='AUTO' THEN 1 END),
+                       COUNT(CASE WHEN source_kind='DISCORD' THEN 1 END),
+                       COUNT(CASE WHEN source_kind='MINECRAFT' THEN 1 END),
+                       COUNT(CASE WHEN source_kind IN ('DISCORD','AUTO') AND outcome='Confirmé' THEN 1 END),
+                       COUNT(CASE WHEN source_kind IN ('DISCORD','AUTO') AND outcome='En attente' THEN 1 END),
+                       COUNT(DISTINCT CASE WHEN source_kind IN ('DISCORD','AUTO','MINECRAFT') THEN subject END),
+                       COUNT(DISTINCT CASE WHEN source_kind='TICKET' THEN subject END)
+                FROM bot_history WHERE guild_id=? AND created_ms>? AND created_ms<=?
+                """)) {
+            stmt.setString(1, guild);
+            stmt.setLong(2, now - days * 86_400_000L);
+            stmt.setLong(3, now);
+            try (var row = stmt.executeQuery()) {
+                row.next();
+                long auto = row.getLong(1), manual = row.getLong(2);
+                long confirmed = row.getLong(4), pending = row.getLong(5);
+                return new Summary(auto, manual, row.getLong(3), confirmed, pending,
+                        auto + manual - confirmed - pending, row.getLong(6), row.getLong(7));
+            }
+        }
     }
 
     public static String recent(Connection db, String guild, String subject, boolean ticket) throws SQLException {

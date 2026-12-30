@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 final class MinigameSession {
 
+    fr.cantale.plugin.teleport.Warp spawn;
     final MinigameType type;
     final boolean tournament;
     final long startedAt;

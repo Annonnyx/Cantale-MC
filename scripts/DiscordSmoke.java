@@ -48,6 +48,10 @@ public class DiscordSmoke {
                     DiscordDelivery.initialize(sql);
                     fr.cantale.plugin.database.DiscordPaymentRepository.initialize(sql);
                     bot.controls().refresh(sql);
+                    SupportHistory.summary(sql, "smoke", 7, System.currentTimeMillis());
+                    ChallengeBoard.read(sql, 1, System.currentTimeMillis());
+                    fr.cantale.plugin.database.EventBets.list(sql, null, null);
+                    if (fr.cantale.plugin.events.Quiz.BANK.isEmpty()) throw new AssertionError("Quiz");
                 }
                 new ModListener(host,config,event -> { throw new AssertionError(); });
                 System.out.println("SQL autonome OK");

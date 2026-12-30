@@ -64,6 +64,7 @@ public class MapIntegrationManager {
 
         // 2) Warps publics (checkpoints auto)
         for (Warp warp : warpManager.getWarps()) {
+            if (!warp.isActive()) continue;
             Location l = warp.getLocation();
             if (l.getWorld() == null) continue;
             sendJourneyMapWaypoint(player, warp.getName(), l.getX(), l.getY(), l.getZ(),
@@ -243,6 +244,7 @@ public class MapIntegrationManager {
             }
             // Warps publics
             for (Warp w : warpManager.getWarps()) {
+                if (!w.isActive()) continue;
                 Location l = w.getLocation();
                 if (l.getWorld() == null) continue;
                 pw.println(formatXaeroLine(w.getName(), w.getName().substring(0, 1).toUpperCase(), l.getX(), l.getY(), l.getZ(), 4));
@@ -280,6 +282,7 @@ public class MapIntegrationManager {
     }
 
     public void onWarpAdded(Warp warp) {
+        if (!warp.isActive() || !warp.getLocation().isWorldLoaded()) return;
         // Envoyer le nouveau warp à tous les joueurs en ligne
         for (Player player : Bukkit.getOnlinePlayers()) {
             sendJourneyMapWaypoint(player, warp.getName(), 

@@ -1,6 +1,7 @@
 package fr.cantale.plugin.teleport;
 
 import fr.cantale.plugin.CantalePlugin;
+import fr.cantale.plugin.database.WarpSchema;
 import org.bukkit.Location;
 
 import java.sql.*;
@@ -15,22 +16,30 @@ public class WarpDAO {
         this.plugin = plugin;
     }
 
-    public int createWarp(Warp warp) {
-        String sql = "INSERT INTO warps (name, world, x, y, z, yaw, pitch, is_event, is_active, created_at) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+    private Connection connection() throws SQLException {
+        Connection db = plugin.getDatabaseManager().getConnection();
+        if (db == null) throw new SQLException("Base indisponible");
+        return db;
+    }
 
-        try (Connection conn = plugin.getDatabaseManager().getConnection();
+    public int createWarp(Warp warp) {
+        String sql = "INSERT INTO warps (name, world, x, y, z, yaw, pitch, is_event, is_active, created_at, pvp_radius) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+
+        try (Connection conn = connection();
              PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            Location spawn = warp.getLocation();
             stmt.setString(1, warp.getName());
-            stmt.setString(2, warp.getLocation().getWorld().getName());
-            stmt.setDouble(3, warp.getLocation().getX());
-            stmt.setDouble(4, warp.getLocation().getY());
-            stmt.setDouble(5, warp.getLocation().getZ());
-            stmt.setFloat(6, warp.getLocation().getYaw());
-            stmt.setFloat(7, warp.getLocation().getPitch());
+            stmt.setString(2, spawn.getWorld().getName());
+            stmt.setDouble(3, spawn.getX());
+            stmt.setDouble(4, spawn.getY());
+            stmt.setDouble(5, spawn.getZ());
+            stmt.setFloat(6, spawn.getYaw());
+            stmt.setFloat(7, spawn.getPitch());
             stmt.setBoolean(8, warp.isEvent());
             stmt.setBoolean(9, warp.isActive());
             stmt.setLong(10, warp.getCreatedAt());
+            stmt.setInt(11, warp.getPvpRadius());
             stmt.executeUpdate();
 
             ResultSet rs = stmt.getGeneratedKeys();
@@ -45,7 +54,7 @@ public class WarpDAO {
 
     public Warp getWarp(int id) {
         String sql = "SELECT * FROM warps WHERE id = ?";
-        try (Connection conn = plugin.getDatabaseManager().getConnection();
+        try (Connection conn = connection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, id);
             ResultSet rs = stmt.executeQuery();
@@ -61,8 +70,9 @@ public class WarpDAO {
     public List<Warp> getAllWarps() {
         List<Warp> warps = new ArrayList<>();
         String sql = "SELECT * FROM warps";
-        try (Connection conn = plugin.getDatabaseManager().getConnection();
+        try (Connection conn = connection();
              Statement stmt = conn.createStatement()) {
+            WarpSchema.migrate(conn);
             ResultSet rs = stmt.executeQuery(sql);
             while (rs.next()) {
                 warps.add(extractWarp(rs));
@@ -73,26 +83,35 @@ public class WarpDAO {
         return warps;
     }
 
-    public void updateWarp(Warp warp) {
-        String sql = "UPDATE warps SET is_active = ? WHERE id = ?";
-        try (Connection conn = plugin.getDatabaseManager().getConnection();
+    public boolean updateWarp(Warp warp) {
+        String sql = "UPDATE warps SET is_active=?, pvp_radius=?, world=?, x=?, y=?, z=?, yaw=?, pitch=? WHERE id=?";
+        Location loc = warp.getLocation();
+        try (Connection conn = connection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setBoolean(1, warp.isActive());
-            stmt.setInt(2, warp.getId());
-            stmt.executeUpdate();
+            stmt.setInt(2, warp.getPvpRadius());
+            stmt.setString(3, loc.getWorld().getName());
+            stmt.setDouble(4, loc.getX());
+            stmt.setDouble(5, loc.getY());
+            stmt.setDouble(6, loc.getZ());
+            stmt.setFloat(7, loc.getYaw());
+            stmt.setFloat(8, loc.getPitch());
+            stmt.setInt(9, warp.getId());
+            return stmt.executeUpdate() == 1;
         } catch (SQLException e) {
             plugin.getLogger().severe("Erreur updateWarp : " + e.getMessage());
+            return false;
         }
     }
 
-    public void deleteWarp(int id) {
-        String sql = "DELETE FROM warps WHERE id = ?";
-        try (Connection conn = plugin.getDatabaseManager().getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
+    public boolean deleteWarp(int id) {
+        try (Connection conn = connection();
+             PreparedStatement stmt = conn.prepareStatement("DELETE FROM warps WHERE id = ?")) {
             stmt.setInt(1, id);
-            stmt.executeUpdate();
+            return stmt.executeUpdate() == 1;
         } catch (SQLException e) {
             plugin.getLogger().severe("Erreur deleteWarp : " + e.getMessage());
+            return false;
         }
     }
 
@@ -110,7 +129,7 @@ public class WarpDAO {
                 ),
                 rs.getBoolean("is_event"),
                 rs.getBoolean("is_active"),
-                rs.getLong("created_at")
+                rs.getLong("created_at"), rs.getInt("pvp_radius")
         );
     }
 }

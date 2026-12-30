@@ -18,10 +18,11 @@ def build(base, output):
     classes.mkdir()
     sources = [f for f in (PLUGIN / "discord").rglob("*.java") if f.stem not in {
         "PaperDiscordHost", "DiscordConfig", "DiscordRelay", "SupabaseSync", "WantedTrackerTask"}]
+    sources.append(PLUGIN / "events/Quiz.java")
     sources.extend((PLUGIN / "chatbot/faq").glob("*.java"))
     sources.extend(PLUGIN / "database" / (name + ".java") for name in (
         "SqlTransaction", "DailyClaimRepository", "DiscordPaymentRepository",
-        "PlayerBalanceRepository", "DiscordLinkRepository"))
+        "PlayerBalanceRepository", "DiscordLinkRepository", "EventBets"))
     subprocess.run(["javac", "--release", "25", "-encoding", "UTF-8", "-proc:none",
                     "-cp", str(base), "-d", str(classes), *map(str, sorted(sources))], check=True)
 

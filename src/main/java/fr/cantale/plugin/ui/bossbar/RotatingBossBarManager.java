@@ -279,7 +279,9 @@ public class RotatingBossBarManager implements Listener {
             ChatReactionManager.ActiveReaction reaction = systems.getChatReactionManager().getActive();
             if (reaction != null) {
                 String reactionTitle;
-                if (reaction.getType() == ChatReactionManager.ReactionType.SCRAMBLE) {
+                if (reaction.getType() == ChatReactionManager.ReactionType.QUIZ) {
+                    reactionTitle = color("&8[&6Quiz&8] &e" + reaction.getQuiz().question());
+                } else if (reaction.getType() == ChatReactionManager.ReactionType.SCRAMBLE) {
                     reactionTitle = color("&8[&6Réaction&8] &eMot mélangé en cours — tape le mot !");
                 } else {
                     String blockLabel = reaction.getBlock() != null

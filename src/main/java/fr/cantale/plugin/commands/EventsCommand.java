@@ -16,9 +16,11 @@ import java.util.Locale;
 public class EventsCommand implements CommandExecutor, TabCompleter {
 
     private final CantalePlugin plugin;
+    private final WarpCommand destinations;
 
     public EventsCommand(CantalePlugin plugin) {
         this.plugin = plugin;
+        destinations = new WarpCommand(plugin);
     }
 
     @Override
@@ -26,16 +28,25 @@ public class EventsCommand implements CommandExecutor, TabCompleter {
         MinigameManager games = plugin.getMinigameManager();
         if (args.length == 0) {
             if (sender instanceof Player player) {
-                plugin.getWarpManager().listEvents(player);
+                destinations.execute(player, args, true);
             }
             sender.sendMessage("§8[§6Events§8] §7" + (games == null ? "Moteur indisponible." : games.statusLine()));
-            sender.sendMessage("§7/events join|spectate|leave · staff : /events start <type> · /events stop");
+            sender.sendMessage("§7/events join [nom] · spectate · leave · pari");
+            if (destinations.admin(sender)) sender.sendMessage("§b/events start <type> [tournoi] [nom] · /events stop");
             return true;
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
         if (!(sender instanceof Player player) && !sub.equals("start") && !sub.equals("stop") && !sub.equals("status")) {
             sender.sendMessage("§cCette commande est réservée aux joueurs.");
             return true;
+        }
+        if (sender instanceof Player p && sub.equals("pari"))
+            return BetCommand.execute(plugin, p, args, destinations.admin(p));
+        if (sender instanceof Player p && WarpCommand.handles(sub)) return destinations.execute(p, args, true);
+        if (sender instanceof Player p && sub.equals("join") && args.length > 1) {
+            String[] tp = args.clone();
+            tp[0] = "tp";
+            return destinations.execute(p, tp, true);
         }
         if (games == null) {
             sender.sendMessage("§cMoteur d'events indisponible.");
@@ -61,25 +72,33 @@ public class EventsCommand implements CommandExecutor, TabCompleter {
                 }
             }
             case "start" -> {
-                if (!sender.hasPermission("cantale.admin") && !sender.hasPermission("cantale.moderator")) {
-                    sender.sendMessage("§cStaff uniquement.");
+                if (!destinations.admin(sender)) {
+                    sender.sendMessage("§cAdministrateurs et propriétaires uniquement.");
                     return true;
                 }
                 if (args.length < 2) {
-                    sender.sendMessage("§cUsage : /events start <arena|parkour|dropper|koth|manhunt|uhc> [tournoi]");
+                    sender.sendMessage("§cUsage : /events start <arena|parkour|dropper|koth|manhunt|uhc> [tournoi] [nom]");
                     return true;
                 }
                 MinigameType type = MinigameType.parse(args[1]);
                 boolean tournament = args.length >= 3 && args[2].equalsIgnoreCase("tournoi");
-                String err = games.startEvent(type, tournament, sender.getName());
+                int index = tournament ? 3 : 2;
+                var spawn = args.length > index ? plugin.getWarpManager().findWarp(args[index]) : null;
+                if (args.length > index && (args.length != index + 1 || spawn == null)) {
+                    sender.sendMessage("§cPoint inconnu. /events start <type> [tournoi] [nom]");
+                    return true;
+                }
+                String err = games.startEvent(type, tournament, sender.getName(), spawn);
                 sender.sendMessage(err == null ? "§aEvent lancé." : "§c" + err);
             }
             case "stop" -> {
-                if (!sender.hasPermission("cantale.admin") && !sender.hasPermission("cantale.moderator")) {
-                    sender.sendMessage("§cStaff uniquement.");
+                if (!destinations.admin(sender)) {
+                    sender.sendMessage("§cAdministrateurs et propriétaires uniquement.");
                     return true;
                 }
-                games.end("staff");
+                if (args.length != 1) sender.sendMessage("§e/events stop · Pour fermer un point, /events close <nom>");
+                else if (games.isActive()) games.end("staff");
+                else sender.sendMessage("§7Aucun mini-jeu à arrêter.");
             }
             case "status" -> sender.sendMessage("§8[§6Events§8] §7" + games.statusLine());
             default -> sender.sendMessage("§7/events [join|spectate|leave|status]");
@@ -89,17 +108,27 @@ public class EventsCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        var opts = new ArrayList<>(destinations.suggestions(sender, args, true));
+        boolean admin = destinations.admin(sender);
         if (args.length == 1) {
-            List<String> opts = new ArrayList<>(List.of("join", "spectate", "leave", "status"));
-            if (sender.hasPermission("cantale.admin") || sender.hasPermission("cantale.moderator")) {
-                opts.add("start");
-                opts.add("stop");
+            opts.addAll(List.of("join", "spectate", "leave", "status", "pari"));
+            if (admin) opts.addAll(List.of("start", "stop"));
+        } else if (args[0].equalsIgnoreCase("pari")) {
+            if (args.length == 2) {
+                opts.addAll(List.of("info", "miser"));
+                if (admin) opts.addAll(List.of("creer", "fermer", "resultat", "annuler"));
             }
-            return opts.stream().filter(s -> s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+            if (admin && args.length == 4 && args[1].equalsIgnoreCase("creer"))
+                opts.addAll(fr.cantale.plugin.database.EventBets.TYPES);
+        } else if (admin && args[0].equalsIgnoreCase("start")) {
+            if (args.length == 2) opts.addAll(List.of("arena", "parkour", "dropper", "koth", "manhunt", "uhc"));
+            if (args.length == 3) opts.add("tournoi");
+            if (args.length == 3 || (args.length == 4 && args[2].equalsIgnoreCase("tournoi"))) {
+                for (var w : plugin.getWarpManager().getWarps())
+                    if (w.isEvent() && w.isActive()) opts.add(w.getName());
+            }
         }
-        if (args.length == 2 && args[0].equalsIgnoreCase("start")) {
-            return List.of("arena", "parkour", "dropper", "koth", "manhunt", "uhc");
-        }
-        return List.of();
+        String prefix = args[args.length - 1].toLowerCase(Locale.ROOT);
+        return opts.stream().filter(s -> s.toLowerCase(Locale.ROOT).startsWith(prefix)).toList();
     }
 }

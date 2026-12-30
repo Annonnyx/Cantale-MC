@@ -64,16 +64,20 @@ public class CombatTagListener implements Listener {
         Location to = event.getTo();
         if (to == null) return;
 
-        // Même chunk : pas de changement de claim possible
-        if (from.getWorld() == to.getWorld()
-                && from.getBlockX() >> 4 == to.getBlockX() >> 4
-                && from.getBlockZ() >> 4 == to.getBlockZ() >> 4) {
-            return;
-        }
+        // Un rayon de warp peut traverser un chunk, voire un même bloc.
+        if (from.getWorld() == to.getWorld() && from.getX() == to.getX() && from.getZ() == to.getZ()) return;
 
         Player player = event.getPlayer();
         if (!combatTagManager.isInCombat(player)) return;
 
+        var warps = plugin.getWarpManager();
+        if (warps != null && warps.isPvpProtected(to) && !warps.isPvpProtected(from)) {
+            event.setCancelled(true);
+            sendSafeZoneBlockedMessage(player);
+            return;
+        }
+        if (from.getWorld() == to.getWorld() && from.getBlockX() >> 4 == to.getBlockX() >> 4
+                && from.getBlockZ() >> 4 == to.getBlockZ() >> 4) return;
         boolean fromSafe = combatTagManager.isNoPvpZone(player, from);
         boolean toSafe = combatTagManager.isNoPvpZone(player, to);
         if (fromSafe || !toSafe) return;

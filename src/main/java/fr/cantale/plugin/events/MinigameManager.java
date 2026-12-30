@@ -8,6 +8,7 @@ import fr.cantale.plugin.world.WorldTopology;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import fr.cantale.plugin.teleport.Warp;
 import org.bukkit.World;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
@@ -77,6 +78,22 @@ public final class MinigameManager {
     }
 
     public synchronized String startEvent(MinigameType type, boolean tournament, String actor) {
+        return startEvent(type, tournament, actor, null);
+    }
+
+    public Location respawn(UUID id) {
+        if (!isParticipant(id) || session.spawn == null) return null;
+        Location point = session.spawn.getLocation();
+        return point.isWorldLoaded() ? point : null;
+    }
+
+    public boolean usesSpawn(int id) {
+        return isActive() && session.spawn != null && session.spawn.getId() == id;
+    }
+
+    public synchronized String startEvent(MinigameType type, boolean tournament, String actor, Warp spawn) {
+        if (spawn != null && (!spawn.isEvent() || !spawn.isActive() || !spawn.getLocation().isWorldLoaded()))
+            return "Point d’événement fermé ou indisponible.";
         if (type == null) {
             return "Type d'event inconnu.";
         }
@@ -84,6 +101,7 @@ public final class MinigameManager {
             return "Un event est déjà en cours.";
         }
         session = new MinigameSession(type, tournament, System.currentTimeMillis() / 1000L);
+        session.spawn = spawn;
         bossBar = Bukkit.createBossBar("§6" + type.french(), BarColor.YELLOW, BarStyle.SOLID);
         String announce = "§8[§6Events§8] §e" + type.french()
                 + (tournament ? " §7(tournoi)" : "")
@@ -107,13 +125,20 @@ public final class MinigameManager {
         if (session.contains(player.getUniqueId())) {
             return "Tu es déjà dans l'event.";
         }
+        if ((plugin.getCombatTagManager() != null && plugin.getCombatTagManager().isInCombat(player))
+                || (plugin.getCombattantManager() != null && plugin.getCombattantManager().isCombattant(player.getUniqueId())))
+            return "Impossible de rejoindre en combat ou en mode combattant.";
+        plugin.getTeleportDelayManager().cancelPending(player);
         snapshot(player);
         session.players.add(player.getUniqueId());
         session.lastMove.put(player.getUniqueId(), System.currentTimeMillis() / 1000L);
         session.scores.put(player.getUniqueId(), 0);
         confiscateCantalame(player);
         player.setGameMode(GameMode.SURVIVAL);
-        teleportToArena(player);
+        if (!teleportToArena(player)) {
+            restore(player);
+            return "Téléportation refusée. Inscription annulée.";
+        }
         if (bossBar != null) {
             bossBar.addPlayer(player);
         }
@@ -128,10 +153,17 @@ public final class MinigameManager {
         if (session.contains(player.getUniqueId())) {
             return "Tu es déjà dans l'event.";
         }
+        if ((plugin.getCombatTagManager() != null && plugin.getCombatTagManager().isInCombat(player))
+                || (plugin.getCombattantManager() != null && plugin.getCombattantManager().isCombattant(player.getUniqueId())))
+            return "Impossible de rejoindre en combat ou en mode combattant.";
+        plugin.getTeleportDelayManager().cancelPending(player);
         snapshot(player);
         session.spectators.add(player.getUniqueId());
         player.setGameMode(GameMode.SPECTATOR);
-        teleportToArena(player);
+        if (!teleportToArena(player)) {
+            restore(player);
+            return "Téléportation refusée. Inscription annulée.";
+        }
         if (bossBar != null) {
             bossBar.addPlayer(player);
         }
@@ -199,7 +231,7 @@ public final class MinigameManager {
         }
         long elapsed = System.currentTimeMillis() / 1000L - session.startedAt;
         long remain = Math.max(0, session.durationSeconds - elapsed);
-        return session.type.french() + " — " + session.players.size() + " joueur(s), "
+        return session.type.french() + (session.spawn == null ? "" : " · " + session.spawn.getName()) + " — " + session.players.size() + " joueur(s), "
                 + remain + " s restantes. /events join|spectate|leave";
     }
 
@@ -273,6 +305,8 @@ public final class MinigameManager {
         if (session != null) {
             session.players.remove(player.getUniqueId());
             session.spectators.remove(player.getUniqueId());
+            session.scores.remove(player.getUniqueId());
+            session.lastMove.remove(player.getUniqueId());
         }
         if (bossBar != null) {
             bossBar.removePlayer(player);
@@ -284,8 +318,8 @@ public final class MinigameManager {
         Location back = ending.returns.get(player.getUniqueId());
         GameMode mode = ending.modes.getOrDefault(player.getUniqueId(), GameMode.SURVIVAL);
         player.setGameMode(mode);
-        if (back != null) {
-            player.teleport(back);
+        if (back != null && (!back.isWorldLoaded() || !player.teleport(back))) {
+            player.sendMessage("§cRetour impossible. Utilise /spawn dès que possible.");
         }
         if (stored != null) {
             player.getInventory().addItem(stored).values()
@@ -314,13 +348,17 @@ public final class MinigameManager {
         }
     }
 
-    private void teleportToArena(Player player) {
+    private boolean teleportToArena(Player player) {
+        if (session.spawn != null) {
+            Location location = session.spawn.getLocation();
+            return location.isWorldLoaded() && player.teleport(location);
+        }
         World world = Bukkit.getWorld(WorldTopology.WARZONE);
         if (world == null) {
             world = player.getWorld();
         }
         Location spawn = world.getSpawnLocation().clone().add(0.5, 0, 0.5);
-        player.teleport(spawn);
+        return player.teleport(spawn);
     }
 
     private void reward(MinigameSession ending) {

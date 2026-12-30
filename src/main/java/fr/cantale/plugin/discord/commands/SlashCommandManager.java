@@ -124,6 +124,13 @@ public class SlashCommandManager extends ListenerAdapter {
                 .addOption(OptionType.INTEGER, "nombre", "Nombre de messages (1-100)", true)
                 .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.MESSAGE_MANAGE)),
 
+            Commands.slash("quiz", "Teste tes connaissances de Minecraft et de Cantale"),
+            Commands.slash("paris", "Voir les paris en Cantox et leurs résultats, mises en jeu uniquement")
+                .addOption(OptionType.STRING, "id", "Identifiant du pari", false),
+            Commands.slash("defis", "Objectif et classement des défis de royaume en jeu"),
+            Commands.slash("modstats", "Tableau de bord privé de la modération et des tickets")
+                .addOptions(new OptionData(OptionType.INTEGER, "jours", "Période de 1 à 30 jours, 7 par défaut").setRequiredRange(1, 30))
+                .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.MODERATE_MEMBERS)),
             Commands.slash("infractions", "Voir les sanctions d'un membre")
                 .addOption(OptionType.USER, "utilisateur", "Membre à inspecter", true)
                 .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.MODERATE_MEMBERS)),
@@ -294,7 +301,7 @@ public class SlashCommandManager extends ListenerAdapter {
         if (member == null) return;
 
         Permission needed = switch (event.getName()) {
-            case "warn", "mute", "infractions", "giveaway", "modconfig" -> Permission.MODERATE_MEMBERS;
+            case "warn", "mute", "infractions", "giveaway", "modconfig", "modstats" -> Permission.MODERATE_MEMBERS;
             case "ban" -> Permission.BAN_MEMBERS;
             case "kick" -> Permission.KICK_MEMBERS;
             case "clear" -> Permission.MESSAGE_MANAGE;
@@ -326,6 +333,25 @@ public class SlashCommandManager extends ListenerAdapter {
             case "miseajour" -> handleMiseAJour(event, member);
             case "tournoi" -> handleTournoi(event, member);
             case "event" -> handleEvent(event, member);
+            case "quiz" -> QuizCommand.start(event);
+            case "paris" -> {
+                var id = event.getOption("id");
+                event.deferReply(true).queue(hook -> plugin.getDiscordBot().store().submit("paris",
+                        db -> fr.cantale.plugin.database.EventBets.list(db, id == null ? null : id.getAsString(), null),
+                        text -> hook.editOriginal(text + "\nMises en jeu avec `/events pari`.").setAllowedMentions(java.util.Set.of()).queue(),
+                        () -> hook.editOriginal("Les paris sont indisponibles.").queue()));
+            }
+            case "defis" -> event.deferReply(true).queue(hook -> plugin.getDiscordBot().store().submit("défis",
+                    db -> fr.cantale.plugin.discord.ChallengeBoard.read(db, config.getGuildId(), System.currentTimeMillis()),
+                    text -> hook.editOriginal(text).setAllowedMentions(java.util.Set.of()).queue(),
+                    () -> hook.editOriginal("Le classement est indisponible.").queue()));
+            case "modstats" -> {
+                int days = event.getOption("jours") == null ? 7 : event.getOption("jours").getAsInt();
+                event.deferReply(true).queue(hook -> plugin.getDiscordBot().store().submit("tableau de modération",
+                        db -> fr.cantale.plugin.discord.SupportHistory.summary(db, event.getGuild().getId(), days, System.currentTimeMillis()),
+                        summary -> hook.editOriginal(summary.describe(days)).queue(),
+                        () -> hook.editOriginal("Historique indisponible. Réessaie dans un instant.").queue()));
+            }
             case "bot-etat" -> modConfigPanel.diagnose(event);
             case "rappel-bump" -> modConfigPanel.bump(event);
             case "modconfig" -> {
@@ -1200,6 +1226,10 @@ public class SlashCommandManager extends ListenerAdapter {
     @Override
     public void onButtonInteraction(@NotNull ButtonInteractionEvent event) {
         if (event.getGuild() != null && event.getGuild().getIdLong() != config.getGuildId()) return;
+        if (event.getGuild() != null && event.getComponentId().startsWith("quiz:")) {
+            QuizCommand.answer(event);
+            return;
+        }
         if (event.getGuild() != null && event.getComponentId().startsWith("feedback:")) {
             feedback(event);
             return;

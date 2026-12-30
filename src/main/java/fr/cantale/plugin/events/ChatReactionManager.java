@@ -17,12 +17,13 @@ import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Mini-événements chat aléatoires (scramble / premier à casser un bloc).
+ * Mini-événements chat aléatoires (quiz / scramble / premier à casser un bloc).
  * Cap journalier configurable (8–9/jour), récompenses Cantox + stats leaderboard.
  */
 public class ChatReactionManager {
 
     public enum ReactionType {
+        QUIZ,
         SCRAMBLE,
         BLOCK_BREAK
     }
@@ -31,15 +32,22 @@ public class ChatReactionManager {
         private final ReactionType type;
         private final String answer;
         private final Material block;
+        private final Quiz quiz;
         private final long startedAtMs;
 
         ActiveReaction(ReactionType type, String answer, Material block) {
+            this(type, answer, block, null);
+        }
+
+        ActiveReaction(ReactionType type, String answer, Material block, Quiz quiz) {
+            this.quiz = quiz;
             this.type = type;
             this.answer = answer;
             this.block = block;
             this.startedAtMs = System.currentTimeMillis();
         }
 
+        public Quiz getQuiz() { return quiz; }
         public ReactionType getType() { return type; }
         public String getAnswer() { return answer; }
         public Material getBlock() { return block; }
@@ -50,7 +58,7 @@ public class ChatReactionManager {
     private final EventsConfig config;
     private final Random random = new Random();
 
-    private ActiveReaction active;
+    private volatile ActiveReaction active;
     private int eventsToday;
     private int dayOfYear = -1;
     private BukkitTask timeoutTask;
@@ -84,9 +92,11 @@ public class ChatReactionManager {
         return active;
     }
 
-    public boolean tryWinScramble(Player player, String message) {
-        ActiveReaction current = active;
-        if (current == null || current.getType() != ReactionType.SCRAMBLE) return false;
+    public boolean tryWinChat(Player player, String message, ActiveReaction current) {
+        if (current == null || current != active || !player.isOnline()) return false;
+        if (current.getType() == ReactionType.QUIZ)
+            return current.getQuiz().accepts(message) && completeWin(player);
+        if (current.getType() != ReactionType.SCRAMBLE) return false;
         if (message == null) return false;
         String normalized = message.trim().toLowerCase(Locale.ROOT);
         if (!normalized.equals(current.getAnswer())) return false;
@@ -109,7 +119,11 @@ public class ChatReactionManager {
         int reward = ThreadLocalRandom.current().nextInt(
                 config.getChatRewardMin(), config.getChatRewardMax() + 1);
 
-        plugin.getEconomyManager().deposit(player, reward);
+        if (!plugin.getEconomyManager().deposit(player, reward)) {
+            player.sendMessage("§cBonne réponse, mais versement indisponible. Le staff peut vérifier le journal.");
+            plugin.getLogger().warning("[Réaction] Versement non confirmé · " + player.getUniqueId() + " · " + reward + " Cantox");
+            return false;
+        }
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () ->
                 plugin.getPlayerDAO().incrementChatReactions(player.getUniqueId()));
         if (plugin.getCollectionManager() != null) {
@@ -176,7 +190,12 @@ public class ChatReactionManager {
         eventsToday++;
 
         boolean scramble = random.nextDouble() < config.getScrambleChance();
-        if (scramble) {
+        if (random.nextInt(4) == 0) {
+            Quiz quiz = Quiz.BANK.get(Quiz.randomIndex());
+            active = new ActiveReaction(ReactionType.QUIZ, quiz.answer(), null, quiz);
+            Bukkit.broadcastMessage("§8[§6Quiz§8] §e" + quiz.question() + " §7· Réponds dans le chat pour gagner "
+                    + config.getChatRewardMin() + " à " + config.getChatRewardMax() + " Cantox !");
+        } else if (scramble) {
             startScramble();
         } else {
             startBlockBreak();
@@ -184,8 +203,9 @@ public class ChatReactionManager {
 
         timeoutTask = Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (active != null) {
-                Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&',
-                        "&8[&6Réaction&8] &7Personne n'a gagné… prochaine réaction bientôt !"));
+                Bukkit.broadcastMessage(active.getType() == ReactionType.QUIZ
+                        ? "§8[§6Quiz§8] §7Temps écoulé. Réponse · §e" + active.getAnswer()
+                        : "§8[§6Réaction§8] §7Personne n’a gagné… prochaine réaction bientôt !");
                 active = null;
             }
         }, config.getChatTimeoutSeconds() * 20L);

@@ -42,6 +42,7 @@ public final class BotStore implements AutoCloseable {
 
     public static void initialize(Connection c) throws SQLException {
         SupportHistory.initialize(c);
+        fr.cantale.plugin.database.EventBets.initialize(c);
         GiveawayStore.initialize(c);
         DiscordOutbox.initialize(c);
         RoleCleanup.initialize(c);

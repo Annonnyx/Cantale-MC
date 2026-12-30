@@ -551,6 +551,7 @@ public class DatabaseManager {
                     yaw REAL NOT NULL,
                     pitch REAL NOT NULL,
                     is_event INTEGER DEFAULT 0,
+                    pvp_radius INTEGER NOT NULL DEFAULT 0,
                     is_active INTEGER DEFAULT 1,
                     created_at INTEGER DEFAULT 0
                 )

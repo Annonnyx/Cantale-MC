@@ -31,12 +31,15 @@ public class SpawnProtection {
             protectedZones.add(new ProtectedZone(spawn, CHUNK_RADIUS, "spawn"));
         }
         
-        // Ajouter tous les warps actifs
+    }
+
+    // Les modifications de warp doivent être visibles immédiatement, sans écraser les zones manuelles.
+    private boolean nearWarp(Location location) {
         for (Warp warp : warpManager.getWarps()) {
-            if (warp.isActive()) {
-                protectedZones.add(new ProtectedZone(warp.getLocation(), CHUNK_RADIUS, "warp:" + warp.getName()));
-            }
+            if (warp.isActive() && new ProtectedZone(warp.getLocation(), CHUNK_RADIUS, warp.getName()).contains(location))
+                return true;
         }
+        return false;
     }
 
     public boolean isProtected(Location location) {
@@ -45,7 +48,7 @@ public class SpawnProtection {
                 return true;
             }
         }
-        return false;
+        return nearWarp(location);
     }
 
     public boolean canClaim(Location location) {

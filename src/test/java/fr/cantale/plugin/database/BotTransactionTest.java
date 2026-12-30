@@ -404,4 +404,161 @@ class BotTransactionTest {
             assertTrue(RoleCleanup.reserve(db,101).stream().anyMatch(j -> j.discord().equals("after")));
         }
     }
+
+    @Test void moderationPeriodIsPrivateAndScoped() throws Exception {
+        try (var db = pool.getConnection()) {
+            long now = CLOCK.millis();
+            String[] sources = {"AUTO","DISCORD","MINECRAFT","TICKET","TICKET","AUTO","DISCORD","AUTO"};
+            String[] results = {"Confirmé","MP non remis","Relais jeu","Ouvert","Fermé","En attente","Confirmé","Confirmé"};
+            for (int i = 0; i < sources.length; i++) {
+                new SupportHistory.Entry("dash-" + i, i == 6 ? "other" : "dashboard", i == 5 ? "bob" : "alice",
+                        sources[i], "actor", "test", "secret", results[i], now - (i == 7 ? 86_400_000L : 0)).append(db);
+            }
+            var summary = SupportHistory.summary(db, "dashboard", 1, now);
+            assertEquals(new SupportHistory.Summary(2, 1, 1, 1, 1, 1, 2, 1), summary);
+            assertFalse(summary.describe(1).contains("secret"));
+            assertThrows(IllegalArgumentException.class, () -> SupportHistory.summary(db, "dashboard", 31, now));
+        }
+    }
+
+    @Test void warpMigrationIsRepeatableAndPreservesLegacyDefaults() throws Exception {
+        try (var db = pool.getConnection(); var stmt = db.createStatement()) {
+            stmt.execute("CREATE TABLE warps (id INTEGER PRIMARY KEY, name VARCHAR(32))");
+            stmt.execute("INSERT INTO warps VALUES (1,'legacy')");
+            WarpSchema.migrate(db);
+            WarpSchema.migrate(db);
+            try (var row = stmt.executeQuery("SELECT pvp_radius FROM warps WHERE id=1")) {
+                assertTrue(row.next());
+                assertEquals(0, row.getInt(1));
+            }
+        }
+    }
+
+    @Test void boardIgnoresStaleUpdatesAndExpires() throws Exception {
+        try (var db = pool.getConnection()) {
+            assertTrue(ChallengeBoard.publish(db, 100, "en cours", 100, 200));
+            assertTrue(ChallengeBoard.publish(db, 100, "final", 120, 300));
+            assertFalse(ChallengeBoard.publish(db, 100, "retard", 110, 200));
+            assertTrue(ChallengeBoard.read(db, 100, 210).startsWith("final"));
+            assertFalse(ChallengeBoard.read(db, 101, 210).contains("final"));
+            assertFalse(ChallengeBoard.read(db, 100, 300).contains("final"));
+        }
+    }
+
+    @Test void mutualPoolConservesCantoxAndSettlesOnce() throws Exception {
+        UUID admin = UUID.randomUUID(), a = player("alice",100), b = player("bob",100), c = player("celine",100);
+        try (var db = pool.getConnection()) {
+            EventBets.create(db, admin, "finale", "team", "Bleu", "Rouge", 5);
+            assertTrue(EventBets.stake(db, admin, "finale", "Bleu", 1).contains("organisateur"));
+            assertTrue(EventBets.stake(db, b, "finale", "Rouge", 200).contains("insuffisant"));
+            assertTrue(EventBets.stake(db, b, "finale", "Vert", 1).contains("Choisis"));
+        }
+        var submissions = race(i -> () -> {
+            try (var db = pool.getConnection()) {
+                return EventBets.stake(db, a, "FINALE", "bleu", 2);
+            }
+        });
+        assertEquals(1, submissions.stream().filter(s -> s.contains("enregistrée")).count());
+        assertEquals(98, balance(a));
+        try (var db = pool.getConnection()) {
+            EventBets.stake(db, b, "finale", "Bleu", 1);
+            EventBets.stake(db, c, "finale", "Rouge", 4);
+            assertTrue(EventBets.list(db, null, null).contains("7 Cantox"));
+            assertTrue(EventBets.settle(db, admin, "finale", "Bleu").contains("Ferme"));
+            EventBets.close(db, "finale");
+            assertTrue(EventBets.stake(db, UUID.randomUUID(), "finale", "Bleu", 100).contains("fermées"));
+            assertTrue(EventBets.settle(db, a, "finale", "Bleu").contains("arbitrer"));
+        }
+        var payouts = race(i -> () -> {
+            try (var db = pool.getConnection()) {
+                return EventBets.settle(db, admin, "finale", "Bleu");
+            }
+        });
+        assertEquals(1, payouts.stream().filter(s -> s.contains("répartis")).count());
+        assertEquals(103, balance(a));
+        assertEquals(101, balance(b));
+        assertEquals(96, balance(c));
+        try (var db = pool.getConnection()) {
+            assertTrue(EventBets.list(db, "finale", a).contains("reçu 5"));
+            assertFalse(EventBets.list(db, "finale", null).contains("reçu"));
+        }
+    }
+
+    @Test void rollbackAndRefund() throws Exception {
+        UUID admin = UUID.randomUUID(), full = player("max",5000), other = player("other",100);
+        try (var db = pool.getConnection()) {
+            EventBets.create(db, admin, "duel", "pvp", "aa", "bb", 1);
+            EventBets.stake(db, full, "duel", "aa", 10);
+            EventBets.stake(db, other, "duel", "bb", 15);
+            EventBets.close(db, "duel");
+            assertThrows(SQLException.class, () -> EventBets.settle(db, admin, "duel", "aa"));
+            assertTrue(EventBets.settle(db, admin, "duel", null).contains("remboursés"));
+            EventBets.create(db, admin, "war", "guerre", "aa", "bb", 1);
+            EventBets.stake(db, other, "war", "bb", 10);
+            BotStore.update(db, "UPDATE event_bets SET closes_ms=0 WHERE code='war'");
+            assertTrue(EventBets.stake(db, full, "war", "aa", 10).contains("fermées"));
+            assertTrue(EventBets.settle(db, admin, "war", "aa").contains("remboursés"));
+        }
+        assertEquals(5000, balance(full));
+        assertEquals(100, balance(other));
+    }
+
+    @Test void concurrentMarketsShareOneBalance() throws Exception {
+        UUID admin = UUID.randomUUID(), bettor = player("shared", 100);
+        try (var db = pool.getConnection()) {
+            for (int i = 0; i < 2; i++)
+                EventBets.create(db, admin, "pool" + i, "tournoi", "red", "blue", 5);
+        }
+        var result = race(i -> () -> {
+            try (var db = pool.getConnection()) {
+                return EventBets.stake(db, bettor, "pool" + i, "red", 75);
+            }
+        });
+        assertEquals(1, result.stream().filter(s -> s.contains("enregistrée")).count());
+        assertEquals(25, balance(bettor));
+        try (var db = pool.getConnection()) {
+            for (int i = 0; i < 2; i++) EventBets.settle(db, admin, "pool" + i, null);
+        }
+        assertEquals(100, balance(bettor));
+    }
+
+    @Test void simultaneousCancellationAndStakeCannotLoseMoney() throws Exception {
+        UUID admin = UUID.randomUUID(), bettor = player("refund", 1000);
+        try (var db = pool.getConnection()) {
+            EventBets.create(db, admin, "race", "pvp", "aa", "bb", 3);
+            assertTrue(EventBets.stake(db, bettor, "race", "aa", 0).contains("Mise de"));
+            assertTrue(EventBets.stake(db, bettor, "race", "aa", 1001).contains("Mise de"));
+        }
+        race(i -> () -> {
+            try (var db = pool.getConnection()) {
+                return i == 0 ? EventBets.stake(db, bettor, "race", "aa", 1000)
+                        : EventBets.settle(db, admin, "race", null);
+            }
+        });
+        assertEquals(1000, balance(bettor));
+        try (var db = pool.getConnection()) {
+            assertTrue(EventBets.list(db, "race", bettor).contains("remboursé"));
+            assertTrue(EventBets.create(db, admin, "RACE", "pvp", "aa", "bb", 3).contains("déjà"));
+            assertTrue(EventBets.stake(db, bettor, "race", "aa", 1).contains("fermées"));
+            assertTrue(EventBets.settle(db, admin, "race", "aa").contains("traité"));
+        }
+    }
+
+    @Test void migrationRetainsModerationAndBetReceipts() throws Exception {
+        UUID admin = UUID.randomUUID(), bettor = player("restart", 600);
+        try (var db = pool.getConnection()) {
+            new SupportHistory.Entry("persist", "legacy", "subject", "AUTO", "bot", "test",
+                    "test", "Confirmé", CLOCK.millis()).append(db);
+            EventBets.create(db, admin, "persist", "team", "North", "South", 5);
+            EventBets.stake(db, bettor, "persist", "North", 250);
+            BotStore.initialize(db);
+            assertEquals(1, SupportHistory.summary(db, "legacy", 7, CLOCK.millis()).confirmed());
+            assertTrue(EventBets.list(db, "persist", bettor).contains("mise 250"));
+            assertFalse(EventBets.list(db, "persist", UUID.randomUUID()).contains("mise 250"));
+            EventBets.settle(db, admin, "persist", null);
+            BotStore.initialize(db);
+            assertTrue(EventBets.list(db, "persist", bettor).contains("reçu 250"));
+        }
+        assertEquals(600, balance(bettor));
+    }
 }

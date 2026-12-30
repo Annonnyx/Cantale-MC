@@ -330,11 +330,13 @@ public class FactionEventManager {
                 "&8[&6Event Royaume&8] &7Durée : &e" + config.getFactionDurationMinutes()
                         + " min&7. Top 5 récompensés !"));
 
+        publishBoard(title, description, false);
         scoreboard.showForAll(this);
         if (scoreboardTask != null) scoreboardTask.cancel();
         scoreboardTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             if (!isActive()) return;
             scoreboard.updateAll(this);
+            if (System.currentTimeMillis() - lastPublication >= 30_000L) publishBoard(title, description, false);
         }, 40L, 40L);
 
         if (endTask != null) endTask.cancel();
@@ -371,6 +373,7 @@ public class FactionEventManager {
         if (activeType == null) return;
         FactionEventType type = activeType;
         Material target = activeTarget;
+        publishBoard(type.getTargetedDisplayName(target), type.getTargetedDescription(target), true);
         activeType = null;
         activeTarget = null;
         if (scoreboardTask != null) {
@@ -380,7 +383,7 @@ public class FactionEventManager {
         scoreboard.clearAll();
 
         List<Map.Entry<Integer, Integer>> ranking = new ArrayList<>(factionPoints.entrySet());
-        ranking.sort((a, b) -> Integer.compare(b.getValue(), a.getValue()));
+        ranking.sort(Map.Entry.<Integer,Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()));
 
         Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&',
                 "&8[&6Event Royaume&8] &eFin de l'événement &f"
@@ -424,6 +427,30 @@ public class FactionEventManager {
         factionPoints.clear();
         participants.clear();
         lastEventEndedAtMs = System.currentTimeMillis();
+    }
+
+    private long lastPublication;
+
+    private void publishBoard(String title, String objective, boolean finished) {
+        var bot = plugin.getDiscordBot();
+        if (bot == null || bot.getConfig().getGuildId() == 0) return;
+        long guild = bot.getConfig().getGuildId();
+        long now = Math.max(lastPublication + 1, System.currentTimeMillis());
+        lastPublication = now;
+        StringBuilder text = new StringBuilder("**").append(title).append("** · ")
+                .append(finished ? "Classement final" : "Fin <t:" + endsAtMs / 1000 + ":R>\n" + objective);
+        var leaders = factionPoints.entrySet().stream()
+                .sorted(Map.Entry.<Integer,Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
+                .limit(5).toList();
+        if (leaders.isEmpty()) text.append("\nAucun point marqué.");
+        for (int i = 0; i < leaders.size(); i++) {
+            var leader = leaders.get(i);
+            String name = getFactionName(leader.getKey()).replaceAll("[^\\p{L}0-9 _-]", "");
+            text.append("\n").append(i + 1).append(". ").append(name).append(" · ").append(leader.getValue()).append(" pts");
+        }
+        String payload = text.toString();
+        long expires = finished ? now + 86_400_000L : Math.min(endsAtMs, now + 90_000L);
+        bot.store().write("défis", db -> fr.cantale.plugin.discord.ChallengeBoard.publish(db, guild, payload, now, expires));
     }
 
     public String getFactionName(int factionId) {

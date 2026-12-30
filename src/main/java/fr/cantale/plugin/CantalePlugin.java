@@ -289,7 +289,7 @@ public class CantalePlugin extends JavaPlugin {
                         this.cancel();
                     }
                 }
-            }.runTaskTimerAsynchronously(this, 20L * 5, 20L * 10);
+            }.runTaskTimer(this, 20L * 5, 20L * 10);
         }
         // Carte in-game (tuiles FILLED_MAP) : module conservé mais dormant par défaut.
         // La visualisation carte est assurée par le mod client Cantale (bridge cantale:map,
@@ -862,6 +862,7 @@ public class CantalePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.world.WorldRulesListener(this), this);
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.skills.SkillEffectListener(this), this);
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.listeners.WarpProtectionListener(this), this);
+        getServer().getPluginManager().registerEvents(new fr.cantale.plugin.listeners.WarpPvpListener(warpManager), this);
         getServer().getPluginManager().registerEvents(new PlayerListener(this), this);
         getServer().getPluginManager().registerEvents(new ResourcePackStatusListener(this), this);
         getServer().getPluginManager().registerEvents(new ChatListener(this), this);

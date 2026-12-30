@@ -34,7 +34,7 @@ public class WarpProtectionListener implements Listener {
 
     private static final long ZONE_MESSAGE_COOLDOWN_MS = 2000;
 
-    /** Entités « décoratives » inviolables en zone protégée (le PvP et les mobs restent libres). */
+    /** Entités « décoratives » inviolables en zone protégée (règles PvP séparées). */
     private static final Set<EntityType> PROTECTED_ENTITIES = EnumSet.of(
             EntityType.ARMOR_STAND,
             EntityType.ITEM_FRAME,
@@ -170,9 +170,9 @@ public class WarpProtectionListener implements Listener {
 
         Player player = event.getPlayer();
         if (fromWarp == null) {
-            sendZoneMessage(player, "§eVous entrez dans une §6zone protégée§e.");
+            sendZoneMessage(player, "§eVous entrez dans une §6zone de construction protégée§e.");
         } else if (toWarp == null) {
-            sendZoneMessage(player, "§eVous quittez la zone protégée.");
+            sendZoneMessage(player, "§eVous quittez la zone de construction protégée.");
         }
     }
 
