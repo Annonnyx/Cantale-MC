@@ -55,7 +55,7 @@ public class TutorialManager {
             return;
         }
         tutorialProgress.put(uuid, nextProgress);
-        playerDAO.setTutorialProgress(uuid, nextProgress);
+        if (playerDAO.getTutorialProgress(uuid) < 100) playerDAO.setTutorialProgress(uuid, nextProgress);
         sendTutorialStep(player, nextProgress);
     }
 
@@ -90,6 +90,12 @@ public class TutorialManager {
         player.sendMessage(ChatColor.translateAlternateColorCodes('&',
                 "&6=== GUIDE CANTALE ==="));
         player.sendMessage(ChatColor.translateAlternateColorCodes('&', message));
+        String[] topics = {"welcome", "mondes", "royaume_create", "royaume_claim", "money",
+                "mort_respawn", "prestige", "royaume_war", "events", "mc_mods"};
+        String topic = topics[Math.clamp(progress / 10, 0, topics.length - 1)];
+        player.sendMessage(net.kyori.adventure.text.Component.text("En savoir plus · /faq " + topic,
+                net.kyori.adventure.text.format.NamedTextColor.AQUA)
+                .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/faq " + topic)));
         player.sendMessage(ChatColor.translateAlternateColorCodes('&',
                 "&e/guide next &7pour continuer · &e/guide skip &7pour passer"));
     }

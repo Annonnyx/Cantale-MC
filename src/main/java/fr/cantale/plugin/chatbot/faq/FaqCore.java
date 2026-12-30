@@ -1,99 +1,114 @@
 package fr.cantale.plugin.chatbot.faq;
 
 import org.bukkit.plugin.java.JavaPlugin;
-
 import java.io.File;
+import java.time.Clock;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
-/**
- * Cœur du bot FAQ. Exposé aux adaptateurs Minecraft et Discord.
- */
-public class FaqCore {
-
-    private final JavaPlugin plugin;
+public final class FaqCore {
+    public record Reply(FaqEntry entry, boolean broadcast, FaqCooldownManager.Reservation lease,
+                        FaqCooldownManager.Reservation channelLease, FaqRepository.Snapshot snapshot) {}
+    // Une commande explicitement saisie garde son sens avant expansion des synonymes.
+    private static final Map<String, String> COMMANDS = Map.ofEntries(
+            Map.entry("/boutique", "couronnes"), Map.entry("/shop", "shop"), Map.entry("/sell", "sell"),
+            Map.entry("/rshop", "rshop"), Map.entry("/home", "teleport_home"), Map.entry("/warp", "teleport_warp"),
+            Map.entry("/spawn", "teleport_spawn"), Map.entry("/link", "link"), Map.entry("/unlink", "unlink"),
+            Map.entry("/r home", "royaume_home"), Map.entry("/r warp", "royaume_warp"),
+            Map.entry("/r spawn", "royaume_spawn"), Map.entry("/r create", "royaume_create"),
+            Map.entry("/r claim", "royaume_claim"), Map.entry("/r accept", "royaume_join"),
+            Map.entry("/r invite", "royaume_join"), Map.entry("/r bank", "royaume_bank"),
+            Map.entry("/r war", "royaume_war"));
     private final FaqRepository repository;
-    private final FaqCooldownManager cooldownManager;
-    private final FaqLogger logger;
+    private final FaqCooldownManager cooldown = new FaqCooldownManager(Clock.systemUTC());
+    private final FaqFeedback feedback = new FaqFeedback(Clock.systemUTC());
+    public FaqFeedback feedback() { return feedback; }
+    private final FaqLogger logger = new FaqLogger();
+
+    FaqCore(FaqRepository repository) {
+        this.repository = repository;
+    }
+
+    /** Le service autonome possède son propre dossier de données. */
+    public FaqCore(File folder) {
+        repository = new FaqRepository(new File(folder, "faq.yml"));
+        repository.load();
+    }
 
     public FaqCore(JavaPlugin plugin) {
-        this.plugin = plugin;
-        File faqFile = new File(plugin.getDataFolder(), "faq.yml");
-        this.repository = new FaqRepository(faqFile);
-        this.cooldownManager = new FaqCooldownManager(repository.loadAndGetConfig());
-        this.logger = new FaqLogger(plugin.getDataFolder(), repository.getConfig().getUnmatchedLog());
+        repository = new FaqRepository(new File(plugin.getDataFolder(), "faq.yml"));
+        try {
+            repository.load();
+        } catch (IllegalArgumentException ex) {
+            plugin.getLogger().warning("[FAQ] Fichier invalide. Corriger puis utiliser /faq reload.");
+        }
     }
 
-    /**
-     * Recharge la FAQ depuis faq.yml.
-     */
-    public void reload() {
-        load();
+    public String administer(String action, String id, String triggers, String response) {
+        return repository.administer(action, id.toLowerCase(Locale.ROOT), triggers, response);
     }
 
-    private void load() {
-        repository.load();
-        cooldownManager.updateConfig(repository.getConfig());
-        cooldownManager.clearAll();
-        logger.setLogPath(repository.getConfig().getUnmatchedLog());
-    }
-
-    /**
-     * Tente de trouver une réponse à une question.
-     *
-     * @param message  message original
-     * @param authorId identifiant unique de l'auteur (UUID MC ou ID Discord)
-     * @param source   "minecraft" ou "discord"
-     * @return l'entrée correspondante, ou null si aucune ou cooldown actif
-     */
-    public FaqEntry match(String message, String authorId, String source) {
-        String normalized = FaqNormalizer.stripPolitenessWords(FaqNormalizer.normalize(message));
-
-        FaqConfig config = repository.getConfig();
-        if (config.isRequireQuestionMarker() && !FaqQuestionDetector.isQuestion(normalized)) {
+    public Reply automatic(String message, String author, String discordChannel) {
+        if (message == null || message.length() > 512 || message.stripLeading().startsWith("/")) return null;
+        String text = FaqNormalizer.stripPolitenessWords(FaqNormalizer.normalize(message));
+        var state = repository.snapshot();
+        var config = state.config();
+        if (!FaqQuestionDetector.solicitsHelp(text)
+                || (config.isRequireQuestionMarker() && !FaqQuestionDetector.isQuestion(text))
+                || (config.isRequireExplicitQuestion() && !FaqQuestionDetector.isExplicitQuestion(text))) return null;
+        FaqEntry entry = state.matcher().rank(text, config.getConfidenceThreshold(), discordChannel).answer();
+        if (entry == null) {
+            logger.logUnmatched(discordChannel == null ? "minecraft" : "discord");
             return null;
         }
-        if (config.isRequireExplicitQuestion() && !FaqQuestionDetector.isExplicitQuestion(normalized)) {
+        int seconds = entry.getCooldownSeconds() > 0 ? entry.getCooldownSeconds() : config.getCooldownSeconds();
+        var lease = cooldown.reserve(discordChannel + "/" + author + "/" + entry.getId(), seconds);
+        if (lease == null) return null;
+        boolean broadcast = discordChannel != null || config.isReplyInPublic();
+        var channelLease = broadcast ? cooldown.reserve("channel/" + discordChannel, 3) : null;
+        if (broadcast && channelLease == null) {
+            cooldown.finish(lease, false);
             return null;
         }
+        return new Reply(entry, broadcast, lease, channelLease, state);
+    }
 
-        FaqMatcher.MatchResult result = FaqMatcher.findBestMatch(
-            normalized, repository.getEntries(), config.getConfidenceThreshold()
-        );
+    public boolean current(Reply reply) { return reply.snapshot() == repository.snapshot(); }
 
-        if (result == null) {
-            logger.logUnmatched(source, message, normalized);
-            return null;
+    public void finish(Reply reply, boolean success) {
+        cooldown.finish(reply.lease(), success);
+        if (reply.channelLease() != null) cooldown.finish(reply.channelLease(), success);
+    }
+
+    public FaqMatcher.Decision lookup(String input, String discordChannel) {
+        var state = repository.snapshot();
+        if (input == null || input.isBlank() || input.length() > 512) return new FaqMatcher.Decision(null, null, false);
+        String query = input.strip().toLowerCase(Locale.ROOT);
+        String command = query.startsWith("/f ") ? "/r " + query.substring(3) : query;
+        String id = COMMANDS.getOrDefault(command, query.replace(' ', '_'));
+        for (var entry : state.entries()) {
+            if (entry.getId().equals(id)) return exact(entry, discordChannel);
         }
-
-        FaqEntry entry = result.entry();
-        int cooldownSeconds = entry.getCooldownSeconds() > 0 ? entry.getCooldownSeconds() : config.getCooldownSeconds();
-        if (cooldownManager.isOnCooldown(authorId, entry.getId(), cooldownSeconds)) {
-            return null;
+        for (var entry : state.entries()) {
+            if (entry.getTitle().equalsIgnoreCase(query)) return exact(entry, discordChannel);
         }
-        cooldownManager.setCooldown(authorId, entry.getId());
-        return entry;
+        return state.matcher().rank(FaqNormalizer.normalize(input), state.config().getConfidenceThreshold(), discordChannel);
     }
 
-    /**
-     * Récupère toutes les entrées (pour admin commands).
-     */
-    /**
-     * Lookup joueur {@code /faq <question>} : matching sans exiger un marqueur de question
-     * et sans consommer le cooldown chat.
-     */
-    public FaqEntry lookup(String message) {
-        String normalized = FaqNormalizer.stripPolitenessWords(FaqNormalizer.normalize(message));
-        FaqMatcher.MatchResult result = FaqMatcher.findBestMatch(
-            normalized, repository.getEntries(), repository.getConfig().getConfidenceThreshold()
-        );
-        return result == null ? null : result.entry();
+    private static FaqMatcher.Decision exact(FaqEntry entry, String channel) {
+        return new FaqMatcher.Decision(FaqMatcher.visible(entry, channel)
+                ? new FaqMatcher.MatchResult(entry, 100) : null, null, false);
     }
 
-    public List<FaqEntry> getEntries() {
-        return repository.getEntries();
+    public List<FaqEntry> suggestions(String query, String channel) {
+        String text = FaqNormalizer.normalize(query);
+        return repository.getEntries().stream().filter(e -> FaqMatcher.visible(e, channel))
+                .filter(e -> text.isBlank() || e.getId().startsWith(query.toLowerCase(Locale.ROOT))
+                        || FaqNormalizer.normalize(e.getTitle()).contains(text))
+                .limit(25).toList();
     }
 
-    public FaqConfig getConfig() {
-        return repository.getConfig();
-    }
+    public List<FaqEntry> getEntries() { return repository.getEntries(); }
+    public FaqConfig getConfig() { return repository.getConfig(); }
 }

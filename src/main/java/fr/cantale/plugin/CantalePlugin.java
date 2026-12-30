@@ -371,7 +371,7 @@ public class CantalePlugin extends JavaPlugin {
         // DiplomacyManager, WarpManager et HomeManager déjà initialisés (utilisés à l'envoi)
         this.clientMapBridge = new fr.cantale.plugin.map.ClientMapBridge(this);
         this.clientMapBridge.register();
-        this.discordLinkService = new fr.cantale.plugin.discord.DiscordLinkService(this);
+        this.discordLinkService = new fr.cantale.plugin.discord.DiscordLinkService(new fr.cantale.plugin.discord.host.PaperDiscordHost(this));
         this.secretTaxManager = new fr.cantale.plugin.factions.secret.SecretTaxManager(this);
         this.raidManager = new fr.cantale.plugin.factions.raid.RaidManager(this);
         this.raidManager.startTracking();
@@ -503,7 +503,7 @@ public class CantalePlugin extends JavaPlugin {
         if (!new java.io.File(getDataFolder(), "faq.yml").exists()) {
             saveResource("faq.yml", false);
         }
-        migrateLegacyFaqIfNeeded();
+        // Préserver les fiches du staff même si la mise en forme du YAML a changé.
         this.faqCore = new fr.cantale.plugin.chatbot.faq.FaqCore(this);
 
         // Systèmes d'événements (chat reactions, faction events, weekly key)
@@ -512,7 +512,7 @@ public class CantalePlugin extends JavaPlugin {
 
         // Démarrer le bot Discord (envoie le message de startup automatiquement une fois connecté)
         DiscordConfig discordConfig = new DiscordConfig(this);
-        this.discordBot = new DiscordBot(this, discordConfig, faqCore);
+        this.discordBot = new DiscordBot(new fr.cantale.plugin.discord.host.PaperDiscordHost(this), discordConfig, faqCore);
         this.discordBot.start();
 
         registerCommands();
@@ -917,7 +917,6 @@ public class CantalePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.rshop.KingdomShopListener(this), this);
         getServer().getPluginManager().registerEvents(this.kingdomShopChat, this);
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.crate.CrateListener(this, crateManager), this);
-        getServer().getPluginManager().registerEvents(new fr.cantale.plugin.chatbot.FaqChatListener(this, faqCore), this);
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.combat.CombatTagListener(this, combatTagManager), this);
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.custom.GardeArmorListener(this), this);
         if (eventSystemsManager != null) {
@@ -1332,29 +1331,4 @@ public class CantalePlugin extends JavaPlugin {
         return playerLockManager;
     }
 
-    /**
-     * {@code saveResource(..., false)} ne remplace pas un faq.yml live déjà présent.
-     * Si le fichier data n'a pas l'identité S1, l'ancien est copié à côté puis remplacé
-     * par la ressource du jar. Aucun fichier n'est supprimé.
-     */
-    private void migrateLegacyFaqIfNeeded() {
-        java.io.File faqFile = new java.io.File(getDataFolder(), "faq.yml");
-        if (!faqFile.exists()) {
-            return;
-        }
-        try {
-            String text = java.nio.file.Files.readString(faqFile.toPath());
-            if (text.contains("play.cantale.world") && text.contains("Identité Saison 1")) {
-                return;
-            }
-            java.io.File backup = new java.io.File(getDataFolder(), "faq.yml.pre-s1");
-            if (!backup.exists()) {
-                java.nio.file.Files.copy(faqFile.toPath(), backup.toPath());
-            }
-            saveResource("faq.yml", true);
-            getLogger().info("[FAQ] faq.yml live migré vers l'identité Saison 1. Copie : faq.yml.pre-s1");
-        } catch (java.io.IOException e) {
-            getLogger().warning("[FAQ] Migration faq.yml impossible : " + e.getMessage());
-        }
-    }
 }

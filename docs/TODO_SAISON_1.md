@@ -59,7 +59,7 @@ Préparation : [`docs/PORTAGE_PAPER_26_3.md`](./PORTAGE_PAPER_26_3.md). Plugin c
 - [x] **Première connexion** — spawn hub, kit, resource pack proposé (non bloquant), `/guide`, `/lang`. CDC §5.1, §3.4.
 - [x] **Kit de départ** identique Java/Bedrock, sans item haut tier. CDC §5.2.
 - [x] **Tutoriel réécrit et branché** — `/guide`, première connexion. CDC §5.3.
-- [x] **FAQ / guide** — `faq.yml` S1 ; `/faq` lecture joueur ; migration live `faq.yml.pre-s1`. CDC §5.4, §3.3.
+- [x] **FAQ / guide** — `faq.yml` S1 ; `/faq` lecture joueur ; fiches locales préservées au démarrage. CDC §5.4, §3.3.
 - [x] **Parrainage sans +1 vie** — 500 Cantox + 80 prestige chacun. CDC §5.5.
 - [x] **PNJ hub** — villageois hub (shop, quêtes, collections, guide, HDV, events, primes, Couronnes) ; `/npc create|remove|move|action|list` staff. CDC §13.4.
 
@@ -131,9 +131,17 @@ Préparation : [`docs/PORTAGE_PAPER_26_3.md`](./PORTAGE_PAPER_26_3.md). Plugin c
 
 ## 10. Discord / staff / anti-cheat
 
-Le bot Discord S1 reste **JDA embarqué dans le plugin Paper** (`fr.cantale.plugin.discord`). Pas de microservice. Le « bot Minecraft » ici = commandes / messages / relais côté plugin, pas un second processus.
+Le VPS exécute **JDA dans le service autonome** `cantale-discord-bot`. Les sources de `fr.cantale.plugin.discord` sont partagées avec le plugin Paper. Éviter deux connexions JDA concurrentes pour la même guilde. Le serveur Minecraft a son propre déploiement.
 
 Déjà fait côté textes Discord joueur (identité) : welcome S1 sans vies, footer statut, `/profile` sans vies, tickets plus nommés PASDIC, libellés « royaume ». `/fleaderboard` et daily boards utilisent les 4 tableaux S1.
+
+### Amélioration des bots S1
+
+- [x] [Diagnostic et plan des bots](PLAN_BOTS_S1.md) avec [recette FAQ](RECETTE_FAQ_S1.md). Les cases historiques ci-dessous décrivent les fonctionnalités livrées. Leur efficacité en bêta reste à mesurer.
+- [x] Lots 0 à 2 en local, catalogue révisé, moteur commun, recherche privée sur les deux plateformes et premiers contrôles Discord. Détail et résultats dans la [TODO principale](../TODO.md).
+- [x] Lots 5 à 8 développés et testés localement. Guide, avis privés, reprise des rôles et panneaux, suivi du support, modération et automatisations persistantes. 127 tests réussis, dont 15 scénarios de transactions sur SQLite et MySQL.
+- [x] [Lot 9](RECETTE_BOTS_LOT_9.md) en local. Comparaison des moteurs, 135 tests, restauration SQL, essais du processus autonome avec et sans Redis. Panneau de modération privé et rappel de bump administrable.
+- [ ] Faire valider les sujets par le staff sur des questions inédites, exécuter la [recette des lots 5 à 8](RECETTE_BOTS_LOTS_5_8.md) avec Paper et Discord et compléter les contrôles de mise en service du lot 9.
 
 ### 10.1 Bot Discord — identité et commandes
 

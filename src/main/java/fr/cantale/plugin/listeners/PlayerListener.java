@@ -1,6 +1,7 @@
 package fr.cantale.plugin.listeners;
 
 import fr.cantale.plugin.CantalePlugin;
+import fr.cantale.plugin.database.PendingRewards;
 import fr.cantale.plugin.custom.CantalameManager;
 import fr.cantale.plugin.custom.CustomItemType;
 import fr.cantale.plugin.database.PlayerDAO;
@@ -490,37 +491,37 @@ public class PlayerListener implements Listener {
     private void checkPendingRewards(Player player) {
         UUID uuid = player.getUniqueId();
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            String sql = "SELECT id, reward_type, reward_value, quantity FROM pending_rewards WHERE player_uuid = ? AND claimed = 0";
-            try (java.sql.Connection conn = plugin.getDatabaseManager().getConnection();
-                 java.sql.PreparedStatement stmt = conn.prepareStatement(sql)) {
-                stmt.setString(1, uuid.toString());
-                java.sql.ResultSet rs = stmt.executeQuery();
-                
-                while (rs.next()) {
-                    int id = rs.getInt("id");
-                    String type = rs.getString("reward_type");
-                    String value = rs.getString("reward_value");
-                    int quantity = rs.getInt("quantity");
-
-                    // Appliquer la récompense sur le thread principal de Bukkit
-                    Bukkit.getScheduler().runTask(plugin, () -> {
-                        if (!player.isOnline()) return;
-                        applyReward(player, type, value, quantity);
-                        
-                        // Marquer comme consommée en asynchrone
-                        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-                            try (java.sql.Connection c = plugin.getDatabaseManager().getConnection();
-                                 java.sql.PreparedStatement uStmt = c.prepareStatement("UPDATE pending_rewards SET claimed = 1 WHERE id = ?")) {
-                                uStmt.setInt(1, id);
-                                uStmt.executeUpdate();
-                            } catch (Exception e) {
-                                plugin.getLogger().severe("Erreur update pending_rewards: " + e.getMessage());
+            var database = plugin.getDatabaseManager();
+            try (var db = database.getConnection()) {
+                var ids = new java.util.ArrayList<Long>();
+                try (var stmt = db.prepareStatement("SELECT id FROM pending_rewards WHERE player_uuid=? AND claimed=0 ORDER BY id")) {
+                    stmt.setString(1, uuid.toString());
+                    try (var rs = stmt.executeQuery()) { while (rs.next()) ids.add(rs.getLong(1)); }
+                }
+                for (long id : ids) {
+                    try {
+                        var prize = PendingRewards.take(db, database.isSQLite(), uuid, id);
+                        if (prize == null) continue;
+                        Bukkit.getScheduler().runTask(plugin, () -> {
+                            if (prize.type().equals("RANK")) plugin.getRankManager().invalidate(uuid);
+                            if (prize.type().equals("CANTOX") || prize.type().equals("RANK")) {
+                                if (player.isOnline()) player.sendMessage("§aGain Discord reçu · " + prize.value() + " " + prize.type());
+                                return;
+                            }
+                            boolean online = player.isOnline();
+                            try {
+                                if (online) applyReward(player, prize.type(), prize.value(), prize.quantity());
+                                plugin.getDiscordBot().store().write("remise lot " + id, c -> PendingRewards.finish(c,id,online));
+                            } catch (RuntimeException error) {
+                                plugin.getLogger().warning("[Concours] Remise à vérifier manuellement · lot " + id);
                             }
                         });
-                    });
+                    } catch (Exception failure) {
+                        plugin.getLogger().warning("[Concours] Lot non remis · " + id);
+                    }
                 }
-            } catch (Exception e) {
-                // La table n'existe peut-être pas ou erreur de connexion
+            } catch (java.sql.SQLException error) {
+                plugin.getLogger().warning("[Concours] Récompenses indisponibles.");
             }
         });
     }
@@ -528,20 +529,6 @@ public class PlayerListener implements Listener {
     private void applyReward(Player player, String type, String value, int quantity) {
         UUID uuid = player.getUniqueId();
         switch (type.toUpperCase()) {
-            case "CANTOX":
-                try {
-                    double amount = Double.parseDouble(value);
-                    plugin.getEconomyManager().addBalance(uuid, amount);
-                    player.sendMessage("§8[§6Giveaway§8] §aFélicitations ! Tu as reçu §e" + String.format("%.0f", amount) + " Cantox§a de ton gain Discord !");
-                } catch (NumberFormatException ignored) {}
-                break;
-            case "RANK":
-                fr.cantale.plugin.rank.PlayerRank rank = fr.cantale.plugin.rank.PlayerRank.fromString(value);
-                if (rank != fr.cantale.plugin.rank.PlayerRank.NONE) {
-                    plugin.getRankManager().setRank(uuid, rank);
-                    player.sendMessage("§8[§6Giveaway§8] §aFélicitations ! Tu as reçu le grade " + rank.getDisplayName() + " §ade ton gain Discord !");
-                }
-                break;
             case "ITEM":
                 try {
                     CustomItemType itemType = CustomItemType.valueOf(value.toUpperCase());
@@ -586,9 +573,9 @@ public class PlayerListener implements Listener {
                             player.getWorld().dropItemNaturally(player.getLocation(), drop);
                         }
                         player.sendMessage("§cTes coffres étaient pleins ! Les items restants ont été jetés à tes pieds.");
-                    }
+                    } else throw new IllegalStateException("Objet indisponible");
                 } catch (Exception e) {
-                    plugin.getLogger().severe("Erreur applyReward ITEM: " + e.getMessage());
+                    throw new IllegalStateException("Remise à vérifier", e);
                 }
                 break;
             default:

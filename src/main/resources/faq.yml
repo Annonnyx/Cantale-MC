@@ -30,12 +30,15 @@ settings:
 
 entries:
   - id: royaume_create
+    title: "Créer un royaume"
+    category: "Royaumes"
     triggers:
       - "comment creer un royaume"
       - "creer un royaume"
       - "comment faire un royaume"
       - "royaume comment creer"
       - "je veux un royaume"
+      - "r create"
       - "faire un royaume"
       - "nouveau royaume"
       - "comment on fait un royaume"
@@ -47,6 +50,11 @@ entries:
       - "comment creer une team"
       - "je n ai pas de royaume"
       - "pas de royaume"
+      - "fonder royaume"
+      - "creation royaume"
+      - "cout creation"
+      - "fonder team"
+      - "f create"
     response: |
       Pour créer un royaume : /r create <nom> (alias /f).
       Il faut 2 joueurs sans royaume dans un rayon de 32 blocs, créateur inclus. Coût : 0 Cantox.
@@ -56,6 +64,8 @@ entries:
       Pour rejoindre : invitation (/r invite), puis /r accept.
 
   - id: royaume_join
+    title: "Rejoindre un royaume"
+    category: "Royaumes"
     triggers:
       - "comment rejoindre un royaume"
       - "rejoindre un royaume"
@@ -67,11 +77,16 @@ entries:
       - "rejoindre une faction"
       - "rejoindre une team"
       - "rejoindre un clan"
+      - "rentrer royaume"
+      - "integrer royaume"
+      - "r invite"
     response: |
       Pour rejoindre un royaume, tu dois être invité par un membre autorisé.
       Le chef ou un officier fait /r invite <pseudo>, puis tu tapes /r accept.
 
   - id: royaume_claim
+    title: "Protéger un territoire"
+    category: "Royaumes"
     triggers:
       - "comment claim"
       - "claim un chunk"
@@ -92,6 +107,8 @@ entries:
       Hors guerre, un étranger ne pose pas, ne casse pas, n'ouvre pas les coffres.
 
   - id: grief_claim
+    title: "Signaler un grief"
+    category: "Royaumes"
     triggers:
       - "grief"
       - "comment grief"
@@ -102,6 +119,7 @@ entries:
       - "exploser un claim"
       - "casser un claim"
       - "siege"
+      - "sieges"
       - "comment sieger"
     response: |
       Hors guerre, les claims sont protégés : un étranger ne pose pas et ne casse pas.
@@ -111,6 +129,8 @@ entries:
       Un claim renforcé et un chunk patrimoine restent protégés.
 
   - id: royaume_spawn
+    title: "Point de départ du royaume"
+    category: "Royaumes"
     triggers:
       - "spawn royaume"
       - "aller au spawn royaume"
@@ -121,12 +141,16 @@ entries:
       - "comment aller au spawn de mon royaume"
       - "spawn de mon royaume"
       - "spawn faction"
+      - "point depart royaume"
+      - "retour base royaume"
     response: |
       Pour te téléporter au spawn de ton royaume : /r spawn (ou /r go)
       Le chef peut le définir avec /r sethome ou /r setspawn dans un claim du royaume.
       Comme toute TP : 3 s immobile puis cooldown 30 s (sauf admin / mode trace).
 
   - id: royaume_warp
+    title: "Warps du royaume"
+    category: "Royaumes"
     triggers:
       - "warp royaume"
       - "r warp"
@@ -146,22 +170,30 @@ entries:
       Les noms sont uniques sur tout le serveur.
 
   - id: royaume_home
+    title: "Homes du royaume"
+    category: "Royaumes"
     triggers:
       - "home royaume"
+      - "creer un home de royaume"
       - "r home"
       - "r sethome"
       - "comment faire un home royaume"
       - "home de royaume"
       - "home faction"
       - "f home"
+      - "homes royaume"
+      - "homes equipe"
     response: |
       Homes de royaume : /r sethome <nom> puis /r home <nom> (membres).
       Homes perso : /home (set/delete selon ton grade).
       Spawn de royaume : /r spawn. Warps publics : /rw.
 
   - id: royaume_bank
+    title: "Banque du royaume"
+    category: "Royaumes"
     triggers:
       - "banque royaume"
+      - "banque"
       - "r bank"
       - "argent royaume"
       - "bank royaume"
@@ -173,6 +205,8 @@ entries:
       L'historique liste dépôts et retraits (qui / montant / date).
 
   - id: money
+    title: "Gagner des Cantox"
+    category: "Économie"
     triggers:
       - "monnaie"
       - "argent"
@@ -181,6 +215,7 @@ entries:
       - "comment gagner des cantox"
       - "economie"
       - "comment on gagne des cantox"
+      - "gagner cantox"
       - "comment faire des cantox"
       - "thune"
       - "sous"
@@ -190,13 +225,18 @@ entries:
       Les Couronnes sont une autre chose : points boutique cosmétiques, jamais des Cantox.
 
   - id: couronnes
+    title: "Boutique Couronnes"
+    category: "Économie"
     triggers:
       - "couronne"
       - "couronnes"
       - "boutique couronnes"
+      - "boutique cosmétique"
       - "comment avoir des couronnes"
       - "acheter des couronnes"
       - "boutique premium"
+      - "roulette boutique"
+      - "roulette hebdomadaire"
     response: |
       Les Couronnes sont le solde boutique : cosmétiques et confort uniquement, jamais un avantage PvP.
       Paliers : Commun 10, Rare 45, Épique 250, Mythique 1000. Légendaire : ticket d'or auprès du staff.
@@ -205,6 +245,8 @@ entries:
       Les Cantox ne s'achètent pas. Commande : /boutique (distincte de /shop).
 
   - id: balance
+    title: "Consulter son solde"
+    category: "Économie"
     triggers:
       - "solde"
       - "balance"
@@ -215,30 +257,40 @@ entries:
       - "pay"
       - "payer"
       - "comment payer un joueur"
+      - "donner argent"
+      - "transfert cantox"
+      - "envoyer argent"
     response: |
       Pour voir ton solde : /balance (ou /bal, /money)
       Pour payer un joueur : /pay <pseudo> <montant>
 
   - id: trade
+    title: "Échanger avec un joueur"
+    category: "Économie"
     triggers:
       - "echanger"
       - "trade"
       - "comment trader"
       - "comment echanger"
       - "echanger avec un joueur"
+      - "argent trade"
+      - "trade money"
+      - "sous trade"
     response: |
       Pour échanger avec un joueur : /trade <pseudo>
       Tu peux ensuite ajouter des items et de l'argent avec /trade money <montant>.
 
   - id: auction
+    title: "Hôtel des ventes"
+    category: "Économie"
     triggers:
       - "hotel des ventes"
       - "ah"
       - "auction"
       - "vendre un item"
       - "acheter un item"
-      - "comment vendre"
-      - "comment acheter"
+      - "hdv"
+      - "vendre aux joueurs"
     response: |
       L'hôtel des ventes s'ouvre avec /ah.
       Pour vendre l'item en main : /ah sell <quantité|all> <prix>
@@ -246,33 +298,67 @@ entries:
       Taxe HDV : 5 %. Le nombre d'annonces suit le prestige.
 
   - id: sell
+    title: "Vendre au serveur"
+    category: "Économie"
     triggers:
       - "sell"
       - "vendre au shop"
       - "comment vendre des items"
       - "vendre ressources"
+      - "vente en main"
+      - "vente commande"
+      - "revendre serveur"
     response: |
       Pour vendre rapidement : /sell (item en main) ou /shop.
       Les plafonds de vente suivent le prestige.
 
+  - id: rshop
+    title: "Coffre-shop de royaume"
+    category: "Économie"
+    triggers:
+      - "rshop"
+      - "fshop"
+      - "coffre shop"
+      - "shop de royaume"
+    response: |
+      Vise le coffre puis tape /rshop create. Tiens l’objet à vendre et tape /rshop item.
+      Fixe le prix avec /rshop price <montant>. Consulte le stock avec /rshop stock.
+
+  - id: shop
+    title: "Acheter au shop"
+    category: "Économie"
+    triggers:
+      - "shop"
+      - "magasin cantox"
+    response: |
+      Ouvre /shop pour acheter ou vendre en Cantox. Pour vendre l’objet en main, utilise /sell.
+      Pour les cosmétiques en Couronnes, ouvre /boutique.
+
   - id: daily
+    title: "Récompense quotidienne"
+    category: "Économie"
     triggers:
       - "recompense quotidienne"
       - "daily"
       - "journalier"
       - "bonus quotidien"
       - "recompense du jour"
+      - "prime quotidienne"
     response: |
       Récupère ta récompense quotidienne avec /daily (ou /journalier).
       Montant de base : 1 000 Cantox, sans bonus payant.
 
   - id: teleport_home
+    title: "Homes personnels"
+    category: "Déplacements"
     triggers:
       - "home"
       - "comment se tp a son home"
       - "comment faire un home"
       - "home personnel"
       - "aller a son home"
+      - "sauvegarder maison"
+      - "enregistrer position"
     response: |
       Pour te téléporter à un home : /home <nom>
       Pour en créer un : /home set <nom>
@@ -280,6 +366,8 @@ entries:
       Toute TP : 3 s immobile puis cooldown 30 s (sauf admin / mode trace).
 
   - id: teleport_warp
+    title: "Warps publics"
+    category: "Déplacements"
     triggers:
       - "warp"
       - "warps"
@@ -292,16 +380,22 @@ entries:
       Toute TP : 3 s immobile puis cooldown 30 s (sauf admin / mode trace).
 
   - id: teleport_spawn
+    title: "Retour au spawn"
+    category: "Déplacements"
     triggers:
       - "spawn"
       - "comment aller au spawn"
       - "retour au spawn"
       - "aller au spawn"
+      - "retour hub"
+      - "hub depart"
     response: |
       Pour retourner au spawn du Hub : /spawn
       Toute TP : 3 s immobile puis cooldown 30 s (sauf admin / mode trace).
 
   - id: teleport_rtp
+    title: "Téléportation aléatoire"
+    category: "Déplacements"
     triggers:
       - "rtp"
       - "teleportation aleatoire"
@@ -312,12 +406,18 @@ entries:
       Cooldown RTP : 5 min, plus 30 s entre toute TP. Warmup 3 s immobile.
 
   - id: teleport_tpa
+    title: "Rejoindre un joueur"
+    category: "Déplacements"
     triggers:
       - "tpa"
-      - "teleporter"
+      - "teleporter un ami"
       - "tp a un joueur"
       - "tpahere"
+      - "tpno"
       - "tpyes"
+      - "accepter teleporter"
+      - "demande teleporter"
+      - "venir ami"
     response: |
       Pour te téléporter vers un joueur : /tpa <pseudo>
       Pour téléporter un joueur à toi : /tpahere <pseudo>
@@ -325,6 +425,8 @@ entries:
       Celui qui se tp : 3 s immobile puis cooldown 30 s (sauf admin / mode trace).
 
   - id: mondes
+    title: "Choisir son monde"
+    category: "Déplacements"
     triggers:
       - "mondes"
       - "monde build"
@@ -333,12 +435,16 @@ entries:
       - "hub"
       - "comment changer de monde"
       - "quatre mondes"
+      - "monde farm"
+      - "mondes serveur"
     response: |
       Quatre mondes : Hub (spawn, pas de PvP), Build (claims), Ressources (farm, pas de claims), Warzone (PvP forcé).
       GUI : /mondes. /rtp seulement Build ou Ressources.
       La Warzone a un warp dédié. Pas de claims en Ressources ni en Warzone.
 
   - id: pickantaxe
+    title: "Pickantaxe"
+    category: "Équipement"
     triggers:
       - "pickantaxe"
       - "pioche custom"
@@ -350,6 +456,8 @@ entries:
       Enchantements fixes. On l'obtient dans les caisses, giveaways et classements.
 
   - id: cantaxe
+    title: "Cantaxe"
+    category: "Équipement"
     triggers:
       - "cantaxe"
       - "hache custom"
@@ -359,6 +467,8 @@ entries:
       On l'obtient dans les caisses, giveaways et classements.
 
   - id: multi_cantool
+    title: "Multi-Cantool"
+    category: "Équipement"
     triggers:
       - "multi cantool"
       - "multicantool"
@@ -368,6 +478,8 @@ entries:
       On l'obtient dans les caisses, giveaways et classements.
 
   - id: cantalame
+    title: "Cantalame"
+    category: "Équipement"
     triggers:
       - "cantalame"
       - "epee custom"
@@ -377,6 +489,8 @@ entries:
       Interdite dans les mini-jeux. On l'obtient dans les caisses, giveaways et classements.
 
   - id: custom_items
+    title: "Objets personnalisés"
+    category: "Équipement"
     triggers:
       - "item custom"
       - "items custom"
@@ -388,6 +502,8 @@ entries:
       Ils ne se désenchantent pas et ne se modifient pas à l'enclume.
 
   - id: crates
+    title: "Caisses et clés"
+    category: "Équipement"
     triggers:
       - "caisse"
       - "caisses"
@@ -400,6 +516,8 @@ entries:
       Les clés ne donnent jamais d'avantage PvP. Pas de vies, pas de runes.
 
   - id: vote
+    title: "Voter et recevoir sa récompense"
+    category: "Progression"
     triggers:
       - "vote"
       - "voter"
@@ -411,11 +529,14 @@ entries:
       /vote claim récupère tes récompenses. /vote stats et /vote top affichent le suivi.
 
   - id: mort_respawn
+    title: "Mort et réapparition"
+    category: "Progression"
     triggers:
       - "vie"
       - "vies"
       - "hardcore"
       - "mort"
+      - "mourir"
       - "respawn"
       - "je suis mort"
       - "comment respawn"
@@ -423,24 +544,35 @@ entries:
       - "la liste"
       - "trois vies"
       - "0 vie"
+      - "deco combat"
+      - "deconnexion combat"
+      - "combat tag"
     response: |
       Le respawn est libre. Tu réapparais après chaque mort, sans limite de vies.
       Le loot dépend du lieu : le tueur ramasse en Warzone et pendant un siège ; le PvE drop ; les events gardent l'inventaire.
       Combat tag 20 s. Une déconnexion en combat compte comme une mort.
 
   - id: parrain
+    title: "Parrainage"
+    category: "Progression"
     triggers:
       - "parrain"
       - "parrainage"
       - "comment parrainer"
       - "remercier parrain"
+      - "joueur invite"
+      - "indiquer invite"
+      - "code parrainage"
     response: |
       Pour remercier le joueur qui t'a invité : /parrain <joueur>
       Une seule fois par compte. Vous gagnez tous les deux des Cantox et de la progression.
 
   - id: ranks
+    title: "Grades et avantages"
+    category: "Progression"
     triggers:
       - "grade"
+      - "goat"
       - "grades"
       - "rank"
       - "vip"
@@ -454,6 +586,8 @@ entries:
       /boutique roulette et cantale.world/boutique. Daily : 1 000 Cantox pour tout le monde.
 
   - id: events
+    title: "Événements"
+    category: "Progression"
     triggers:
       - "event"
       - "evenement"
@@ -461,26 +595,36 @@ entries:
       - "mini jeu"
       - "minijeux"
       - "koth"
+      - "mini jeux"
+      - "horaires mini jeux"
     response: |
       Mini-jeux du soir 20h30–22h30, tournois le week-end, events aléatoires.
       Le KOTH n'existe que pendant un event annoncé.
       /events liste les warps staff. Quêtes : /quetes. Collections : /collections.
 
   - id: prestige
+    title: "Prestige"
+    category: "Progression"
     triggers:
       - "prestige"
       - "prestige joueur"
       - "prestige royaume"
       - "comment monter de prestige"
+      - "pouvoir royaumes"
+      - "ancien pouvoir"
+      - "pouvoir royaume"
     response: |
       Deux prestiges : joueur (P0–P6) et royaume (R0–R5).
       Le prestige royaume remplace l'ancien pouvoir : claims, homes, HDV, confort.
       Commande : /prestige
 
   - id: metiers
+    title: "Métiers"
+    category: "Progression"
     triggers:
       - "metier"
       - "metiers"
+      - "metiers de royaume"
       - "architecte"
       - "negociant"
       - "chevalier"
@@ -491,53 +635,80 @@ entries:
       Le premier choix est gratuit.
 
   - id: link
+    title: "Lier Minecraft et Discord"
+    category: "Connexion et aide"
     triggers:
       - "lier"
       - "link"
       - "lier discord"
       - "code de liaison"
       - "comment lier discord"
+      - "code discord"
+      - "code expire"
+      - "relier minecraft discord"
+      - "associer discord minecraft"
+      - "lier console discord"
     response: |
-      Pour lier Minecraft et Discord : /link en jeu, puis /link <code> sur Discord.
+      Pour lier Minecraft et Discord : /link en jeu, puis /link <code> <pseudo Minecraft> sur Discord.
+      Le code est valable 10 minutes. Ne le partage jamais dans le chat.
       Java et Bedrock utilisent le même flux.
       Pour délier : /unlink confirm
 
   - id: unlink
+    title: "Délier ses comptes"
+    category: "Connexion et aide"
     triggers:
       - "delier"
       - "unlink"
       - "forceunlink"
       - "delier discord"
+      - "changer compte discord"
+      - "retirer association"
+      - "supprimer liaison"
+      - "dissocier compte"
     response: |
       Pour délier ton Discord : /unlink puis /unlink confirm.
       Un admin peut délier un autre joueur avec /forceunlink <joueur>.
 
   - id: web
+    title: "Connexion au site"
+    category: "Connexion et aide"
     triggers:
       - "site"
       - "web"
       - "connexion site"
+      - "connecter au site"
       - "cantale world"
     response: |
       Site : https://www.cantale.world/connexion (Discord).
-      Si ton Discord n'est pas lié à Minecraft : /link en jeu, puis /link sur Discord.
+      Si ton Discord n'est pas lié à Minecraft : /link en jeu, puis /link <code> <pseudo Minecraft> sur Discord.
 
   - id: discord
+    title: "Rejoindre Discord"
+    category: "Connexion et aide"
     triggers:
+      - "invitation discord"
+      - "discord officiel"
       - "discord"
       - "serveur discord"
       - "lien discord"
+      - "message prive discord"
       - "rejoindre discord"
     response: |
       Rejoins le Discord avec /discord en jeu.
-      Utile pour lier ton compte, les giveaways et le staff.
+      Message privé : /discord mp <joueur ou @identifiant> <message>.
+      Message visible par tous : /discord public <message>.
 
   - id: counting
+    title: "Salon de comptage"
+    category: "Connexion et aide"
     triggers:
       - "salon compteur"
       - "compteur discord"
       - "counting"
       - "comment marche le compteur"
+      - "compter compteur"
+      - "compter suite"
     response: |
       Salon compteur Discord :
       - Envoie uniquement le nombre suivant, sans lettres.
@@ -545,6 +716,8 @@ entries:
       - Message invalide : supprimé + court avertissement.
 
   - id: support
+    title: "Contacter le staff"
+    category: "Connexion et aide"
     triggers:
       - "staff"
       - "moderateur"
@@ -553,21 +726,26 @@ entries:
       - "report"
       - "besoin d aide"
       - "bug"
+      - "contacter equipe"
+      - "signaler probleme"
+      - "joindre moderation"
     response: |
       Contacte le staff via un ticket Discord (/discord, salon support).
       En jeu, les modérateurs sont identifiables par leur grade.
 
   - id: ip
+    title: "Adresse du serveur"
+    category: "Connexion et aide"
     triggers:
       - "ip"
       - "adresse"
-      - "comment rejoindre"
+      - "connexion minecraft"
       - "play cantale"
       - "ip serveur"
       - "comment se connecter"
       - "comment rejoindre cantale"
-      - "play cantale fun"
-      - "play cantale world"
+      - "port bedrock"
+      - "rejoindre le serveur"
       - "java"
       - "bedrock"
       - "version"
@@ -578,6 +756,8 @@ entries:
       Java inférieur à 1.21 : non supporté.
 
   - id: welcome
+    title: "Premiers pas"
+    category: "Connexion et aide"
     triggers:
       - "bvn"
       - "bienvenue"
@@ -589,6 +769,8 @@ entries:
       Parrainage : /parrain <joueur> (une fois).
 
   - id: private_chest
+    title: "Protéger un coffre"
+    category: "Vie du serveur"
     triggers:
       - "coffre prive"
       - "pc"
@@ -601,6 +783,8 @@ entries:
       /rshop : coffre-shop de royaume, un seul type d'item, achat x1 / x16 / x64.
 
   - id: leaderboard
+    title: "Classements"
+    category: "Vie du serveur"
     triggers:
       - "classement"
       - "leaderboard"
@@ -608,12 +792,16 @@ entries:
       - "classement royaumes"
       - "top royaumes"
       - "classement factions"
+      - "tops royaume"
+      - "classement royaume"
     response: |
       Quatre classements de royaume : PvP, Build, Économie, Events.
       En jeu : /top. Profil joueur en secondaire.
       Discord : /fleaderboard pour les royaumes, /leaderboard pour les joueurs.
 
   - id: moderation
+    title: "Règles et sanctions"
+    category: "Vie du serveur"
     triggers:
       - "moderation"
       - "sanction"
@@ -625,16 +813,23 @@ entries:
       /modhelp liste les commandes staff.
 
   - id: wanted
+    title: "Primes"
+    category: "Vie du serveur"
     triggers:
       - "prime"
       - "wanted"
       - "mettre une prime"
       - "bounty"
+      - "contrats chasse"
+      - "prime joueur"
+      - "chasse prime"
     response: |
       Primes : /wanted. Tu peux poser une prime ou consulter la liste.
       Les chasseurs reçoivent des pings. Pas de Serial Killer automatique.
 
   - id: spawners
+    title: "Spawners"
+    category: "Vie du serveur"
     triggers:
       - "spawner"
       - "spawners"
@@ -642,16 +837,20 @@ entries:
       - "farm spawner"
     response: |
       Spawners Cantale : caisses Rare / Épique / Mythique, pas les votes.
-      Pose dans tes claims. Interdit en claim renforcé.
+      Pose dans les claims de ton royaume, y compris les claims renforcés.
       Empilement jusqu'à x8. Soie = récupération du palier.
-      Formule : palier N = N mobs toutes les (8/N) s. T8 = 1 mob/s.
+      Au palier N, jusqu’à N mobs par cycle de 8 s par défaut. T8 = 1 mob/s en moyenne.
+      Le cycle est doublé pour les golems de fer et peut être ralenti selon la charge.
 
   - id: quetes
+    title: "Quêtes"
+    category: "Vie du serveur"
     triggers:
       - "quetes"
       - "quete"
       - "quest"
       - "quete faction"
+      - "missions"
       - "quetes fac"
       - "quetes royaume"
     response: |
@@ -661,16 +860,22 @@ entries:
       Saison : /saison (3 mois).
 
   - id: collections
+    title: "Collections"
+    category: "Vie du serveur"
     triggers:
       - "collections"
       - "collection"
       - "comment marchent les collections"
+      - "collections saison"
+      - "conserver collections"
     response: |
       /collections : paliers long terme, jamais reset.
       Cultures, minage, mobs, votes, quêtes, temps de jeu, etc.
       Récompenses : Cantox, clés, spawners. Pas de vies.
 
   - id: saison
+    title: "Durée de la saison"
+    category: "Vie du serveur"
     triggers:
       - "saison"
       - "nouvelle saison"
@@ -682,6 +887,8 @@ entries:
       Staff : /saison start.
 
   - id: claim_renforce
+    title: "Claim renforcé"
+    category: "Vie du serveur"
     triggers:
       - "claim renforce"
       - "comment mettre un claim renforce"
@@ -697,6 +904,8 @@ entries:
       Interdit : coffres, barrels, ender chest, shulkers. Fours, hoppers et spawners restent autorisés.
 
   - id: royaume_war
+    title: "Guerre et siège"
+    category: "Vie du serveur"
     triggers:
       - "comment declarer la guerre"
       - "r war"
@@ -705,6 +914,8 @@ entries:
       - "guerre faction"
       - "r peace"
       - "r ally"
+      - "alliance"
+      - "guerre"
       - "casus belli"
     response: |
       Déclarer la guerre : /r war <royaume>. Mutuel : l'autre royaume doit aussi déclarer.
@@ -714,6 +925,8 @@ entries:
       Officier ou chef pour la diplomatie.
 
   - id: custom_item_disenchant
+    title: "Désenchanter un objet"
+    category: "Vie du serveur"
     triggers:
       - "desenchanter item custom"
       - "enclume item custom"
@@ -722,6 +935,8 @@ entries:
       Les items custom ne se désenchantent pas et ne se modifient pas à l'enclume.
 
   - id: guide
+    title: "Guide de départ"
+    category: "Vie du serveur"
     triggers:
       - "guide"
       - "tutoriel"
@@ -729,11 +944,14 @@ entries:
       - "comment commencer"
       - "je suis nouveau"
       - "aide debutant"
+      - "commencer"
     response: |
       Tape /guide (alias /tuto, /aide) pour relancer le tutoriel.
       /cantale liste les commandes utiles. /faq pose une question au bot.
 
   - id: mc_crafting_table
+    title: "Fabriquer un établi"
+    category: "Minecraft"
     triggers:
       - "comment craft une table de craft"
       - "table de craft"
@@ -741,6 +959,8 @@ entries:
       4 planches de bois dans la grille 2×2 donnent une table de craft.
 
   - id: mc_bed
+    title: "Fabriquer un lit"
+    category: "Minecraft"
     triggers:
       - "comment faire un lit"
       - "lit minecraft"
@@ -748,6 +968,8 @@ entries:
       3 laines + 3 planches. Le lit permet de dormir et de fixer un point de réapparition.
 
   - id: mc_furnace
+    title: "Fabriquer un four"
+    category: "Minecraft"
     triggers:
       - "comment faire un four"
       - "four minecraft"
@@ -755,6 +977,8 @@ entries:
       8 cobblestone autour du centre d'une table 3×3. Le four cuit minerais et nourriture.
 
   - id: mc_iron
+    title: "Trouver du fer"
+    category: "Minecraft"
     triggers:
       - "comment obtenir du fer"
       - "minerai de fer"
@@ -762,6 +986,8 @@ entries:
       Mine du minerai de fer, surtout entre 0 et 64, puis cuis-le pour des lingots.
 
   - id: mc_pickaxe
+    title: "Fabriquer une pioche"
+    category: "Minecraft"
     triggers:
       - "comment faire une pioche"
       - "pioche minecraft"
@@ -769,6 +995,8 @@ entries:
       3 matériaux en haut + 2 bâtons au centre d'une table 3×3.
 
   - id: mc_nether_portal
+    title: "Portail du Nether"
+    category: "Minecraft"
     triggers:
       - "comment faire un portail du nether"
       - "portail nether"
@@ -776,13 +1004,20 @@ entries:
       Cadre d'obsidienne 4×5 minimum, allumé au briquet. Accessible depuis Build et Ressources, pas depuis le Hub.
 
   - id: mc_diamonds
+    title: "Trouver des diamants"
+    category: "Minecraft"
     triggers:
       - "comment trouver des diamants"
       - "diamants minecraft"
+      - "miner diamant"
+      - "couche diamant"
+      - "pioche diamants"
     response: |
       Diamants entre -64 et 16, surtout vers -59. Pioche en fer minimum.
 
   - id: mc_ender_dragon
+    title: "Dragon de l’End"
+    category: "Minecraft"
     triggers:
       - "comment tuer un dragon"
       - "ender dragon"
@@ -790,6 +1025,8 @@ entries:
       Détruis les cristaux de l'End, puis attaque le dragon.
 
   - id: mc_server
+    title: "Jouer en multijoueur"
+    category: "Minecraft"
     triggers:
       - "comment faire un serveur"
       - "creer un serveur minecraft"
@@ -798,12 +1035,20 @@ entries:
       Le support Cantale ne crée pas de serveurs privés.
 
   - id: mc_mods
+    title: "Installer des mods"
+    category: "Minecraft"
     triggers:
       - "comment installer un mod"
       - "mods"
       - "faut un mod"
-      - "bedrock"
+      - "mod bedrock"
+      - "minimap"
+      - "mod"
       - "geyser"
+      - "xaero"
+      - "journeymap"
+      - "voxelmap"
+      - "minimap autorisee"
     response: |
       Aucun mod n'est obligatoire. Java vanilla suffit. Le mod Fabric Cantale est optionnel (minimap).
       Bedrock est supporté via Geyser, sans minimap Fabric.

@@ -159,11 +159,10 @@ public final class FaqNormalizer {
         ABBREVIATIONS.put("eco", "economie");
         ABBREVIATIONS.put("money", "argent");
         ABBREVIATIONS.put("cash", "argent");
-        ABBREVIATIONS.put("shop", "boutique");
+        ABBREVIATIONS.put("lip", "ip");
         ABBREVIATIONS.put("store", "boutique");
 
         // grades / staff
-        ABBREVIATIONS.put("vip", "grade");
         ABBREVIATIONS.put("premium", "grade");
         ABBREVIATIONS.put("modo", "moderateur");
         ABBREVIATIONS.put("modos", "moderateurs");
@@ -223,7 +222,7 @@ public final class FaqNormalizer {
     public static String normalize(String input) {
         if (input == null) return "";
 
-        String text = input.toLowerCase();
+        String text = input.toLowerCase(java.util.Locale.ROOT).replaceAll("[?]+", " ? ");
 
         // Supprime les accents
         text = Normalizer.normalize(text, Normalizer.Form.NFD)
@@ -264,6 +263,7 @@ public final class FaqNormalizer {
 
     public static String stripPolitenessWords(String normalized) {
         StringBuilder builder = new StringBuilder();
+        normalized = normalized.replaceAll("\\b(?:s ?il (?:te|vous) plait|coucou)\\b", " ");
         for (String word : normalized.split("\\s+")) {
             if (!POLITENESS_WORDS.contains(word)) {
                 builder.append(word).append(' ');

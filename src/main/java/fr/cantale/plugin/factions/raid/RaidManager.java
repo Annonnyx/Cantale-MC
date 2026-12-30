@@ -182,18 +182,9 @@ public class RaidManager {
             }
         }
 
-        // Notification Discord
-        if (plugin.getDiscordBot() != null && plugin.getDiscordBot().isConnected()) {
-            long ch = plugin.getDiscordBot().getConfig().getMcFactionsChannelId();
-            if (ch != 0L) {
-                plugin.getDiscordBot().sendEmbedToChannel(
-                    ch,
-                    java.awt.Color.RED,
-                    "⚔️ RAID DÉCLARÉ !",
-                    "Le royaume **" + attacker.getName() + "** [" + attacker.getTag() + "] a déclaré un raid contre **" + defender.getName() + "** [" + defender.getTag() + "] ! (Durée: " + (duration / 60) + " min)"
-                );
-            }
-        }
+        plugin.getDiscordRelay().wars("⚔️ RAID DÉCLARÉ !",
+                "Le royaume **" + attacker.getName() + "** [" + attacker.getTag() + "] a déclaré un raid contre **"
+                + defender.getName() + "** [" + defender.getTag() + "] ! (Durée de " + (duration / 60) + " min)");
 
         return true;
     }

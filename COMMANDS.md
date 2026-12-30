@@ -4,7 +4,7 @@ Format : /commande — usage — permission (si présente)
 
 - /cantale — Affiche les informations du serveur et les commandes utiles
 - /guide (aliases /tuto, /aide, /tutoriel) — Tutoriel Saison 1, relançable (`/guide next`, `/guide skip`)
-- /faq [question] — Consulter la FAQ. Staff : `/faq reload|add|remove` (cantale.admin)
+- /faq [question] — Consulter la FAQ. Staff : `/faq reload|preview|add|remove` (cantale.admin)
 - /admin — Liste toutes les commandes admin et modérateur — permission : cantale.admin
   - /admin f rename <royaume> <nouveau_nom> — Renommer un royaume (+ tag / Discord)
 - /dropvie — Retiré en Saison 1 (respawn libre)
@@ -101,7 +101,15 @@ Format : /commande — usage — permission (si présente)
 - /parrain <joueur> — Remercie ton parrain (une seule fois) ; 500 Cantox + 80 prestige chacun — permission : cantale.parrain (défaut true)
 - /vote [claim|stats|top|help] — Système de vote
 - /web (aliases : website, site) — Obsolète : affiche le lien https://www.cantale.world/connexion (connexion Discord OAuth). Liaison Discord : /link · délier : /unlink confirm
-- /faq [question] — FAQ joueur. Staff : reload / add / remove — permission staff : cantale.admin
+- `/faq` affiche les rubriques, `/faq page 2` les sujets de la deuxième rubrique et `/faq <question>` répond en privé.
+- Avec `cantale.admin`, utiliser `/faq preview <id> <expression 1,expression 2> | <réponse>` puis `/faq add` avec les mêmes arguments pour publier. `/faq remove <id>` désactive la fiche. `/faq reload` recharge le fichier local.
+- Sur Discord, `/faq question` répond en privé. `/faq-admin` utilise le même catalogue et les mêmes actions.
+- `/faq detail <id>` affiche toute la réponse. Les actions « Utile », « Pas résolu » et « Contacter le staff » sont disponibles deux minutes. Le transfert exige une confirmation de l’aperçu. Le staff consulte les compteurs en mémoire avec `/faq stats`.
+- Sur Discord, `/ticket close` ferme son propre ticket. Le staff utilise `/ticket setup`, `/ticket prendre`, `/ticket attente` et `/ticket suivi`. Le bouton de réouverture est réservé au staff.
+- `/modconfig` ouvre un panneau privé avec les réglages actuels. Les administrateurs et les responsables de modération autorisés peuvent modifier les filtres et les seuils. Les rubriques Services Discord, Salon anti-bot et Rappel de bump sont réservées aux administrateurs.
+- `/rappel-bump` indique l’état et le salon. `/rappel-bump actif:False` suspend le rappel. `/rappel-bump actif:True` le réactive. Sélectionner la valeur booléenne proposée par Discord. Le rappel vise Disboard et ne lance jamais le bump à la place du joueur.
+- `/bot-etat` affiche aux administrateurs l’état de JDA, les éventuelles capacités manquantes, les services, la révision SQL des réglages et le nombre d’annonces en attente.
+- `/infractions utilisateur` affiche en privé les dix dernières mesures connues du bot pour ce membre, avec leur origine et leur résultat.
 - /anticheat (alias /ac) — Administration anti-cheat — permission : cantale.admin
   - /ac toggle [check] — Activer/désactiver l'anti-cheat global ou un check (runtime, non persisté)
   - /ac reload — Recharger la config anti-cheat (les toggles runtime sont conservés)
@@ -109,7 +117,9 @@ Format : /commande — usage — permission (si présente)
   - /ac alerts — Activer/désactiver ses alertes anti-cheat en jeu (par session)
   - /ac clear <joueur> — Réinitialiser violations et trust d'un joueur
 - /tag <create|delete|add|remove|list> — Gérer les tags — permission : cantale.moderator
-- /discord <message|joueur> [message] — Envoyer un message sur Discord depuis Minecraft
+- `/discord public <message>` — Publier dans le salon Discord depuis Minecraft.
+- `/discord mp <joueur ou @identifiant> <message>` — Envoyer un MP. Une cible ambiguë bloque l’envoi.
+- `/discord reply <référence> <message>` — Répondre en privé pendant dix minutes depuis le bouton reçu en jeu.
 - /pasdic set <true|false> — Administration : activer/désactiver un claim renforcé manuellement — permission : cantale.admin
 
 Notes :

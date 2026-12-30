@@ -562,10 +562,7 @@ public class DiplomacyManager {
 
     /** Embed Discord sur le salon factions MC (même canal que les créations de factions). */
     private void sendWarEmbed(java.awt.Color color, String title, String description) {
-        if (plugin.getDiscordBot() == null || !plugin.getDiscordBot().isConnected()) return;
-        long channelId = plugin.getDiscordBot().getConfig().getMcFactionsChannelId();
-        if (channelId == 0L) return;
-        plugin.getDiscordBot().sendEmbedToChannel(channelId, color, title, description);
+        plugin.getDiscordRelay().wars(color,title,description);
     }
 
     /** Message à tous les membres en ligne d'une faction. */

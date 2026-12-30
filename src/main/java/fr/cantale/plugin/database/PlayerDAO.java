@@ -254,35 +254,9 @@ public class PlayerDAO {
     }
 
     public boolean transferBalance(UUID from, UUID to, double amount) {
-        if (from == null || to == null || amount < 0 || from.equals(to)) {
-            return false;
-        }
-        if (amount == 0) {
-            return true;
-        }
         try (Connection conn = databaseManager.getConnection()) {
-            if (conn == null) {
-                plugin.getLogger().severe("Transfert Cantox impossible : pool SQL indisponible.");
+            if (!SqlTransaction.execute(conn, () -> PlayerBalanceRepository.transfer(conn, from, to, amount))) {
                 return false;
-            }
-            boolean previous = conn.getAutoCommit();
-            conn.setAutoCommit(false);
-            try {
-                if (!PlayerBalanceRepository.applyDelta(conn, from, -amount)) {
-                    conn.rollback();
-                    return false;
-                }
-                if (!PlayerBalanceRepository.applyDelta(conn, to, amount)) {
-                    conn.rollback();
-                    return false;
-                }
-                conn.commit();
-            } catch (SQLException e) {
-                conn.rollback();
-                plugin.getLogger().severe("Transfert Cantox échoué : " + e.getMessage());
-                return false;
-            } finally {
-                conn.setAutoCommit(previous);
             }
         } catch (SQLException e) {
             plugin.getLogger().severe("Transfert Cantox échoué : " + e.getMessage());

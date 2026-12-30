@@ -6,7 +6,6 @@ import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import org.jetbrains.annotations.NotNull;
-import org.bukkit.plugin.java.JavaPlugin;
 
 import java.awt.Color;
 import java.time.Instant;
@@ -27,15 +26,15 @@ import java.time.Instant;
  */
 public class BumpReminderTask implements Runnable {
 
-    private static final long BUMP_CHANNEL_ID = 1271524199231656112L;
+    public static final long BUMP_CHANNEL_ID = 1271524199231656112L;
 
     // 2h01min en ticks Minecraft (20 ticks = 1 seconde)
     public static final long PERIOD_TICKS = (2 * 60 * 60 + 60) * 20L; // 7260s * 20
 
-    private final JavaPlugin plugin;
+    private final fr.cantale.plugin.discord.host.DiscordHost plugin;
     private final JDA jda;
 
-    public BumpReminderTask(JavaPlugin plugin, JDA jda) {
+    public BumpReminderTask(fr.cantale.plugin.discord.host.DiscordHost plugin, JDA jda) {
         this.plugin = plugin;
         this.jda = jda;
     }
@@ -47,46 +46,50 @@ public class BumpReminderTask implements Runnable {
         jda.addEventListener(new ListenerAdapter() {
             @Override
             public void onMessageReceived(@NotNull MessageReceivedEvent event) {
-                if (event.getChannel().getIdLong() != BUMP_CHANNEL_ID) return;
+                if (!event.isFromGuild() || event.getGuild().getIdLong() != plugin.getDiscordBot().getConfig().getGuildId()
+                        || !event.getAuthor().isBot() || event.getChannel().getIdLong() != BUMP_CHANNEL_ID) return;
                 if (jda.getSelfUser() != null && event.getAuthor().getIdLong() == jda.getSelfUser().getIdLong()) return;
 
-                String raw = event.getMessage().getContentRaw().toLowerCase();
-                boolean looksLikeBump = raw.contains("bump") || raw.contains("bumped") || raw.contains("bumped the server");
-
-                if (!looksLikeBump) {
-                    for (var embed : event.getMessage().getEmbeds()) {
-                        String title = embed.getTitle();
-                        String desc = embed.getDescription();
-                        if ((title != null && title.toLowerCase().contains("bump")) ||
-                            (desc != null && desc.toLowerCase().contains("bump"))) {
-                            looksLikeBump = true;
-                            break;
-                        }
-                    }
-                }
-
+                if (event.getAuthor().getIdLong()!=302050872383242240L) return; // Disboard
+                boolean looksLikeBump = confirmed(event.getMessage().getContentRaw())
+                        || event.getMessage().getEmbeds().stream().anyMatch(e -> confirmed(e.getTitle()) || confirmed(e.getDescription()));
                 if (looksLikeBump) {
                     // Reschedule next reminder relative to now
-                    plugin.getServer().getScheduler().runTask(plugin, BumpReminderTask.this::scheduleNext);
+                    long until=System.currentTimeMillis()+PERIOD_TICKS*50L;
+                    plugin.getDiscordBot().store().write("bump",db -> {
+                        String key = "bump/" + BUMP_CHANNEL_ID;
+                        fr.cantale.plugin.discord.BotStore.reserve(db,key,event.getMessageId(),System.currentTimeMillis(),PERIOD_TICKS*50L);
+                        return fr.cantale.plugin.discord.BotStore.update(db,
+                                "UPDATE bot_state SET lease_until=? WHERE state_key=? AND lease_until<?",until,key,until);
+                    });
                 }
             }
         });
 
-        // Schedule the first reminder
-        scheduleNext();
+        plugin.runTimerAsync(this,1200,1200);
     }
 
-    private org.bukkit.scheduler.BukkitTask scheduledTask;
-
-    private void scheduleNext() {
-        if (scheduledTask != null) scheduledTask.cancel();
-        scheduledTask = plugin.getServer().getScheduler().runTaskLaterAsynchronously(plugin, this, PERIOD_TICKS);
+    static boolean confirmed(String text) {
+        if (text==null) return false;
+        String lower=text.toLowerCase(java.util.Locale.ROOT);
+        return lower.contains("bump done") || lower.contains("bump effectué") || lower.contains("serveur bumpé")
+                || lower.contains("bumped the server") || lower.contains("bump réussi");
     }
 
-    @Override
-    public void run() {
+    @Override public void run() {
+        var controls = plugin.getDiscordBot().controls();
         TextChannel channel = jda.getTextChannelById(BUMP_CHANNEL_ID);
-        if (channel == null) return;
+        if (channel == null || !channel.canTalk() || channel.getGuild().getIdLong() != plugin.getDiscordBot().getConfig().getGuildId()) return;
+        String key = "bump/" + BUMP_CHANNEL_ID;
+        try (var db = plugin.getDatabaseManager().getConnection()) {
+            if (db==null || !controls.refresh(db).on("bump")) return;
+            boolean first = fr.cantale.plugin.discord.BotStore.read(db,key) == null;
+            if (!fr.cantale.plugin.discord.BotStore.reserve(db,key,java.util.UUID.randomUUID().toString(),
+                    System.currentTimeMillis(),PERIOD_TICKS*50L) || first) return;
+        } catch (java.sql.SQLException error) {
+            plugin.getLogger().warning("[Discord] Rappel bump suspendu.");
+            return;
+        }
 
         EmbedBuilder embed = new EmbedBuilder()
             .setColor(new Color(0x1A1A1A))
@@ -96,11 +99,10 @@ public class BumpReminderTask implements Runnable {
             .setFooter("Rappel automatique — prochain dans environ 2h01", null)
             .setTimestamp(Instant.now());
 
-        channel.sendMessage("@here")
-            .setEmbeds(embed.build())
-            .queue();
-
-        // After sending a reminder, schedule the next one relative to now.
-        scheduleNext();
+        if (!controls.state().on("bump")) return;
+        var request = channel.sendMessageEmbeds(embed.build());
+        if (controls.state().on("here")) request.setContent("@here");
+        request.queue(ok -> {},
+                error -> plugin.getLogger().warning("[Discord] Rappel bump refusé."));
     }
 }

@@ -13,6 +13,24 @@ public final class DailyClaimRepository {
     private DailyClaimRepository() {
     }
 
+    public static final int BASE_CANTOX = 1000;
+    public enum Result { GRANTED, ALREADY_CLAIMED, UNAVAILABLE }
+
+    public static Result grant(Connection conn, boolean sqlite, java.util.UUID uuid,
+                               int amount, java.time.Clock clock) throws SQLException {
+        if (amount <= 0 || uuid == null) throw new IllegalArgumentException("Récompense invalide");
+        var now = clock.instant();
+        String today = now.atZone(clock.getZone()).toLocalDate().toString();
+        return SqlTransaction.execute(conn, () -> {
+            // Le rôle existant reste inchangé. Un nouveau joueur commence sans grade.
+            if (!tryClaim(conn, sqlite, uuid.toString(), "NONE", today, (int) now.getEpochSecond()))
+                return Result.ALREADY_CLAIMED;
+            if (!PlayerBalanceRepository.applyDelta(conn, uuid, amount))
+                throw new SQLException("Crédit quotidien impossible");
+            return Result.GRANTED;
+        });
+    }
+
     public static boolean tryClaim(Connection conn, boolean sqlite, String uuid, String role, String today, int nowEpoch)
             throws SQLException {
         if (conn == null || uuid == null || today == null) {

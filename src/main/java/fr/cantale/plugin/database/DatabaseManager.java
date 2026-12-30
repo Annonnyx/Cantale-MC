@@ -653,6 +653,12 @@ public class DatabaseManager {
                 )
                 """);
 
+            try {
+                stmt.execute("ALTER TABLE player_permissions ADD COLUMN last_cantox_claim VARCHAR(10) DEFAULT NULL");
+            } catch (SQLException error) {
+                if (!isDuplicateColumn(error)) throw error;
+            }
+
             // Migrations pour les colonnes de tags
             try {
                 stmt.execute("ALTER TABLE player_permissions ADD COLUMN show_rank_tag INTEGER DEFAULT 1");
@@ -741,6 +747,10 @@ public class DatabaseManager {
                 """);
             stmt.execute("INSERT INTO vote_party (id, day, count, goal) VALUES (1, 0, 0, 50) " +
                     (isSQLite() ? "ON CONFLICT(id) DO NOTHING" : "ON DUPLICATE KEY UPDATE id=id"));
+
+            fr.cantale.plugin.discord.DiscordDelivery.initialize(connection);
+            fr.cantale.plugin.discord.BotStore.initialize(connection);
+            DiscordPaymentRepository.initialize(connection);
 
             // Codes de liaison Discord (temporaires)
             stmt.execute("""

@@ -115,7 +115,7 @@ public class FactionManager {
             faction.setSecretFreeUntil(System.currentTimeMillis() / 1000 + freeSeconds);
             saveFaction(faction);
             if (plugin.getDiscordBot() != null && plugin.getDiscordBot().isConnected()) {
-                plugin.getDiscordBot().ensureFactionDiscordRole(faction);
+                plugin.getDiscordBot().ensureFactionDiscordRole(fr.cantale.plugin.discord.host.PaperDiscordHost.snapshot(faction));
             }
             // Le chef rejoint une faction : resync de sa carte mod client (relations + /f spawn)
             if (plugin.getClientMapBridge() != null) {
@@ -153,7 +153,7 @@ public class FactionManager {
         refreshOnlineMemberTags(faction);
 
         if (plugin.getDiscordBot() != null && plugin.getDiscordBot().isConnected()) {
-            plugin.getDiscordBot().renameFactionDiscordRole(faction);
+            plugin.getDiscordBot().renameFactionDiscordRole(fr.cantale.plugin.discord.host.PaperDiscordHost.snapshot(faction));
         }
         return null;
     }
@@ -319,7 +319,7 @@ public class FactionManager {
             for (UUID member : new ArrayList<>(faction.getMembers())) {
                 plugin.getDiscordBot().syncFactionRoleForPlayer(member, false);
             }
-            plugin.getDiscordBot().deleteFactionDiscordRole(faction);
+            plugin.getDiscordBot().deleteFactionDiscordRole(fr.cantale.plugin.discord.host.PaperDiscordHost.snapshot(faction));
         }
 
         // Supprimer tous les claims de la faction

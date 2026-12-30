@@ -1,8 +1,14 @@
 package fr.cantale.plugin.discord.commands;
 
-import fr.cantale.plugin.CantalePlugin;
+import fr.cantale.plugin.discord.host.DiscordHost;
 import fr.cantale.plugin.util.PublicRankingExclusions;
 import fr.cantale.plugin.chatbot.faq.FaqCore;
+import fr.cantale.plugin.chatbot.faq.FaqEntry;
+import fr.cantale.plugin.chatbot.faq.FaqMatcher;
+import fr.cantale.plugin.discord.listeners.TicketListener;
+import net.dv8tion.jda.api.events.interaction.command.CommandAutoCompleteInteractionEvent;
+import net.dv8tion.jda.api.interactions.commands.build.SlashCommandData;
+import net.dv8tion.jda.api.interactions.components.buttons.Button;
 import fr.cantale.plugin.discord.DiscordConfig;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.Permission;
@@ -28,34 +34,30 @@ import net.dv8tion.jda.api.interactions.modals.Modal;
 import org.jetbrains.annotations.NotNull;
 
 import java.awt.Color;
-import java.io.File;
-import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-import org.bukkit.configuration.file.YamlConfiguration;
 
 /**
  * Enregistre et gère les slash commands de modération.
  */
 public class SlashCommandManager extends ListenerAdapter {
 
-    private final CantalePlugin plugin;
+    private final DiscordHost plugin;
     private final DiscordConfig config;
     private final FaqCore faqCore;
+    private final AccountCommands accounts;
     private final fr.cantale.plugin.discord.commands.GiveawayManager giveawayManager;
     private fr.cantale.plugin.discord.listeners.ModConfigPanelListener modConfigPanel;
     private fr.cantale.plugin.discord.listeners.VerificationListener verificationListener;
 
-    public SlashCommandManager(CantalePlugin plugin, DiscordConfig config, FaqCore faqCore) {
+    public SlashCommandManager(DiscordHost plugin, DiscordConfig config, FaqCore faqCore) {
         this.plugin = plugin;
         this.config = config;
         this.faqCore = faqCore;
+        this.accounts = new AccountCommands(plugin);
         this.giveawayManager = new fr.cantale.plugin.discord.commands.GiveawayManager(plugin);
     }
 
@@ -68,7 +70,28 @@ public class SlashCommandManager extends ListenerAdapter {
     }
 
     public void register(Guild guild) {
-        guild.updateCommands().addCommands(
+        var declared = commands();
+        guild.retrieveCommands().queue(existing -> {
+            plugin.getLogger().info("[Discord] " + existing.size() + " commandes présentes, "
+                    + declared.size() + " commandes Cantale à synchroniser.");
+            // Conserver les commandes de guilde qui ne sont pas déclarées par le plugin.
+            var pending = new java.util.concurrent.atomic.AtomicInteger(declared.size());
+            for (var data : declared) {
+                guild.upsertCommand(data).queue(ok -> {
+                    if (pending.decrementAndGet() == 0) guild.retrieveCommands().queue(actual -> {
+                        var names = actual.stream().map(c -> c.getName()).collect(java.util.stream.Collectors.toSet());
+                        var missing = declared.stream().map(c -> c.getName()).filter(n -> !names.contains(n)).toList();
+                        if (missing.isEmpty()) plugin.getLogger().info("[Discord] " + declared.size() + " commandes vérifiées.");
+                        else plugin.getLogger().warning("[Discord] Commandes absentes " + missing);
+                    }, failure -> plugin.getLogger().warning("[Discord] Vérification du registre impossible."));
+                }, error -> plugin.getLogger().warning("[Discord] Échec de synchronisation de /" + data.getName()));
+            }
+        }, error -> plugin.getLogger().warning("[Discord] Inventaire impossible. Commandes existantes conservées."));
+    }
+
+    static List<SlashCommandData> commands() {
+        return List.of(
+            TicketListener.command(),
             Commands.slash("help", "Aide Saison 1 : commandes Minecraft et Discord")
                 .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.USE_APPLICATION_COMMANDS)),
 
@@ -220,6 +243,13 @@ public class SlashCommandManager extends ListenerAdapter {
                 .addOption(OptionType.CHANNEL, "salon", "Salon cible (défaut: annonces)", false)
                 .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.MANAGE_CHANNEL)),
 
+            Commands.slash("bot-etat", "Vérifier la passerelle, les filtres et les annonces en attente")
+                .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.ADMINISTRATOR)),
+
+            Commands.slash("rappel-bump", "Voir ou modifier le rappel Disboard")
+                .addOption(OptionType.BOOLEAN, "actif", "Oui pour activer, non pour suspendre", false)
+                .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.ADMINISTRATOR)),
+
             Commands.slash("modconfig", "Ouvrir le panel de configuration de la modération Discord")
                 .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.MODERATE_MEMBERS)),
 
@@ -239,18 +269,20 @@ public class SlashCommandManager extends ListenerAdapter {
             Commands.slash("off", "[Owner] Annonce le shutdown et arrête le serveur")
                 .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.ADMINISTRATOR)),
 
+            Commands.slash("faq", "Consulter la FAQ en privé")
+                .addOptions(new OptionData(OptionType.STRING, "question", "Question ou sujet", true)
+                        .setMaxLength(512).setAutoComplete(true)),
+
             Commands.slash("faq-admin", "Gérer la FAQ du bot")
                 .addOptions(new OptionData(OptionType.STRING, "action", "Action à effectuer", true)
                     .addChoice("Recharger", "reload")
-                    .addChoice("Ajouter", "add")
-                    .addChoice("Supprimer", "remove"))
-                .addOption(OptionType.STRING, "id", "Identifiant de l'entrée FAQ", true)
+                    .addChoice("Aperçu", "preview")
+                    .addChoice("Publier", "add")
+                    .addChoice("Désactiver", "remove"))
+                .addOption(OptionType.STRING, "id", "Identifiant de l'entrée FAQ", false)
                 .addOption(OptionType.STRING, "triggers", "Triggers séparés par des virgules (pour add)", false)
                 .addOption(OptionType.STRING, "response", "Réponse (pour add)", false)
                 .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.MODERATE_MEMBERS))
-        ).queue(
-            success -> plugin.getLogger().info("[Discord] Slash commands enregistrés avec succès (" + success.size() + " commandes)"),
-            error -> plugin.getLogger().severe("[Discord] Erreur lors de l'enregistrement des slash commands: " + error.getMessage())
         );
     }
 
@@ -261,30 +293,41 @@ public class SlashCommandManager extends ListenerAdapter {
         Member member = event.getMember();
         if (member == null) return;
 
+        Permission needed = switch (event.getName()) {
+            case "warn", "mute", "infractions", "giveaway", "modconfig" -> Permission.MODERATE_MEMBERS;
+            case "ban" -> Permission.BAN_MEMBERS;
+            case "kick" -> Permission.KICK_MEMBERS;
+            case "clear" -> Permission.MESSAGE_MANAGE;
+            case "linkforce", "forceunlink", "rappel-bump", "bot-etat" -> Permission.ADMINISTRATOR;
+            case "partenariat", "annonce", "miseajour", "event", "tournoi" -> Permission.MANAGE_CHANNEL;
+            default -> null;
+        };
+        if (needed != null && !isOwner(member) && !member.hasPermission(needed)) {
+            event.reply("Droits insuffisants pour cette action.").setEphemeral(true).queue();
+            return;
+        }
         switch (event.getName()) {
             case "help", "aide" -> handleHelp(event, member);
-            case "warn" -> handleWarn(event, member);
-            case "mute" -> handleMute(event, member);
-            case "kick" -> handleKick(event, member);
-            case "ban" -> handleBan(event, member);
+            case "warn", "mute", "kick", "ban", "infractions" ->
+                    new ModerationCommands(plugin.getDiscordBot()).handle(event,member);
             case "clear" -> handleClear(event, member);
-            case "infractions" -> handleInfractions(event, member);
             case "stats", "status" -> handleStats(event);
             case "profile" -> handleProfile(event);
             case "balance", "bal" -> handleBalance(event, member);
             case "leaderboard", "classement" -> handleLeaderboard(event);
             case "fleaderboard", "fclassement" -> handleFactionLeaderboard(event);
             case "giveaway" -> giveawayManager.handleGiveaway(event, member);
-            case "link" -> handleLink(event, member);
+            case "link", "pay", "daily", "journalier" -> accounts.handle(event, member, hasJoueurRole(member));
             case "linkforce" -> handleLinkForce(event, member);
             case "unlink" -> handleUnlink(event, member);
             case "forceunlink" -> handleForceUnlink(event, member);
-            case "pay" -> handlePay(event, member);
             case "givevie" -> handleGiveVie(event, member);
             case "annonce" -> handleAnnonce(event, member);
             case "miseajour" -> handleMiseAJour(event, member);
             case "tournoi" -> handleTournoi(event, member);
             case "event" -> handleEvent(event, member);
+            case "bot-etat" -> modConfigPanel.diagnose(event);
+            case "rappel-bump" -> modConfigPanel.bump(event);
             case "modconfig" -> {
                 if (modConfigPanel != null) modConfigPanel.openPanel(event);
                 else event.reply("❌ Panel non initialisé.").setEphemeral(true).queue();
@@ -292,9 +335,9 @@ public class SlashCommandManager extends ListenerAdapter {
             case "rules" -> handleRules(event, member);
             case "partenariat" -> handlePartenariat(event, member);
             case "msg" -> handleMsg(event, member);
-            case "daily", "journalier" -> handleDaily(event, member);
             case "say" -> handleSay(event, member);
             case "off" -> handleOff(event, member);
+            case "faq" -> handleFaq(event);
             case "faq-admin" -> handleFaqAdmin(event, member);
         }
     }
@@ -327,98 +370,111 @@ public class SlashCommandManager extends ListenerAdapter {
         Guild guild = event.getGuild();
         if (guild == null) return;
 
-        verificationListener.sendRulesPanel(guild);
-        event.reply("✅ Panel d'acceptation du règlement envoyé dans <#" + config.getRulesChannelId() + ">.")
-            .setEphemeral(true).queue();
+        event.deferReply(true).queue(hook -> verificationListener.sendRulesPanel(guild, ok ->
+                hook.editOriginal(ok ? "Panneau du règlement mis à jour." : "Panneau indisponible. Vérifie les droits.").queue()));
+    }
+
+    @Override
+    public void onCommandAutoCompleteInteraction(@NotNull CommandAutoCompleteInteractionEvent event) {
+        if (!event.getName().equals("faq") || event.getGuild() == null
+                || event.getGuild().getIdLong() != config.getGuildId()) return;
+        event.replyChoices(faqCore.suggestions(event.getFocusedOption().getValue(), event.getChannel().getId())
+                .stream().map(e -> new net.dv8tion.jda.api.interactions.commands.Command.Choice(
+                        e.getTitle(), e.getId())).toList()).queue();
+    }
+
+    private void handleFaq(SlashCommandInteractionEvent event) {
+        var result = faqCore.lookup(option(event, "question"), event.getChannel().getId());
+        if (result.clarify()) {
+            String prefix = "faq:" + event.getUser().getId() + ":";
+            event.reply("Quel sujet veux-tu consulter ?").setEphemeral(true)
+                    .addActionRow(choice(prefix, result.first().entry()), choice(prefix, result.second().entry())).queue();
+        } else if (result.answer() == null) {
+            var choices = shortcuts(event.getUser().getId(), event.getChannel().getId());
+            var response = event.reply("Je n’ai pas identifié un sujet précis. Choisis une rubrique ou reformule via /faq.")
+                    .setEphemeral(true);
+            if (!choices.isEmpty()) response.addActionRow(choices);
+            response.queue();
+        } else {
+            event.replyEmbeds(faqEmbed(result.answer())).setEphemeral(true)
+                    .addActionRow(feedbackButtons(event.getUser().getId(), event.getChannel().getId(), result.answer())).queue();
+        }
+    }
+
+    private List<Button> shortcuts(String user, String channel) {
+        return faqCore.getEntries().stream()
+                .filter(e -> java.util.Set.of("ip","link","royaume_create","sell","support").contains(e.getId()))
+                .filter(e -> FaqMatcher.visible(e, channel))
+                .map(e -> choice("faq:" + user + ":",e)).toList();
+    }
+
+    private List<Button> feedbackButtons(String author, String channel, FaqEntry entry) {
+        String prefix = "feedback:" + faqCore.feedback().open(author, channel, entry.getId()) + ":";
+        return List.of(Button.success(prefix + "utile", "Utile"), Button.secondary(prefix + "non", "Pas résolu"),
+                Button.primary(prefix + "staff", "Contacter le staff"));
+    }
+
+    private void feedback(ButtonInteractionEvent event) {
+        String[] fields = event.getComponentId().split(":");
+        String author = event.getUser().getId();
+        String topic = fields.length == 3 ? faqCore.feedback().act(fields[1], author, event.getChannel().getId(), fields[2]) : null;
+        if (topic == null) {
+            event.reply("Choix expiré ou déjà utilisé. Reviens aux suggestions de /faq.").setEphemeral(true).queue();
+            return;
+        }
+        String summary = fr.cantale.plugin.chatbot.faq.FaqFeedback.summary(topic, "Discord " + author);
+        String prefix = "feedback:" + fields[1] + ":";
+        switch (fields[2]) {
+            case "utile" -> event.editMessage("Merci pour ton retour !").setComponents(List.of()).queue();
+            case "non" -> event.reply("Précise ta recherche via /faq ou demande au staff de te recontacter.")
+                    .setEphemeral(true).addActionRow(Button.primary(prefix + "staff", "Contacter le staff")).queue();
+            case "staff" -> event.reply("Seul ce résumé sera transmis au staff\n" + summary).setEphemeral(true)
+                    .addActionRow(Button.primary(prefix + "confirmer", "Confirmer l’envoi")).queue();
+            case "confirmer" -> event.deferEdit().queue(hook -> plugin.getDiscordBot().staffRequest(summary, ok ->
+                    hook.editOriginal(ok ? "Demande transmise au staff." : "Envoi impossible. Ouvre un ticket dans le salon support.")
+                            .setComponents(List.of()).queue()));
+        }
+    }
+
+    private static Button choice(String prefix, FaqEntry entry) {
+        return Button.primary(prefix + entry.getId(), entry.getTitle());
+    }
+
+    private static net.dv8tion.jda.api.entities.MessageEmbed faqEmbed(FaqEntry entry) {
+        return new EmbedBuilder().setTitle(entry.getTitle()).setDescription(entry.getResponse())
+                .setFooter("Besoin d’aide humaine ? Utilise /faq support.").build();
+    }
+
+    private void chooseFaq(ButtonInteractionEvent event) {
+        String prefix = "faq:" + event.getUser().getId() + ":";
+        if (!event.getComponentId().startsWith(prefix)
+                || event.getMessage().getTimeCreated().toInstant().plusSeconds(120).isBefore(Instant.now())) {
+            event.reply("Choix expiré ou réservé à un autre joueur. Relance /faq.").setEphemeral(true).queue();
+            return;
+        }
+        String id = event.getComponentId().substring(prefix.length());
+        var entry = faqCore.getEntries().stream().filter(e -> e.getId().equals(id)
+                && FaqMatcher.visible(e, event.getChannel().getId())).findFirst().orElse(null);
+        if (entry == null) event.reply("Fiche indisponible. Relance /faq.").setEphemeral(true).queue();
+        else event.editMessageEmbeds(faqEmbed(entry)).setContent("").setComponents(ActionRow.of(
+                feedbackButtons(event.getUser().getId(), event.getChannel().getId(), entry))).queue();
+    }
+
+    private static String option(SlashCommandInteractionEvent event, String key) {
+        var option = event.getOption(key);
+        return option == null ? "" : option.getAsString().strip();
     }
 
     private void handleFaqAdmin(SlashCommandInteractionEvent event, Member member) {
         if (!isStaff(member)) {
-            event.reply("Cette commande est réservée au staff.").setEphemeral(true).queue();
+            event.reply("Réservé au staff.").setEphemeral(true).queue();
             return;
         }
-        String action = event.getOption("action").getAsString();
-        String id = event.getOption("id").getAsString().toLowerCase();
-        switch (action) {
-            case "reload" -> {
-                faqCore.reload();
-                event.reply("FAQ rechargée (" + faqCore.getEntries().size() + " entrées).").setEphemeral(true).queue();
-            }
-            case "add" -> {
-                if (event.getOption("triggers") == null || event.getOption("response") == null) {
-                    event.reply("Triggers et response sont requis pour add.").setEphemeral(true).queue();
-                    return;
-                }
-                String triggersRaw = event.getOption("triggers").getAsString();
-                String response = event.getOption("response").getAsString();
-                List<String> triggers = Arrays.stream(triggersRaw.split("[,;]"))
-                    .map(String::trim)
-                    .filter(s -> !s.isBlank())
-                    .toList();
-                if (triggers.isEmpty()) {
-                    event.reply("Au moins un trigger est requis.").setEphemeral(true).queue();
-                    return;
-                }
-                File file = new File(plugin.getDataFolder(), "faq.yml");
-                YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
-                List<Map<String, Object>> entries = loadFaqEntriesMap(yaml);
-                entries.removeIf(e -> id.equalsIgnoreCase(String.valueOf(e.get("id"))));
-                Map<String, Object> newEntry = new LinkedHashMap<>();
-                newEntry.put("id", id);
-                newEntry.put("triggers", new ArrayList<>(triggers));
-                newEntry.put("response", response);
-                newEntry.put("enabled", true);
-                entries.add(newEntry);
-                yaml.set("entries", entries);
-                try {
-                    yaml.save(file);
-                } catch (IOException e) {
-                    event.reply("Erreur sauvegarde faq.yml : " + e.getMessage()).setEphemeral(true).queue();
-                    return;
-                }
-                faqCore.reload();
-                event.reply("Entrée `" + id + "` ajoutée/rechargée.").setEphemeral(true).queue();
-            }
-            case "remove" -> {
-                File file = new File(plugin.getDataFolder(), "faq.yml");
-                YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
-                List<Map<String, Object>> entries = loadFaqEntriesMap(yaml);
-                boolean removed = entries.removeIf(e -> id.equalsIgnoreCase(String.valueOf(e.get("id"))));
-                if (!removed) {
-                    event.reply("Aucune entrée trouvée avec l'id `" + id + "`.").setEphemeral(true).queue();
-                    return;
-                }
-                yaml.set("entries", entries);
-                try {
-                    yaml.save(file);
-                } catch (IOException e) {
-                    event.reply("Erreur sauvegarde faq.yml : " + e.getMessage()).setEphemeral(true).queue();
-                    return;
-                }
-                faqCore.reload();
-                event.reply("Entrée `" + id + "` supprimée.").setEphemeral(true).queue();
-            }
-            default -> event.reply("Action inconnue : " + action).setEphemeral(true).queue();
-        }
-    }
-
-    @SuppressWarnings("unchecked")
-    private List<Map<String, Object>> loadFaqEntriesMap(YamlConfiguration yaml) {
-        Object raw = yaml.get("entries");
-        if (raw instanceof List<?> list) {
-            List<Map<String, Object>> result = new ArrayList<>();
-            for (Object obj : list) {
-                if (obj instanceof Map<?, ?> map) {
-                    Map<String, Object> casted = new LinkedHashMap<>();
-                    for (Map.Entry<?, ?> entry : map.entrySet()) {
-                        casted.put(String.valueOf(entry.getKey()), entry.getValue());
-                    }
-                    result.add(casted);
-                }
-            }
-            return result;
-        }
-        return new ArrayList<>();
+        event.deferReply(true).queue(hook -> plugin.runAsync(() -> {
+            String result = faqCore.administer(option(event, "action"), option(event, "id"),
+                    option(event, "triggers"), option(event, "response"));
+            hook.editOriginalEmbeds(new EmbedBuilder().setDescription(result).build()).queue();
+        }));
     }
 
     private void handleSay(SlashCommandInteractionEvent event, Member member) {
@@ -427,8 +483,9 @@ public class SlashCommandManager extends ListenerAdapter {
             return;
         }
         String message = event.getOption("message").getAsString();
-        event.getChannel().sendMessage(message).queue();
-        event.reply("✅ Message envoyé.").setEphemeral(true).queue();
+        event.deferReply(true).queue(hook -> event.getChannel().sendMessage(message).queue(
+                ok -> hook.editOriginal("Message envoyé.").queue(),
+                error -> hook.editOriginal("Envoi refusé.").queue()));
     }
 
     private void handleOff(SlashCommandInteractionEvent event, Member member) {
@@ -495,12 +552,12 @@ public class SlashCommandManager extends ListenerAdapter {
     }
 
     private void scheduleShutdown() {
-        org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> org.bukkit.Bukkit.shutdown());
+        plugin.runSync(() -> plugin.shutdownMinecraft());
     }
 
     @Override
     public void onStringSelectInteraction(@NotNull net.dv8tion.jda.api.events.interaction.component.StringSelectInteractionEvent event) {
-        giveawayManager.handleSelect(event);
+        if (event.getGuild() != null && event.getGuild().getIdLong() == config.getGuildId()) giveawayManager.handleSelect(event);
     }
 
     private void handlePartenariat(SlashCommandInteractionEvent event, Member moderator) {
@@ -518,32 +575,26 @@ public class SlashCommandManager extends ListenerAdapter {
 
         String formatted = formatAnnounceMessage(message);
 
-        // Send announcement with role mention
-        TextChannel announce = guild.getTextChannelById(announceChannelId);
-        if (announce != null) {
-            announce.sendMessage("<@&" + pingRoleId + "> **Nouveau partenariat Cantale !**\n\n" + formatted).queue();
-        }
-
-        // Create forum post (if forum channel exists)
-        try {
-            var forum = guild.getForumChannelById(forumId);
-            if (forum != null) {
-                var msgData = new net.dv8tion.jda.api.utils.messages.MessageCreateBuilder()
-                    .setContent("**" + titre + "**\n\n" + formatted)
-                    .build();
-                forum.createForumPost(titre, msgData).queue();
-            }
-        } catch (Exception ignored) {}
-
-        // Give partner role if member provided
-        if (target != null) {
-            Role partnerRole = guild.getRoleById(partnerRoleId);
-            if (partnerRole != null) {
-                guild.addRoleToMember(target, partnerRole).queue();
-            }
-        }
-
-        event.reply("✅ Partenariat annoncé.").setEphemeral(true).queue();
+        event.deferReply(true).queue(hook -> {
+            try {
+                var announce = guild.getChannelById(net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel.class,announceChannelId);
+                var forum = guild.getForumChannelById(forumId);
+                net.dv8tion.jda.api.requests.RestAction<?> publish;
+                if (announce != null) publish = announce.sendMessage("<@&" + pingRoleId + "> **" + titre + "**\n" + formatted);
+                else if (forum != null) publish = forum.createForumPost(titre,
+                        new net.dv8tion.jda.api.utils.messages.MessageCreateBuilder().setContent(formatted).build());
+                else { hook.editOriginal("Salon partenariat indisponible.").queue(); return; }
+                publish.queue(ok -> {
+                    var role = guild.getRoleById(partnerRoleId);
+                    if (target == null) hook.editOriginal("Partenariat publié.").queue();
+                    else if (role == null || !guild.getSelfMember().canInteract(role))
+                        hook.editOriginal("Publié, rôle indisponible.").queue();
+                    else guild.addRoleToMember(target, role).queue(
+                            done -> hook.editOriginal("Partenariat publié et rôle attribué.").queue(),
+                            error -> hook.editOriginal("Publié, attribution du rôle refusée.").queue());
+                }, error -> hook.editOriginal("Publication refusée.").queue());
+            } catch (RuntimeException error) { hook.editOriginal("Publication indisponible.").queue(); }
+        });
     }
 
     private void handleHelp(SlashCommandInteractionEvent event, Member member) {
@@ -559,163 +610,43 @@ public class SlashCommandManager extends ListenerAdapter {
         event.replyEmbeds(embed.build()).setEphemeral(true).queue();
     }
 
-    private void handleWarn(SlashCommandInteractionEvent event, Member moderator) {
-        User target = event.getOption("utilisateur").getAsUser();
-        String reason = event.getOption("raison").getAsString();
-
-        logModAction(event.getGuild(), "⚠️ Avertissement", Color.YELLOW,
-            "**Utilisateur:** " + target.getAsMention() + "\n**Raison:** " + reason + "\n**Modérateur:** " + moderator.getAsMention(),
-            target, moderator);
-
-        event.reply("⚠️ " + target.getAsMention() + " a été averti : " + reason).setEphemeral(true).queue();
-
-        target.openPrivateChannel()
-            .flatMap(ch -> ch.sendMessage("⚠️ **Avertissement** sur Cantale Discord\n**Raison:** " + reason + "\n**Modérateur:** " + moderator.getEffectiveName()))
-            .queue(null, failure -> {});
-    }
-
-    private void handleMute(SlashCommandInteractionEvent event, Member moderator) {
-        Member target = event.getOption("utilisateur").getAsMember();
-        int minutes = event.getOption("durée").getAsInt();
-        String reason = event.getOption("raison").getAsString();
-
-        if (target != null) {
-            target.timeoutFor(minutes, TimeUnit.MINUTES).reason(reason).queue();
-
-            logModAction(event.getGuild(), "⏱️ Timeout", Color.ORANGE,
-                "**Utilisateur:** " + target.getAsMention() + "\n**Durée:** " + minutes + " min\n**Raison:** " + reason + "\n**Modérateur:** " + moderator.getAsMention(),
-                target.getUser(), moderator);
-        }
-
-        event.reply("⏱️ " + target.getAsMention() + " timeout pendant " + minutes + " min.").setEphemeral(true).queue();
-    }
-
-    private void handleKick(SlashCommandInteractionEvent event, Member moderator) {
-        Member target = event.getOption("utilisateur").getAsMember();
-        String reason = event.getOption("raison").getAsString();
-
-        if (target != null) {
-            target.kick().reason(reason).queue();
-
-            logModAction(event.getGuild(), "👢 Expulsion", Color.RED,
-                "**Utilisateur:** " + target.getAsMention() + "\n**Raison:** " + reason + "\n**Modérateur:** " + moderator.getAsMention(),
-                target.getUser(), moderator);
-        }
-
-        event.reply("👢 " + target.getAsMention() + " a été expulsé.").setEphemeral(true).queue();
-    }
-
-    private void handleBan(SlashCommandInteractionEvent event, Member moderator) {
-        User target = event.getOption("utilisateur").getAsUser();
-        String reason = event.getOption("raison").getAsString();
-        int days = event.getOption("jours") != null ? event.getOption("jours").getAsInt() : 0;
-        days = Math.min(7, Math.max(0, days));
-
-        event.getGuild().ban(target, days, TimeUnit.DAYS).reason(reason).queue();
-
-        logModAction(event.getGuild(), "🔨 Bannissement", Color.RED,
-            "**Utilisateur:** " + target.getAsMention() + "\n**Raison:** " + reason + "\n**Modérateur:** " + moderator.getAsMention() + (days > 0 ? "\n**Purge:** " + days + " jours" : ""),
-            target, moderator);
-
-        event.reply("🔨 " + target.getAsMention() + " a été banni.").setEphemeral(true).queue();
-    }
-
     private void handleClear(SlashCommandInteractionEvent event, Member moderator) {
-        int amount = event.getOption("nombre").getAsInt();
-        amount = Math.min(100, Math.max(1, amount));
-
-        TextChannel channel = event.getChannel().asTextChannel();
-        channel.getIterableHistory()
-            .takeAsync(amount)
-            .thenAccept(messages -> {
-                channel.deleteMessages(messages).queue(
-                    success -> {
-                        event.reply("🗑️ " + messages.size() + " messages supprimés.").setEphemeral(true).queue();
-                        logModAction(event.getGuild(), "🗑️ Clear messages", Color.GRAY,
-                            "**Salon:** " + channel.getAsMention() + "\n**Nombre:** " + messages.size() + "\n**Modérateur:** " + moderator.getAsMention(),
-                            null, moderator);
-                    },
-                    error -> event.reply("❌ Erreur lors de la suppression.").setEphemeral(true).queue()
-                );
-            });
-    }
-
-    private void handleInfractions(SlashCommandInteractionEvent event, Member moderator) {
-        User target = event.getOption("utilisateur").getAsUser();
-        // Pour l'instant, simple embed (sans vraie DB d'infractions)
-        EmbedBuilder embed = new EmbedBuilder()
-            .setColor(Color.CYAN)
-            .setTitle("📋 Infractions — " + target.getName())
-            .setDescription("Pas d'historique d'infractions enregistré (feature à venir).")
-            .setFooter("Demandé par " + moderator.getEffectiveName(), null);
-        event.replyEmbeds(embed.build()).setEphemeral(true).queue();
+        int amount = Math.clamp(event.getOption("nombre").getAsInt(),1,100);
+        if (!(event.getChannel() instanceof TextChannel channel)
+                || !moderator.hasPermission(channel,Permission.MESSAGE_MANAGE)) {
+            event.reply("Salon ou droits incompatibles.").setEphemeral(true).queue();
+            return;
+        }
+        event.deferReply(true).queue(hook -> channel.getHistory().retrievePast(amount).queue(messages -> {
+            if (messages.isEmpty()) { hook.editOriginal("Aucun message à retirer.").queue(); return; }
+            try {
+                var request = messages.size()==1 ? messages.getFirst().delete() : channel.deleteMessages(messages);
+                request.queue(ok -> {
+                    hook.editOriginal(messages.size() + " messages supprimés.").queue();
+                    logModAction(event.getGuild(),"Nettoyage",Color.GRAY, channel.getAsMention() + " · "
+                            + messages.size() + " · " + moderator.getAsMention(),null,moderator);
+                }, error -> hook.editOriginal("Suppression refusée. Vérifie les droits et l’âge des messages.").queue());
+            } catch (RuntimeException error) { hook.editOriginal("Impossible de supprimer cette sélection.").queue(); }
+        }, error -> hook.editOriginal("Historique inaccessible.").queue()));
     }
 
     private void handleStats(SlashCommandInteractionEvent event) {
-        event.deferReply().queue();
-
-        // Récupérer les stats depuis le thread principal (Bukkit)
-        org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
-            java.util.Map<String, Object> stats = plugin.getServerOptimizer().getStats();
-
-            double tps = ((Number) stats.getOrDefault("tps", 20.0)).doubleValue();
-            int online = ((Number) stats.getOrDefault("online_players", 0)).intValue();
-            int max = ((Number) stats.getOrDefault("max_players", 0)).intValue();
-            long usedMb = ((Number) stats.getOrDefault("used_memory_mb", 0)).longValue();
-            long maxMb = ((Number) stats.getOrDefault("max_memory_mb", 0)).longValue();
-            int chunks = ((Number) stats.getOrDefault("loaded_chunks", 0)).intValue();
-            int entities = ((Number) stats.getOrDefault("total_entities", 0)).intValue();
-
-            // Uptime serveur
-            long uptimeMs = System.currentTimeMillis() - java.lang.management.ManagementFactory.getRuntimeMXBean().getStartTime();
-            long upDays = uptimeMs / 86_400_000L;
-            long upHours = (uptimeMs % 86_400_000L) / 3_600_000L;
-            long upMin = (uptimeMs % 3_600_000L) / 60_000L;
-            String uptime = (upDays > 0 ? upDays + "j " : "") + upHours + "h " + upMin + "min";
-
-            String version = org.bukkit.Bukkit.getBukkitVersion().split("-")[0];
-
-            // Couleur et icône selon TPS
-            Color color;
-            String tpsIcon;
-            String tpsStatus;
-            if (tps >= 19.0) { color = new Color(0x2ECC71); tpsIcon = "🟢"; tpsStatus = "Excellent"; }
-            else if (tps >= 17.0) { color = new Color(0xF1C40F); tpsIcon = "🟡"; tpsStatus = "Stable"; }
-            else if (tps >= 14.0) { color = new Color(0xE67E22); tpsIcon = "🟠"; tpsStatus = "Lag léger"; }
-            else { color = new Color(0xE74C3C); tpsIcon = "🔴"; tpsStatus = "Surchargé"; }
-
-            String onlineIcon = online > 0 ? "🟢" : "⚫";
-
-            EmbedBuilder embed = new EmbedBuilder()
-                .setColor(color)
-                .setTitle("📊 Statut Cantale — Live")
-                    .setDescription("**" + onlineIcon + " " + (online > 0 ? "En ligne" : "Personne connecté") + "**\n"
-                        + "Connecte-toi sur `play.cantale.world` pour jouer !\n\n*Actualisé toutes les 10s pendant 30min.*")
-                .addField("👥 Joueurs", "`" + online + " / " + max + "`", true)
-                .addField(tpsIcon + " TPS", "`" + String.format("%.2f", Math.min(tps, 20.0)) + "` " + tpsStatus, true)
-                .addField("⏱ Uptime", uptime, true)
-                .addField("🌐 IP publique", "`play.cantale.world`", true)
-                .addField("🎮 Version", version, true)
-                .addField("💾 RAM", usedMb + " / " + maxMb + " MB", true)
-                .addField("📦 Chunks chargés", String.valueOf(chunks), true)
-                .addField("🐾 Entités", String.valueOf(entities), true)
-                .addField("🛡 Optimisation", plugin.getServerOptimizer().isEnabled() ? "✅ Active" : "❌ Désactivée", true)
-                .setFooter("Cantale — Saison 1 · play.cantale.world", null)
-                .setTimestamp(Instant.now());
-
-            event.getHook().sendMessageEmbeds(embed.build()).queue(message -> {
-                if (plugin.getDiscordBot() != null) {
-                    plugin.getDiscordBot().registerLiveStatsMessage(message.getChannel().getIdLong(), message.getIdLong());
-                }
-            });
-        });
+        event.deferReply().queue(hook -> plugin.runSync(() -> {
+            var bot = plugin.getDiscordBot();
+            if (bot == null) {
+                hook.editOriginal("Statut indisponible.").queue();
+                return;
+            }
+            hook.editOriginalEmbeds(bot.buildLiveStatsEmbed().build()).queue(message ->
+                    bot.registerLiveStatsMessage(message.getChannel().getIdLong(), message.getIdLong()));
+        }));
     }
 
     private void handleProfile(SlashCommandInteractionEvent event) {
         String name = event.getOption("pseudo").getAsString();
         event.deferReply().queue();
 
-        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        plugin.runAsync(() -> {
             try (java.sql.Connection conn = plugin.getDatabaseManager().getConnection();
                  java.sql.PreparedStatement stmt = conn.prepareStatement(
                      "SELECT balance, kills, deaths FROM players WHERE LOWER(username) = LOWER(?)")) {
@@ -735,13 +666,13 @@ public class SlashCommandManager extends ListenerAdapter {
                         .addField("💀 Deaths", String.valueOf(deaths), true)
                         .addField("📊 K/D", String.format("%.2f", kd), true)
                         .setTimestamp(Instant.now());
-                    org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.getHook().editOriginalEmbeds(embed.build()).queue());
+                    plugin.runSync(() -> event.getHook().editOriginalEmbeds(embed.build()).queue());
                 } else {
-                    org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.getHook().editOriginal("❌ Joueur non trouvé.").queue());
+                    plugin.runSync(() -> event.getHook().editOriginal("❌ Joueur non trouvé.").queue());
                 }
             } catch (Exception e) {
                 plugin.getLogger().warning("[Discord] /profile error: " + e.getMessage());
-                org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.getHook().editOriginal("❌ Erreur lors de la récupération du profil.").queue());
+                plugin.runSync(() -> event.getHook().editOriginal("❌ Erreur lors de la récupération du profil.").queue());
             }
         });
     }
@@ -754,11 +685,11 @@ public class SlashCommandManager extends ListenerAdapter {
         String discordId = member.getId();
         event.deferReply(true).queue();
 
-        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        plugin.runAsync(() -> {
             try (java.sql.Connection conn = plugin.getDatabaseManager().getConnection()) {
                 String uuid = getUuidFromDiscordId(conn, discordId);
                 if (uuid == null) {
-                    org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.getHook().editOriginal("❌ Ton compte n'est pas lié. Fais `/link` d'abord.").queue());
+                    plugin.runSync(() -> event.getHook().editOriginal("❌ Ton compte n'est pas lié. Fais `/link` d'abord.").queue());
                     return;
                 }
 
@@ -768,14 +699,14 @@ public class SlashCommandManager extends ListenerAdapter {
                     stmt.setString(1, uuid);
                     java.sql.ResultSet rs = stmt.executeQuery();
                     if (!rs.next()) {
-                        org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.getHook().editOriginal("❌ Joueur introuvable.").queue());
+                        plugin.runSync(() -> event.getHook().editOriginal("❌ Joueur introuvable.").queue());
                         return;
                     }
                     balance = rs.getDouble("balance");
                 }
 
                 double finalBalance = balance;
-                org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
+                plugin.runSync(() -> {
                     EmbedBuilder embed = new EmbedBuilder()
                         .setColor(Color.GREEN)
                         .setTitle("💰 Solde Cantox")
@@ -785,7 +716,7 @@ public class SlashCommandManager extends ListenerAdapter {
                 });
             } catch (Exception e) {
                 plugin.getLogger().warning("[Discord] /balance error: " + e.getMessage());
-                org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.getHook().editOriginal("❌ Erreur lors de la récupération du solde.").queue());
+                plugin.runSync(() -> event.getHook().editOriginal("❌ Erreur lors de la récupération du solde.").queue());
             }
         });
     }
@@ -794,7 +725,7 @@ public class SlashCommandManager extends ListenerAdapter {
         String category = event.getOption("categorie").getAsString().toLowerCase();
         event.deferReply().queue();
 
-        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        plugin.runAsync(() -> {
             String column = switch (category) {
                 case "kills" -> "kills";
                 case "playtime" -> "playtime";
@@ -843,7 +774,7 @@ public class SlashCommandManager extends ListenerAdapter {
                 plugin.getLogger().warning("[Discord] /leaderboard error: " + e.getMessage());
             }
 
-            org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
+            plugin.runSync(() -> {
                 EmbedBuilder embed = new EmbedBuilder()
                     .setColor(color)
                     .setTitle(title)
@@ -859,7 +790,7 @@ public class SlashCommandManager extends ListenerAdapter {
         String category = event.getOption("categorie").getAsString().toLowerCase();
         event.deferReply().queue();
 
-        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        plugin.runAsync(() -> {
             java.util.List<String> lines = new java.util.ArrayList<>();
             String[] medals = {"🥇", "🥈", "🥉", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"};
             String title;
@@ -867,10 +798,10 @@ public class SlashCommandManager extends ListenerAdapter {
             if ("argent".equals(category) || "eco".equals(category) || "economie".equals(category)
                     || "pvp".equals(category) || "build".equals(category) || "events".equals(category)) {
                 var board = switch (category) {
-                    case "pvp" -> fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.PVP;
-                    case "build" -> fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.BUILD;
-                    case "events" -> fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.EVENTS;
-                    default -> fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.ECO;
+                    case "pvp" -> fr.cantale.plugin.discord.host.DiscordHost.Board.PVP;
+                    case "build" -> fr.cantale.plugin.discord.host.DiscordHost.Board.BUILD;
+                    case "events" -> fr.cantale.plugin.discord.host.DiscordHost.Board.EVENTS;
+                    default -> fr.cantale.plugin.discord.host.DiscordHost.Board.ECO;
                 };
                 title = switch (board) {
                     case PVP -> "⚔️ Classement Royaumes — PvP";
@@ -884,9 +815,9 @@ public class SlashCommandManager extends ListenerAdapter {
                     case EVENTS -> Color.CYAN;
                     case ECO -> Color.GREEN;
                 };
-                if (plugin.getKingdomRankingManager() != null) {
+                {
                     int rank = 0;
-                    for (var entry : plugin.getKingdomRankingManager().top(board, 10)) {
+                    for (var entry : plugin.kingdomTop(board.name(), 10)) {
                         lines.add(medals[rank] + " **" + entry.name() + "** — " + String.format("%.0f", entry.score()));
                         rank++;
                     }
@@ -896,7 +827,7 @@ public class SlashCommandManager extends ListenerAdapter {
                 color = Color.GREEN;
             }
 
-            org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
+            plugin.runSync(() -> {
                 EmbedBuilder embed = new EmbedBuilder()
                     .setColor(color)
                     .setTitle(title)
@@ -919,7 +850,7 @@ public class SlashCommandManager extends ListenerAdapter {
 
         event.deferReply(true).queue();
 
-        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        plugin.runAsync(() -> {
             String discordUsername = null;
             String discordDisplayName = null;
             try {
@@ -935,11 +866,11 @@ public class SlashCommandManager extends ListenerAdapter {
             }
 
             fr.cantale.plugin.discord.DiscordLinkService linkService =
-                new fr.cantale.plugin.discord.DiscordLinkService(plugin);
+                plugin.getDiscordLinkService();
             fr.cantale.plugin.discord.DiscordLinkService.ForceLinkResult result =
                 linkService.forceLink(pseudo, discordId, discordUsername, discordDisplayName);
 
-            org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
+            plugin.runSync(() -> {
                 if (result.success()) {
                     plugin.getLogger().info("[LinkForce] Discord " + member.getUser().getName()
                         + " a lié " + result.player().username() + " ↔ " + result.discordId());
@@ -960,13 +891,13 @@ public class SlashCommandManager extends ListenerAdapter {
         }
 
         event.deferReply(true).queue();
-        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        plugin.runAsync(() -> {
             fr.cantale.plugin.discord.DiscordLinkService linkService =
-                new fr.cantale.plugin.discord.DiscordLinkService(plugin);
+                plugin.getDiscordLinkService();
             fr.cantale.plugin.discord.DiscordLinkService.UnlinkResult result =
                 linkService.unlinkByDiscordId(member.getId());
 
-            org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
+            plugin.runSync(() -> {
                 if (result.success()) {
                     plugin.getLogger().info("[Unlink] Discord " + member.getUser().getName()
                         + " a délié " + result.playerName());
@@ -987,13 +918,13 @@ public class SlashCommandManager extends ListenerAdapter {
         String pseudo = event.getOption("pseudo").getAsString();
         event.deferReply(true).queue();
 
-        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        plugin.runAsync(() -> {
             fr.cantale.plugin.discord.DiscordLinkService linkService =
-                new fr.cantale.plugin.discord.DiscordLinkService(plugin);
+                plugin.getDiscordLinkService();
             fr.cantale.plugin.discord.DiscordLinkService.UnlinkResult result =
                 linkService.unlinkByMinecraftName(pseudo);
 
-            org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
+            plugin.runSync(() -> {
                 if (result.success()) {
                     plugin.getLogger().info("[ForceUnlink] Discord " + member.getUser().getName()
                         + " a délié " + result.playerName());
@@ -1005,181 +936,8 @@ public class SlashCommandManager extends ListenerAdapter {
         });
     }
 
-    private void handleLink(SlashCommandInteractionEvent event, Member member) {
-        String code = event.getOption("code").getAsString().toUpperCase();
-        String pseudo = event.getOption("pseudo").getAsString();
-        String discordId = member.getId();
-
-        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            try (java.sql.Connection conn = plugin.getDatabaseManager().getConnection()) {
-                // Vérifier code + pseudo
-                String uuid = null;
-                String storedName = null;
-                try (java.sql.PreparedStatement stmt = conn.prepareStatement(
-                    "SELECT uuid, player_name FROM link_codes WHERE code = ? AND used = 0 AND expires_at > ?")) {
-                    stmt.setString(1, code);
-                    stmt.setLong(2, System.currentTimeMillis() / 1000);
-                    java.sql.ResultSet rs = stmt.executeQuery();
-                    if (rs.next()) {
-                        uuid = rs.getString("uuid");
-                        storedName = rs.getString("player_name");
-                    }
-                }
-
-                if (uuid == null) {
-                    org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.reply("❌ Code invalide ou expiré. Fais `/link` en jeu pour générer un nouveau code.").setEphemeral(true).queue());
-                    return;
-                }
-
-                final String finalUuid = uuid;
-                final String finalStoredName = storedName;
-                if (finalStoredName != null && !namesMatch(finalStoredName, pseudo)) {
-                    org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.reply(
-                        "❌ Le pseudo **" + pseudo + "** ne correspond pas au compte lié au code.\n" +
-                        "Pseudo attendu : **" + finalStoredName + "** (Java ou Bedrock Floodgate).").setEphemeral(true).queue());
-                    return;
-                }
-
-                // Marquer code comme utilisé
-                try (java.sql.PreparedStatement stmt = conn.prepareStatement(
-                    "UPDATE link_codes SET used = 1 WHERE code = ?")) {
-                    stmt.setString(1, code);
-                    stmt.executeUpdate();
-                }
-
-                // Supprimer ancienne liaison si existe
-                try (java.sql.PreparedStatement stmt = conn.prepareStatement(
-                    "DELETE FROM discord_links WHERE uuid = ? OR discord_id = ?")) {
-                    stmt.setString(1, uuid);
-                    stmt.setString(2, discordId);
-                    stmt.executeUpdate();
-                }
-
-                // Créer liaison
-                String discordUsername = member.getUser().getName();
-                String discordGlobalName = member.getUser().getGlobalName();
-                String discordDisplayName = discordGlobalName != null ? discordGlobalName : member.getEffectiveName();
-                try (java.sql.PreparedStatement stmt = conn.prepareStatement(
-                    "INSERT INTO discord_links (discord_id, uuid, linked_at, discord_username, discord_display_name) VALUES (?, ?, ?, ?, ?)")) {
-                    stmt.setString(1, discordId);
-                    stmt.setString(2, uuid);
-                    stmt.setLong(3, System.currentTimeMillis() / 1000);
-                    stmt.setString(4, discordUsername);
-                    stmt.setString(5, discordDisplayName);
-                    stmt.executeUpdate();
-                }
-
-                // Attribuer rôle Joueur
-                org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
-                    Guild guild = event.getGuild();
-                    if (guild != null) {
-                        Role joueurRole = guild.getRoleById(1504909677786300577L);
-                        if (joueurRole != null) {
-                            guild.addRoleToMember(member, joueurRole).queue(
-                                success -> {},
-                                error -> plugin.getLogger().warning("[Discord] Impossible d'attribuer le rôle Joueur: " + error.getMessage())
-                            );
-                        }
-                    }
-
-                    try {
-                        java.util.UUID playerUuid = java.util.UUID.fromString(finalUuid);
-                        boolean inFaction = plugin.getFactionManager() != null
-                            && plugin.getFactionManager().getPlayerFaction(playerUuid) != null;
-                        if (plugin.getDiscordBot() != null && plugin.getDiscordBot().isConnected()) {
-                            plugin.getDiscordBot().syncFactionRoleForPlayer(playerUuid, inFaction);
-                        }
-                    } catch (IllegalArgumentException ignored) {
-                        // UUID invalide côté DB : on garde la liaison mais on ignore la sync faction.
-                    }
-
-                    event.reply("✅ Compte lié avec succès ! Le rôle <@&1504909677786300577> t'a été attribué.").setEphemeral(true).queue();
-                });
-
-            } catch (Exception e) {
-                plugin.getLogger().warning("[Discord] /link error: " + e.getMessage());
-                org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.reply("❌ Erreur lors de la liaison.").setEphemeral(true).queue());
-            }
-        });
-    }
-
-    private void handlePay(SlashCommandInteractionEvent event, Member member) {
-        if (!hasJoueurRole(member)) {
-            event.reply("❌ Tu dois lier ton compte Minecraft avec `/link` pour utiliser cette commande.").setEphemeral(true).queue();
-            return;
-        }
-        String targetName = event.getOption("joueur").getAsString();
-        double amount = event.getOption("montant").getAsDouble();
-        if (amount <= 0) {
-            event.reply("❌ Montant invalide.").setEphemeral(true).queue();
-            return;
-        }
-        String discordId = member.getId();
-
-        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            try (java.sql.Connection conn = plugin.getDatabaseManager().getConnection()) {
-                // Récupérer UUID du sender
-                String senderUuid = getUuidFromDiscordId(conn, discordId);
-                if (senderUuid == null) {
-                    org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.reply("❌ Ton compte n'est pas lié. Fais `/link` d'abord.").setEphemeral(true).queue());
-                    return;
-                }
-
-                // Vérifier solde
-                double balance;
-                try (java.sql.PreparedStatement stmt = conn.prepareStatement("SELECT balance FROM players WHERE uuid = ?")) {
-                    stmt.setString(1, senderUuid);
-                    java.sql.ResultSet rs = stmt.executeQuery();
-                    if (!rs.next()) { org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.reply("❌ Joueur introuvable.").setEphemeral(true).queue()); return; }
-                    balance = rs.getDouble("balance");
-                }
-                if (balance < amount) {
-                    org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.reply("❌ Tu n'as pas assez de Cantox. Solde: " + String.format("%.0f", balance)).setEphemeral(true).queue());
-                    return;
-                }
-
-                // Récupérer UUID du target
-                final String[] targetUuidHolder = new String[1];
-                try (java.sql.PreparedStatement stmt = conn.prepareStatement("SELECT uuid FROM players WHERE username = ? COLLATE utf8mb4_general_ci")) {
-                    stmt.setString(1, targetName);
-                    java.sql.ResultSet rs = stmt.executeQuery();
-                    if (rs.next()) targetUuidHolder[0] = rs.getString("uuid");
-                }
-                if (targetUuidHolder[0] == null) {
-                    org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.reply("❌ Joueur cible non trouvé.").setEphemeral(true).queue());
-                    return;
-                }
-                if (targetUuidHolder[0].equals(senderUuid)) {
-                    org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.reply("❌ Tu ne peux pas te payer toi-même.").setEphemeral(true).queue());
-                    return;
-                }
-
-                // Transfert
-                try (java.sql.PreparedStatement stmt = conn.prepareStatement("UPDATE players SET balance = balance - ? WHERE uuid = ?")) {
-                    stmt.setDouble(1, amount); stmt.setString(2, senderUuid); stmt.executeUpdate();
-                }
-                try (java.sql.PreparedStatement stmt = conn.prepareStatement("UPDATE players SET balance = balance + ? WHERE uuid = ?")) {
-                    stmt.setDouble(1, amount); stmt.setString(2, targetUuidHolder[0]); stmt.executeUpdate();
-                }
-
-                // Notifier target si en ligne
-                org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
-                    org.bukkit.OfflinePlayer target = org.bukkit.Bukkit.getOfflinePlayer(java.util.UUID.fromString(targetUuidHolder[0]));
-                    if (target.isOnline() && target.getPlayer() != null) {
-                        target.getPlayer().sendMessage("§8[§6Cantale§8] §e" + member.getEffectiveName() + " §7(Discord) t'a payé §6" + String.format("%.0f", amount) + " §7Cantox !");
-                    }
-                    event.reply("✅ Tu as payé **" + targetName + "** : **" + String.format("%.0f", amount) + "** Cantox !").setEphemeral(true).queue();
-                });
-
-            } catch (Exception e) {
-                plugin.getLogger().warning("[Discord] /pay error: " + e.getMessage());
-                org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.reply("❌ Erreur lors du transfert.").setEphemeral(true).queue());
-            }
-        });
-    }
-
     private void handleGiveVie(SlashCommandInteractionEvent event, Member member) {
-        if (!plugin.getConfigManager().isLivesGameplayEnabled()) {
+        if (!plugin.isLivesGameplayEnabled()) {
             event.reply("Les vies sont retirées en Saison 1. Le respawn est libre.").setEphemeral(true).queue();
             return;
         }
@@ -1195,11 +953,11 @@ public class SlashCommandManager extends ListenerAdapter {
         }
         String discordId = member.getId();
 
-        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        plugin.runAsync(() -> {
             try (java.sql.Connection conn = plugin.getDatabaseManager().getConnection()) {
                 String senderUuid = getUuidFromDiscordId(conn, discordId);
                 if (senderUuid == null) {
-                    org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.reply("❌ Ton compte n'est pas lié. Fais `/link` d'abord.").setEphemeral(true).queue());
+                    plugin.runSync(() -> event.reply("❌ Ton compte n'est pas lié. Fais `/link` d'abord.").setEphemeral(true).queue());
                     return;
                 }
 
@@ -1208,11 +966,11 @@ public class SlashCommandManager extends ListenerAdapter {
                 try (java.sql.PreparedStatement stmt = conn.prepareStatement("SELECT lives FROM players WHERE uuid = ?")) {
                     stmt.setString(1, senderUuid);
                     java.sql.ResultSet rs = stmt.executeQuery();
-                    if (!rs.next()) { org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.reply("❌ Joueur introuvable.").setEphemeral(true).queue()); return; }
+                    if (!rs.next()) { plugin.runSync(() -> event.reply("❌ Joueur introuvable.").setEphemeral(true).queue()); return; }
                     senderLives = rs.getInt("lives");
                 }
                 if (senderLives <= amount) {
-                    org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.reply("❌ Tu n'as pas assez de vies. Vies actuelles: " + senderLives).setEphemeral(true).queue());
+                    plugin.runSync(() -> event.reply("❌ Tu n'as pas assez de vies. Vies actuelles: " + senderLives).setEphemeral(true).queue());
                     return;
                 }
 
@@ -1223,11 +981,11 @@ public class SlashCommandManager extends ListenerAdapter {
                     if (rs.next()) targetUuidHolder[0] = rs.getString("uuid");
                 }
                 if (targetUuidHolder[0] == null) {
-                    org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.reply("❌ Joueur cible non trouvé.").setEphemeral(true).queue());
+                    plugin.runSync(() -> event.reply("❌ Joueur cible non trouvé.").setEphemeral(true).queue());
                     return;
                 }
                 if (targetUuidHolder[0].equals(senderUuid)) {
-                    org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.reply("❌ Tu ne peux pas te donner des vies à toi-même.").setEphemeral(true).queue());
+                    plugin.runSync(() -> event.reply("❌ Tu ne peux pas te donner des vies à toi-même.").setEphemeral(true).queue());
                     return;
                 }
 
@@ -1239,17 +997,15 @@ public class SlashCommandManager extends ListenerAdapter {
                     stmt.setInt(1, amount); stmt.setString(2, targetUuidHolder[0]); stmt.executeUpdate();
                 }
 
-                org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
-                    org.bukkit.OfflinePlayer target = org.bukkit.Bukkit.getOfflinePlayer(java.util.UUID.fromString(targetUuidHolder[0]));
-                    if (target.isOnline() && target.getPlayer() != null) {
-                        target.getPlayer().sendMessage("§8[§6Cantale§8] §e" + member.getEffectiveName() + " §7(Discord) t'a donné §6" + amount + " §7vie(s) !");
-                    }
+                plugin.runSync(() -> {
+                    plugin.notifyOnlinePlayer(java.util.UUID.fromString(targetUuidHolder[0]),
+                            "§8[§6Cantale§8] §e" + member.getEffectiveName() + " §7(Discord) t'a donné §6" + amount + " §7vie(s) !");
                     event.reply("✅ Tu as donné **" + amount + "** vie(s) à **" + targetName + "** !").setEphemeral(true).queue();
                 });
 
             } catch (Exception e) {
                 plugin.getLogger().warning("[Discord] /givevie error: " + e.getMessage());
-                org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.reply("❌ Erreur lors du transfert.").setEphemeral(true).queue());
+                plugin.runSync(() -> event.reply("❌ Erreur lors du transfert.").setEphemeral(true).queue());
             }
         });
     }
@@ -1270,52 +1026,6 @@ public class SlashCommandManager extends ListenerAdapter {
             if (rs.next()) return rs.getString("username");
         }
         return null;
-    }
-
-    private void handleDaily(SlashCommandInteractionEvent event, Member member) {
-        if (!hasJoueurRole(member)) {
-            event.reply("❌ Tu dois lier ton compte Minecraft avec `/link` pour utiliser cette commande.").setEphemeral(true).queue();
-            return;
-        }
-
-        String discordId = member.getId();
-        event.deferReply(true).queue();
-
-        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            try (java.sql.Connection conn = plugin.getDatabaseManager().getConnection()) {
-                String uuid = getUuidFromDiscordId(conn, discordId);
-                if (uuid == null) {
-                    org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.getHook().editOriginal("❌ Ton compte n'est pas lié. Fais `/link` d'abord.").queue());
-                    return;
-                }
-
-                int granted = plugin.getRankManager().grantDailyCantox(java.util.UUID.fromString(uuid), 1000);
-                if (granted <= 0) {
-                    org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.getHook().editOriginal("❌ Tu as déjà récupéré ta récompense quotidienne aujourd'hui. Reviens demain !").queue());
-                    return;
-                }
-
-                String username = getPlayerNameFromUuid(conn, uuid);
-                org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
-                    EmbedBuilder embed = new EmbedBuilder()
-                        .setColor(Color.GREEN)
-                        .setTitle("💰 Récompense quotidienne")
-                        .setDescription("Tu as reçu **" + granted + "** Cantox !")
-                        .setFooter("Compte lié: " + (username != null ? username : "inconnu"), null)
-                        .setTimestamp(Instant.now());
-                    event.getHook().editOriginalEmbeds(embed.build()).queue();
-
-                    // Notifier le joueur en jeu s'il est en ligne
-                    org.bukkit.OfflinePlayer offlinePlayer = org.bukkit.Bukkit.getOfflinePlayer(java.util.UUID.fromString(uuid));
-                    if (offlinePlayer.isOnline() && offlinePlayer.getPlayer() != null) {
-                        offlinePlayer.getPlayer().sendMessage("§8[§6Cantale§8] §aTa récompense quotidienne a été récupérée depuis Discord : §e" + granted + " Cantox§a.");
-                    }
-                });
-            } catch (Exception e) {
-                plugin.getLogger().warning("[Discord] /daily error: " + e.getMessage());
-                org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> event.getHook().editOriginal("❌ Erreur lors de la récupération de la récompense.").queue());
-            }
-        });
     }
 
     private boolean hasJoueurRole(Member member) {
@@ -1378,9 +1088,9 @@ public class SlashCommandManager extends ListenerAdapter {
         long pingRoleId = config.getAnnouncementsPingRoleId();
         String ping = pingRoleId > 0 ? "<@&" + pingRoleId + "> " : "";
 
-        channel.sendMessage(ping + "**Nouvelle annonce du serveur Cantale !**\n\n" + formatAnnounceMessage(message)).queue();
-
-        event.reply("✅ Annonce publiée dans " + channel.getAsMention()).setEphemeral(true).queue();
+        event.deferReply(true).queue(hook -> channel.sendMessage(ping + "**Nouvelle annonce du serveur Cantale !**\n\n" + formatAnnounceMessage(message)).queue(
+                ok -> hook.editOriginal("✅ Annonce publiée dans " + channel.getAsMention()).queue(),
+                error -> hook.editOriginal("Publication refusée. Vérifie le salon et les droits.").queue()));
     }
 
     private void handleMiseAJour(SlashCommandInteractionEvent event, Member member) {
@@ -1408,9 +1118,9 @@ public class SlashCommandManager extends ListenerAdapter {
         long pingRoleId = config.getUpdatePingRoleId();
         String ping = pingRoleId > 0 ? "<@&" + pingRoleId + "> " : "";
 
-        channel.sendMessage(ping + "**Nouvelle mise à jour du serveur !**\n\n" + formatAnnounceMessage(message)).queue();
-
-        event.reply("✅ Mise à jour publiée dans " + channel.getAsMention()).setEphemeral(true).queue();
+        event.deferReply(true).queue(hook -> channel.sendMessage(ping + "**Nouvelle mise à jour du serveur !**\n\n" + formatAnnounceMessage(message)).queue(
+                ok -> hook.editOriginal("✅ Mise à jour publiée dans " + channel.getAsMention()).queue(),
+                error -> hook.editOriginal("Publication refusée. Vérifie le salon et les droits.").queue()));
     }
 
     private void handleTournoi(SlashCommandInteractionEvent event, Member member) {
@@ -1438,9 +1148,9 @@ public class SlashCommandManager extends ListenerAdapter {
         long pingRoleId = config.getTournamentPingRoleId();
         String ping = pingRoleId > 0 ? "<@&" + pingRoleId + "> " : "";
 
-        channel.sendMessage(ping + "**Un tournoi est organisé sur Cantale !**\n\n" + formatAnnounceMessage(message)).queue();
-
-        event.reply("✅ Tournoi annoncé dans " + channel.getAsMention()).setEphemeral(true).queue();
+        event.deferReply(true).queue(hook -> channel.sendMessage(ping + "**Un tournoi est organisé sur Cantale !**\n\n" + formatAnnounceMessage(message)).queue(
+                ok -> hook.editOriginal("✅ Tournoi annoncé dans " + channel.getAsMention()).queue(),
+                error -> hook.editOriginal("Publication refusée. Vérifie le salon et les droits.").queue()));
     }
 
     private void handleEvent(SlashCommandInteractionEvent event, Member member) {
@@ -1469,9 +1179,9 @@ public class SlashCommandManager extends ListenerAdapter {
         long pingRoleId = config.getEventPingRoleId();
         String ping = pingRoleId > 0 ? "<@&" + pingRoleId + "> " : "";
 
-        channel.sendMessage(ping + "**Un événement a lieu sur Cantale !**\n\n" + formatAnnounceMessage(message)).queue();
-
-        event.reply("✅ Événement annoncé dans " + channel.getAsMention()).setEphemeral(true).queue();
+        event.deferReply(true).queue(hook -> channel.sendMessage(ping + "**Un événement a lieu sur Cantale !**\n\n" + formatAnnounceMessage(message)).queue(
+                ok -> hook.editOriginal("✅ Événement annoncé dans " + channel.getAsMention()).queue(),
+                error -> hook.editOriginal("Publication refusée. Vérifie le salon et les droits.").queue()));
     }
 
     // ─── Discord /msg → Minecraft ───
@@ -1480,36 +1190,37 @@ public class SlashCommandManager extends ListenerAdapter {
         String targetName = event.getOption("joueur").getAsString();
         String message = event.getOption("message").getAsString();
 
-        org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
-            org.bukkit.entity.Player target = org.bukkit.Bukkit.getPlayerExact(targetName);
-            if (target == null || !target.isOnline()) {
-                event.reply("❌ Le joueur **" + targetName + "** n'est pas en ligne.").setEphemeral(true).queue();
-                return;
-            }
-
-            String senderName = member.getEffectiveName();
-            target.sendMessage("§8[§9Discord§8] §e" + senderName + " §7→ §fVous : §r" + message);
-
-            // Ajouter un bouton pour répondre en jeu
-            target.sendMessage("§8[§9Discord§8] §7Répondez avec §e/discord " + senderName + " <message>");
-
-            event.reply("✅ Message envoyé à **" + target.getName() + "** en jeu !").setEphemeral(true).queue();
-        });
+        event.deferReply(true).queue(hook -> plugin.runSync(() -> {
+            hook.editOriginal(plugin.privateMessage(targetName, null, member.getEffectiveName(), message, member.getId())).queue();
+        }));
     }
 
     // ─── Bouton "Répondre" depuis les MP Discord ───
 
     @Override
     public void onButtonInteraction(@NotNull ButtonInteractionEvent event) {
-        if (giveawayManager.handlesButton(event)) {
+        if (event.getGuild() != null && event.getGuild().getIdLong() != config.getGuildId()) return;
+        if (event.getGuild() != null && event.getComponentId().startsWith("feedback:")) {
+            feedback(event);
+            return;
+        }
+        if (event.getGuild() != null && event.getComponentId().startsWith("faq:")) {
+            chooseFaq(event);
+            return;
+        }
+        if (event.getGuild() != null && giveawayManager.handlesButton(event)) {
             giveawayManager.handleButton(event);
             return;
         }
 
         String componentId = event.getComponentId();
-        if (!componentId.startsWith("mc_reply:")) return;
+        if (event.getGuild() != null || !componentId.startsWith("mc_reply:")) return;
 
-        String targetPlayerName = componentId.substring("mc_reply:".length());
+        String key = componentId.substring("mc_reply:".length());
+        if (plugin.getDiscordBot().replies().resolveDiscord(event.getUser().getId(), key) == null) {
+            event.reply("Réponse expirée. Utilise /msg sur le serveur Discord.").setEphemeral(true).queue();
+            return;
+        }
 
         // Ouvrir un Modal pour saisir le message
         TextInput messageInput = TextInput.create("reply_message", "Message", TextInputStyle.PARAGRAPH)
@@ -1519,7 +1230,7 @@ public class SlashCommandManager extends ListenerAdapter {
             .setMaxLength(500)
             .build();
 
-        Modal modal = Modal.create("mc_reply_modal:" + targetPlayerName, "Répondre à " + targetPlayerName)
+        Modal modal = Modal.create("mc_reply_modal:" + key, "Répondre en privé")
             .addActionRow(messageInput)
             .build();
 
@@ -1528,39 +1239,23 @@ public class SlashCommandManager extends ListenerAdapter {
 
     @Override
     public void onModalInteraction(@NotNull ModalInteractionEvent event) {
-        if (giveawayManager.handlesModal(event)) {
+        if (event.getGuild() != null && event.getGuild().getIdLong() == config.getGuildId() && giveawayManager.handlesModal(event)) {
             giveawayManager.handleModal(event);
             return;
         }
 
         String modalId = event.getModalId();
-        if (!modalId.startsWith("mc_reply_modal:")) return;
-
-        String targetPlayerName = modalId.substring("mc_reply_modal:".length());
+        if (event.getGuild() != null || !modalId.startsWith("mc_reply_modal:")) return;
+        var targetId = plugin.getDiscordBot().replies().resolveDiscord(event.getUser().getId(),
+                modalId.substring("mc_reply_modal:".length()));
+        if (targetId == null) {
+            event.reply("Ce bouton a expiré. Utilise /msg.").setEphemeral(true).queue();
+            return;
+        }
         String message = event.getValue("reply_message").getAsString();
-        String senderName = event.getMember() != null ? event.getMember().getEffectiveName() : event.getUser().getName();
-
-        org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
-            org.bukkit.entity.Player target = org.bukkit.Bukkit.getPlayerExact(targetPlayerName);
-            if (target == null || !target.isOnline()) {
-                event.reply("❌ Le joueur **" + targetPlayerName + "** n'est plus en ligne.").setEphemeral(true).queue();
-                return;
-            }
-
-            target.sendMessage("§8[§9Discord§8] §e" + senderName + " §7→ §fVous : §r" + message);
-            event.reply("✅ Réponse envoyée à **" + target.getName() + "** !").setEphemeral(true).queue();
-        });
-    }
-
-    private static boolean namesMatch(String stored, String typed) {
-        if (stored == null || typed == null) {
-            return false;
-        }
-        if (stored.equalsIgnoreCase(typed)) {
-            return true;
-        }
-        String a = fr.cantale.plugin.network.BedrockIdentity.stripPrefix(stored);
-        String b = fr.cantale.plugin.network.BedrockIdentity.stripPrefix(typed);
-        return a.equalsIgnoreCase(b);
+        String sender = event.getUser().getName();
+        event.deferReply(true).queue(hook -> plugin.runSync(() -> {
+            hook.editOriginal(plugin.privateMessage(null, targetId, sender, message, event.getUser().getId())).queue();
+        }));
     }
 }

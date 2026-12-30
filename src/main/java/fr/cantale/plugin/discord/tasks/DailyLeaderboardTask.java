@@ -1,11 +1,10 @@
 package fr.cantale.plugin.discord.tasks;
 
-import fr.cantale.plugin.CantalePlugin;
+import fr.cantale.plugin.discord.host.DiscordHost;
 import fr.cantale.plugin.discord.DiscordBot;
 import fr.cantale.plugin.discord.DiscordConfig;
 import fr.cantale.plugin.util.PublicRankingExclusions;
 import net.dv8tion.jda.api.EmbedBuilder;
-import org.bukkit.scheduler.BukkitRunnable;
 
 import java.awt.Color;
 import java.sql.Connection;
@@ -21,33 +20,37 @@ import java.util.List;
 /**
  * Envoie les leaderboards quotidiens à 18h dans les salons Discord dédiés.
  */
-public class DailyLeaderboardTask extends BukkitRunnable {
+public class DailyLeaderboardTask implements Runnable {
 
-    private final CantalePlugin plugin;
+    private final DiscordHost plugin;
     private final DiscordBot discordBot;
 
-    public DailyLeaderboardTask(CantalePlugin plugin, DiscordBot discordBot) {
+    public DailyLeaderboardTask(DiscordHost plugin, DiscordBot discordBot) {
         this.plugin = plugin;
         this.discordBot = discordBot;
     }
 
     public void schedule() {
-        long delayTicks = calculateDelayUntil18h();
-        runTaskTimerAsynchronously(plugin, delayTicks, 20L * 60 * 60 * 24); // tous les 24h
+        plugin.runTimerAsync(this, 200, 1200);
     }
 
-    private long calculateDelayUntil18h() {
-        ZonedDateTime now = ZonedDateTime.now(ZoneId.of("Europe/Paris"));
-        ZonedDateTime next18h = now.withHour(18).withMinute(0).withSecond(0);
-        if (!now.isBefore(next18h)) {
-            next18h = next18h.plusDays(1);
+    public static String publicationDay(java.time.Instant instant) {
+        var local = instant.atZone(ZoneId.of("Europe/Paris"));
+        return local.getHour() == 18 ? local.toLocalDate().toString() : null;
+    }
+
+    @Override public void run() {
+        var now = java.time.Instant.now();
+        String day = publicationDay(now);
+        if (day == null || !discordBot.isConnected()) return;
+        try (var db = plugin.getDatabaseManager().getConnection()) {
+            if (!fr.cantale.plugin.discord.BotStore.reserve(db,
+                    "leaderboards/" + discordBot.getConfig().getGuildId() + "/" + day,
+                    java.util.UUID.randomUUID().toString(),now.toEpochMilli(),86_400_000)) return;
+        } catch (java.sql.SQLException e) {
+            plugin.getLogger().warning("[Discord] Réservation des classements indisponible.");
+            return;
         }
-        long seconds = Duration.between(now, next18h).getSeconds();
-        return seconds * 20L; // ticks
-    }
-
-    @Override
-    public void run() {
         DiscordConfig config = discordBot.getConfig();
         if (config == null) return;
 
@@ -55,14 +58,24 @@ public class DailyLeaderboardTask extends BukkitRunnable {
         sendMoneyLeaderboard(config.getLbMoneyChannelId());
         sendWantedLeaderboard(config.getLbWantedChannelId());
         sendKingdomBoard(config.getLbFactionsChannelId(),
-                fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.PVP, "PvP");
+                fr.cantale.plugin.discord.host.DiscordHost.Board.PVP, "PvP");
         sendKingdomBoard(config.getLbFactionsChannelId(),
-                fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.BUILD, "Build");
+                fr.cantale.plugin.discord.host.DiscordHost.Board.BUILD, "Build");
         sendKingdomBoard(config.getLbFactionsChannelId(),
-                fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.ECO, "Économie");
+                fr.cantale.plugin.discord.host.DiscordHost.Board.ECO, "Économie");
         sendKingdomBoard(config.getLbFactionsChannelId(),
-                fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.EVENTS, "Events");
+                fr.cantale.plugin.discord.host.DiscordHost.Board.EVENTS, "Events");
         sendChatReactionsLeaderboard(config.getLbChatReactionsChannelId());
+    }
+
+    private void publish(long channelId, EmbedBuilder embed) {
+        var channel = discordBot.getJda().getTextChannelById(channelId);
+        if (channel == null || !channel.canTalk()) {
+            plugin.getLogger().warning("[Discord] Classement indisponible dans " + channelId);
+            return;
+        }
+        channel.sendMessageEmbeds(embed.build()).queue(ok -> {}, error ->
+                plugin.getLogger().warning("[Discord] Publication du classement refusée dans " + channelId));
     }
 
     private void sendKillsLeaderboard(long channelId) {
@@ -75,7 +88,7 @@ public class DailyLeaderboardTask extends BukkitRunnable {
             .setTitle("🏆 Leaderboard — Kills")
             .setDescription(formatTop(top, "kills"))
             .setTimestamp(java.time.Instant.now());
-        discordBot.getJda().getTextChannelById(channelId).sendMessageEmbeds(embed.build()).queue();
+        publish(channelId,embed);
     }
 
     private void sendMoneyLeaderboard(long channelId) {
@@ -88,37 +101,34 @@ public class DailyLeaderboardTask extends BukkitRunnable {
             .setTitle("🏆 Leaderboard — Cantox")
             .setDescription(formatTop(top, "Cantox"))
             .setTimestamp(java.time.Instant.now());
-        discordBot.getJda().getTextChannelById(channelId).sendMessageEmbeds(embed.build()).queue();
+        publish(channelId,embed);
     }
 
     private void sendWantedLeaderboard(long channelId) {
         if (channelId == 0L) return;
-        List<Entry> top = queryTop("SELECT target_name AS username, reward AS value FROM wanted WHERE active = 1 ORDER BY reward DESC LIMIT 10");
+        List<Entry> top = queryTop("SELECT target_name AS username, reward AS value FROM wanted WHERE active = 1 AND " + PublicRankingExclusions.sqlExclude("target_name",null) + " ORDER BY reward DESC LIMIT 10");
         EmbedBuilder embed = new EmbedBuilder()
             .setColor(Color.ORANGE)
             .setTitle("🏆 Leaderboard — Wanted (Primes actives)")
             .setDescription(formatTop(top, "Cantox"))
             .setTimestamp(java.time.Instant.now());
-        discordBot.getJda().getTextChannelById(channelId).sendMessageEmbeds(embed.build()).queue();
+        publish(channelId,embed);
     }
 
     private void sendKingdomBoard(long channelId,
-                                  fr.cantale.plugin.leaderboard.KingdomRankingManager.Board board,
+                                  fr.cantale.plugin.discord.host.DiscordHost.Board board,
                                   String label) {
-        if (channelId == 0L || plugin.getKingdomRankingManager() == null) return;
+        if (channelId == 0L) return;
         List<Entry> top = new ArrayList<>();
-        for (var entry : plugin.getKingdomRankingManager().top(board, 10)) {
-            top.add(new Entry(entry.rank(), entry.name(), entry.score()));
+        for (var entry : plugin.kingdomTop(board.name(), 10)) {
+            top.add(new Entry(top.size()+1, entry.name(), entry.score()));
         }
         EmbedBuilder embed = new EmbedBuilder()
             .setColor(Color.CYAN)
             .setTitle("🏆 Leaderboard — Royaumes (" + label + ")")
             .setDescription(formatTop(top, label))
             .setTimestamp(java.time.Instant.now());
-        var channel = discordBot.getJda().getTextChannelById(channelId);
-        if (channel != null) {
-            channel.sendMessageEmbeds(embed.build()).queue();
-        }
+        publish(channelId,embed);
     }
 
     private void sendChatReactionsLeaderboard(long channelId) {
@@ -131,10 +141,7 @@ public class DailyLeaderboardTask extends BukkitRunnable {
             .setTitle("🏆 Leaderboard — Réactions Chat")
             .setDescription(formatTop(top, "victoires"))
             .setTimestamp(java.time.Instant.now());
-        var channel = discordBot.getJda().getTextChannelById(channelId);
-        if (channel != null) {
-            channel.sendMessageEmbeds(embed.build()).queue();
-        }
+        publish(channelId,embed);
     }
 
     private List<Entry> queryTop(String sql) {

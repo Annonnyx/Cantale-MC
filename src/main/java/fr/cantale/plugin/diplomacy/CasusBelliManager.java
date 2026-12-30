@@ -430,11 +430,6 @@ public final class CasusBelliManager {
     }
 
     private void sendDiscord(String title, String desc) {
-        if (plugin.getDiscordBot() != null && plugin.getDiscordBot().isConnected()) {
-            long channelId = plugin.getDiscordBot().getConfig().getMcFactionsChannelId();
-            if (channelId != 0L) {
-                plugin.getDiscordBot().sendEmbedToChannel(channelId, java.awt.Color.RED, title, desc);
-            }
-        }
+        plugin.getDiscordRelay().wars(title,desc);
     }
 }

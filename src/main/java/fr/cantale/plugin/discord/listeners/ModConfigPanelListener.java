@@ -1,533 +1,151 @@
 package fr.cantale.plugin.discord.listeners;
 
-import fr.cantale.plugin.discord.DiscordConfig;
-import net.dv8tion.jda.api.EmbedBuilder;
+import fr.cantale.plugin.discord.*;
+import fr.cantale.plugin.discord.BotControls.*;
+import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Member;
-import net.dv8tion.jda.api.events.interaction.GenericInteractionCreateEvent;
 import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
-import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.StringSelectInteractionEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
-import net.dv8tion.jda.api.interactions.components.ActionRow;
-import net.dv8tion.jda.api.interactions.components.buttons.Button;
 import net.dv8tion.jda.api.interactions.components.selections.StringSelectMenu;
-import net.dv8tion.jda.api.interactions.components.text.TextInput;
-import net.dv8tion.jda.api.interactions.components.text.TextInputStyle;
+import net.dv8tion.jda.api.interactions.components.text.*;
 import net.dv8tion.jda.api.interactions.modals.Modal;
-import net.dv8tion.jda.api.utils.messages.MessageEditBuilder;
-import net.dv8tion.jda.api.utils.messages.MessageEditData;
-import org.jetbrains.annotations.NotNull;
+import java.util.*;
 
-import java.awt.Color;
-import java.time.Instant;
-import java.util.Arrays;
-import java.util.List;
+/** Une seule sélection ouvre le formulaire prérempli. Chaque édition vérifie les droits et la révision. */
+public final class ModConfigPanelListener extends ListenerAdapter {
+    private static final Set<Long> ROLES = Set.of(1504907451789475991L,1504907619851047003L,1504907542554349618L);
+    private final DiscordBot bot;
+    public ModConfigPanelListener(DiscordBot bot) { this.bot = bot; }
 
-/**
- * Panel interactif de configuration de la modération Discord.
- * Accessible via /modconfig — affiche un embed avec select menu et boutons.
- */
-public class ModConfigPanelListener extends ListenerAdapter {
-
-    private static final List<Long> AUTHORIZED_ROLES = Arrays.asList(
-        1504907451789475991L,
-        1504907619851047003L,
-        1504907542554349618L
-    );
-
-    private static final Color COLOR_PRIMARY = new Color(88, 101, 242);
-    private static final Color COLOR_OK = new Color(87, 242, 135);
-    private static final Color COLOR_WARN = new Color(254, 231, 92);
-
-    private final DiscordConfig config;
-
-    public ModConfigPanelListener(DiscordConfig config) {
-        this.config = config;
+    private boolean allowed(Member m, boolean adminOnly) {
+        if (m == null || m.getGuild().getIdLong()!=bot.getConfig().getGuildId()) return false;
+        return m.hasPermission(Permission.ADMINISTRATOR) || (!adminOnly && m.hasPermission(Permission.MODERATE_MEMBERS)
+                && m.getRoles().stream().anyMatch(role -> ROLES.contains(role.getIdLong())));
     }
 
-    // ═══════════════════════════════════════════════════════
-    //  Entrée : slash command /modconfig
-    // ═══════════════════════════════════════════════════════
+    private static boolean adminOnly(Section section) {
+        return section == Section.BUMP || section == Section.MODULES || section == Section.TRAP;
+    }
+
+    public static Modal form(Section section, State state, String user) {
+        var modal = Modal.create("mcfg:" + section + ":" + state.version() + ":" + user, section.title);
+        for (var f : section.fields) {
+            var field = TextInput.create(f.key(), f.label(), f.max()==0 ? TextInputStyle.PARAGRAPH : TextInputStyle.SHORT)
+                    .setRequired(f.max()!=0).setMaxLength(f.max()==0 ? 3500 : 10);
+            String current = state.display(f);
+            if (!current.isBlank()) field.setValue(current);
+            modal.addActionRow(field.build());
+        }
+        return modal.build();
+    }
+
+    private StringSelectMenu menu(Member member) {
+        var select = StringSelectMenu.create("mcfg-menu:" + member.getId()).setPlaceholder("Choisir un réglage");
+        for (Section s : Section.values()) if (allowed(member, adminOnly(s))) select.addOption(s.title,s.name());
+        return select.build();
+    }
 
     public void openPanel(SlashCommandInteractionEvent event) {
-        if (!isAuthorized(event.getMember())) {
-            event.reply("❌ Cette commande est réservée aux rôles staff Cantale.").setEphemeral(true).queue();
+        Member member = event.getMember();
+        if (!allowed(member,false)) { denied(event); return; }
+        var state = bot.controls().state();
+        String panel = "**Modération Cantale** · " + (state.on("filters") ? "active" : "suspendue")
+                + "\nRaid " + state.display(Section.RAID.fields.getFirst())
+                + " · Mentions " + state.display(Section.PING.fields.getFirst())
+                + " · Majuscules " + state.display(Section.CAPS.fields.getFirst())
+                + "\nAnti-spam · " + List.of("arrêt","observation","filtrage").get(state.number("spam"))
+                + " · Rappel bump " + state.display(Section.BUMP.fields.getFirst())
+                + "\nSeuils sur 24 h · avertissement " + state.number("warn") + " · timeout " + state.number("mute")
+                + " · expulsion " + state.number("kick") + " · ban " + state.number("ban")
+                + "\nChoisis une rubrique. Les valeurs actuelles sont préremplies.";
+        event.reply(panel).setEphemeral(true).addActionRow(menu(member)).queue();
+    }
+
+    public void diagnose(SlashCommandInteractionEvent event) {
+        if (!allowed(event.getMember(),true)) { denied(event); return; }
+        event.deferReply(true).queue(hook -> bot.store().submit("diagnostic",db -> {
+            State state=bot.controls().refresh(db);
+            int pending=0, stalled=0;
+            try (var query=db.prepareStatement("""
+                    SELECT COUNT(*), SUM(CASE WHEN attempts>=6 THEN 1 ELSE 0 END) FROM bot_outbox
+                    WHERE guild_id=? AND delivered=0 AND expires_ms>?
+                    """)) {
+                query.setLong(1,bot.getConfig().getGuildId());
+                query.setLong(2,System.currentTimeMillis());
+                try (var rs=query.executeQuery()) { if(rs.next()) { pending=rs.getInt(1); stalled=rs.getInt(2); } }
+            }
+            var intents=event.getJDA().getGatewayIntents();
+            var content=intents.contains(net.dv8tion.jda.api.requests.GatewayIntent.MESSAGE_CONTENT);
+            var members=intents.contains(net.dv8tion.jda.api.requests.GatewayIntent.GUILD_MEMBERS);
+            StringBuilder output=new StringBuilder("**Cantale S1 · lot 9** · JDA " + event.getJDA().getStatus()
+                    + " · SQL OK · révision " + state.version().substring(0,Math.min(8,state.version().length())));
+            if (!content) output.append("\nContenu inaccessible · FAQ auto, compteur et lecture du chat indisponibles.");
+            if (!members) output.append("\nArrivées indisponibles · vérifier GUILD_MEMBERS.");
+            for (var field:Section.MODULES.fields) output.append("\n").append(field.label()).append(" · ").append(state.display(field));
+            return output + "\nRappel bump · " + state.display(Section.BUMP.fields.getFirst())
+                    + "\nAnnonces en attente · " + pending + " dont " + stalled + " sans nouvelle tentative.";
+        }, text -> hook.editOriginal(text).queue(), () -> hook.editOriginal("JDA connecté · base ou file indisponible.").queue()));
+    }
+
+    public void bump(SlashCommandInteractionEvent event) {
+        if (!allowed(event.getMember(),true)) { denied(event); return; }
+        var option = event.getOption("actif");
+        var before = bot.controls().state();
+        if (option == null) {
+            long id = fr.cantale.plugin.discord.tasks.BumpReminderTask.BUMP_CHANNEL_ID;
+            var channel=event.getGuild().getTextChannelById(id);
+            String location=channel==null ? "Salon introuvable" : channel.getAsMention() + (channel.canTalk() ? "" : " · envoi interdit");
+            event.reply("Rappel de bump " + (before.on("bump") ? "activé" : "désactivé") + " · " + location
+                    + " · toutes les 2 h 01 · mention @here " + (before.on("here") ? "active" : "inactive"))
+                    .setAllowedMentions(Set.of()).setEphemeral(true).queue();
             return;
         }
-        event.replyEmbeds(buildHomeEmbed().build())
-            .setComponents(buildHomeComponents())
-            .setEphemeral(true)
-            .queue();
+        boolean active = option.getAsBoolean();
+        save(event,before,before.edit(Section.BUMP,Map.of("bump",active ? "1" : "0")),
+                active ? "Rappel de bump activé." : "Rappel de bump désactivé.");
     }
 
-    // ═══════════════════════════════════════════════════════
-    //  Boutons
-    // ═══════════════════════════════════════════════════════
+    @Override public void onStringSelectInteraction(StringSelectInteractionEvent event) {
+        if (!event.getComponentId().startsWith("mcfg-menu:")) return;
+        Section s = Section.valueOf(event.getValues().getFirst());
+        if (!allowed(event.getMember(),adminOnly(s)) || !event.getComponentId().equals("mcfg-menu:"+event.getUser().getId())) {
+            denied(event); return;
+        }
+        event.replyModal(form(s,bot.controls().state(),event.getUser().getId())).queue();
+    }
 
-    @Override
-    public void onButtonInteraction(@NotNull ButtonInteractionEvent event) {
-        String id = event.getComponentId();
-        if (!id.startsWith("mcfg:")) return;
-        if (!isAuthorized(event.getMember())) {
-            event.reply("❌ Action réservée au staff Cantale.").setEphemeral(true).queue();
+    @Override public void onModalInteraction(ModalInteractionEvent event) {
+        if (!event.getModalId().startsWith("mcfg:")) return;
+        var parts = event.getModalId().split(":");
+        Section section = Section.valueOf(parts[1]);
+        if (!allowed(event.getMember(),adminOnly(section)) || !parts[3].equals(event.getUser().getId())) {
+            denied(event); return;
+        }
+        State before = bot.controls().state();
+        if (!parts[2].equals(before.version())) {
+            event.reply("Réglages modifiés entre-temps. Rouvre la rubrique.").setEphemeral(true).queue();
             return;
         }
-
-        String[] parts = id.split(":");
-        String action = parts[1];
-
-        switch (action) {
-            case "home" -> editToHome(event);
-            case "refresh" -> editToHome(event);
-            case "back" -> editToHome(event);
-            case "cat" -> editToCategory(event, parts[2]);
-            case "tog" -> handleToggle(event, parts[2], parts.length > 3 ? parts[3] : "home");
-            case "set" -> openSetModal(event, parts[2], parts.length > 3 ? parts[3] : "home");
-            case "word" -> openWordModal(event, parts[2]);
-            case "link" -> openLinkModal(event, parts[2]);
-            default -> event.reply("❌ Action inconnue.").setEphemeral(true).queue();
-        }
-    }
-
-    // ═══════════════════════════════════════════════════════
-    //  Select menu
-    // ═══════════════════════════════════════════════════════
-
-    @Override
-    public void onStringSelectInteraction(@NotNull StringSelectInteractionEvent event) {
-        if (!"mcfg:select".equals(event.getComponentId())) return;
-        if (!isAuthorized(event.getMember())) {
-            event.reply("❌ Action réservée au staff Cantale.").setEphemeral(true).queue();
-            return;
-        }
-        String cat = event.getValues().get(0);
-        editToCategory(event, cat);
-    }
-
-    // ═══════════════════════════════════════════════════════
-    //  Modals
-    // ═══════════════════════════════════════════════════════
-
-    @Override
-    public void onModalInteraction(@NotNull ModalInteractionEvent event) {
-        String id = event.getModalId();
-        if (!id.startsWith("mcfg-m:")) return;
-        if (!isAuthorized(event.getMember())) {
-            event.reply("❌ Action réservée au staff Cantale.").setEphemeral(true).queue();
-            return;
-        }
-
-        String[] parts = id.split(":");
-        String kind = parts[1];
-
-        switch (kind) {
-            case "set" -> handleSetModal(event, parts[2], parts.length > 3 ? parts[3] : "home");
-            case "word" -> handleWordModal(event, parts[2]);
-            case "link" -> handleLinkModal(event, parts[2]);
-        }
-    }
-
-    // ═══════════════════════════════════════════════════════
-    //  Home embed
-    // ═══════════════════════════════════════════════════════
-
-    private EmbedBuilder buildHomeEmbed() {
-        return new EmbedBuilder()
-            .setColor(COLOR_PRIMARY)
-            .setTitle("⚙️ Panel Modération Cantale")
-            .setDescription("Choisis une catégorie dans le menu déroulant pour configurer la modération Discord.\n\n" +
-                "**État actuel des protections** :")
-            .addField("️ Anti-raid", statusLine(config.isAntiRaid()), true)
-            .addField("🔔 Anti-ping", statusLine(config.isAntiPing()), true)
-            .addField("🔠 Anti-caps", statusLine(config.isAntiCaps()), true)
-            .addField("🔗 Anti-liens", statusLine(config.isAntiLinks()), true)
-            .addField("📨 Anti-invites", statusLine(config.isAntiInvites()), true)
-            .addField("📈 Escalade auto", statusLine(config.isEscalationEnabled()), true)
-            .addField("📚 Mots interdits", String.valueOf(config.getBannedWords().size()), true)
-            .addField("✅ Liens autorisés", String.valueOf(config.getAllowedLinks().size()), true)
-            .setFooter("Cantale — Saison 1 · Modération")
-            .setTimestamp(Instant.now());
-    }
-
-    private List<ActionRow> buildHomeComponents() {
-        StringSelectMenu menu = StringSelectMenu.create("mcfg:select")
-            .setPlaceholder("📂 Choisir une catégorie à configurer…")
-            .addOption("Anti-raid", "raid", "Protection contre les vagues de joins", net.dv8tion.jda.api.entities.emoji.Emoji.fromUnicode("🛡️"))
-            .addOption("Anti-ping", "ping", "Limite des mentions massives", net.dv8tion.jda.api.entities.emoji.Emoji.fromUnicode("🔔"))
-            .addOption("Anti-caps", "caps", "Détection des majuscules excessives", net.dv8tion.jda.api.entities.emoji.Emoji.fromUnicode("🔠"))
-            .addOption("Anti-liens / Invites", "links", "Filtrage des liens et invitations", net.dv8tion.jda.api.entities.emoji.Emoji.fromUnicode("🔗"))
-            .addOption("Escalade automatique", "escalation", "Sanctions progressives", net.dv8tion.jda.api.entities.emoji.Emoji.fromUnicode("📈"))
-            .addOption("Mots interdits", "words", "Liste des mots bannis", net.dv8tion.jda.api.entities.emoji.Emoji.fromUnicode("📚"))
-            .addOption("Liens autorisés", "linklist", "Whitelist des URLs", net.dv8tion.jda.api.entities.emoji.Emoji.fromUnicode("✅"))
-            .addOption("Cache & avancé", "cache", "Taille du cache de messages", net.dv8tion.jda.api.entities.emoji.Emoji.fromUnicode("💾"))
-            .build();
-
-        Button refresh = Button.secondary("mcfg:refresh", "🔄 Rafraîchir");
-        return List.of(ActionRow.of(menu), ActionRow.of(refresh));
-    }
-
-    private void editToHome(IReplyCallback event) {
-        MessageEditData data = new MessageEditBuilder()
-            .setEmbeds(buildHomeEmbed().build())
-            .setComponents(buildHomeComponents())
-            .build();
-        if (event instanceof ButtonInteractionEvent b) {
-            b.editMessage(data).queue();
-        } else if (event instanceof StringSelectInteractionEvent s) {
-            s.editMessage(data).queue();
-        } else if (event instanceof ModalInteractionEvent m) {
-            m.editMessage(data).queue();
-        }
-    }
-
-    // ═══════════════════════════════════════════════════════
-    //  Category embeds
-    // ═══════════════════════════════════════════════════════
-
-    private void editToCategory(GenericInteractionCreateEvent event, String cat) {
-        EmbedBuilder embed = buildCategoryEmbed(cat);
-        List<ActionRow> rows = buildCategoryComponents(cat);
-        MessageEditData data = new MessageEditBuilder()
-            .setEmbeds(embed.build())
-            .setComponents(rows)
-            .build();
-        if (event instanceof ButtonInteractionEvent b) b.editMessage(data).queue();
-        else if (event instanceof StringSelectInteractionEvent s) s.editMessage(data).queue();
-        else if (event instanceof ModalInteractionEvent m) m.editMessage(data).queue();
-    }
-
-    private EmbedBuilder buildCategoryEmbed(String cat) {
-        EmbedBuilder e = new EmbedBuilder().setColor(COLOR_PRIMARY).setTimestamp(Instant.now());
-        switch (cat) {
-            case "raid" -> e.setTitle("🛡️ Anti-raid")
-                .setDescription("Détecte les vagues de joins suspectes et active le lockdown.")
-                .addField("Anti-raid", statusLine(config.isAntiRaid()), true)
-                .addField("Lockdown auto", statusLine(config.isRaidLockdown()), true)
-                .addField("\u200B", "\u200B", true)
-                .addField("Seuil de joins", String.valueOf(config.getRaidJoinThreshold()), true)
-                .addField("Fenêtre (s)", String.valueOf(config.getRaidJoinWindowSeconds()), true)
-                .addField("Durée lockdown (s)", String.valueOf(config.getRaidLockdownDurationSeconds()), true);
-            case "ping" -> e.setTitle("🔔 Anti-ping")
-                .setDescription("Limite les mentions massives. Peut mute automatiquement.")
-                .addField("Anti-ping", statusLine(config.isAntiPing()), true)
-                .addField("Mute auto", statusLine(config.isMuteOnPing()), true)
-                .addField("\u200B", "\u200B", true)
-                .addField("Mentions max", String.valueOf(config.getMaxMentions()), true)
-                .addField("Durée mute (s)", String.valueOf(config.getMuteOnPingDurationSeconds()), true);
-            case "caps" -> e.setTitle("🔠 Anti-caps")
-                .setDescription("Détecte les messages écrits trop en majuscules.")
-                .addField("État", statusLine(config.isAntiCaps()), true)
-                .addField("Seuil (%)", config.getCapsPercent() + "%", true);
-            case "links" -> e.setTitle("🔗 Anti-liens / Anti-invites")
-                .setDescription("Filtre les URLs non whitelistées et les invitations Discord.")
-                .addField("Anti-liens", statusLine(config.isAntiLinks()), true)
-                .addField("Anti-invites", statusLine(config.isAntiInvites()), true);
-            case "escalation" -> e.setTitle("📈 Escalade automatique")
-                .setDescription("Sanctions progressives : warn → mute → kick selon le nombre d'infractions.")
-                .addField("État", statusLine(config.isEscalationEnabled()), true)
-                .addField("\u200B", "\u200B", true)
-                .addField("\u200B", "\u200B", true)
-                .addField("Warn (infractions)", String.valueOf(config.getWarnThreshold()), true)
-                .addField("Mute (infractions)", String.valueOf(config.getMuteThreshold()), true)
-                .addField("Kick (infractions)", String.valueOf(config.getKickThreshold()), true);
-            case "words" -> {
-                String list = config.getBannedWords().isEmpty() ? "*Aucun mot interdit.*" : "`" + String.join("`, `", config.getBannedWords()) + "`";
-                e.setTitle("📚 Mots interdits")
-                    .setDescription("Mots automatiquement modérés.\n\n" + list)
-                    .setColor(COLOR_WARN);
-            }
-            case "linklist" -> {
-                String list = config.getAllowedLinks().isEmpty() ? "*Aucune URL whitelistée.*" : "`" + String.join("`, `", config.getAllowedLinks()) + "`";
-                e.setTitle("✅ Liens autorisés")
-                    .setDescription("URLs qui passent l'anti-liens.\n\n" + list)
-                    .setColor(COLOR_OK);
-            }
-            case "cache" -> e.setTitle("💾 Cache & avancé")
-                .setDescription("Paramètres internes du système de modération.")
-                .addField("Taille du cache de messages", String.valueOf(config.getMessageCacheSize()), true);
-            default -> e.setTitle("❓ Catégorie inconnue");
-        }
-        return e;
-    }
-
-    private List<ActionRow> buildCategoryComponents(String cat) {
-        Button back = Button.secondary("mcfg:back", "⬅️ Retour");
-        switch (cat) {
-            case "raid" -> {
-                return List.of(
-                    ActionRow.of(
-                        toggleBtn("antiraid", config.isAntiRaid(), "Anti-raid", cat),
-                        toggleBtn("lockdown", config.isRaidLockdown(), "Lockdown", cat)
-                    ),
-                    ActionRow.of(
-                        setBtn("raid-join", "Seuil joins", cat),
-                        setBtn("raid-window", "Fenêtre (s)", cat),
-                        setBtn("raid-lockdown", "Durée lockdown", cat)
-                    ),
-                    ActionRow.of(back)
-                );
-            }
-            case "ping" -> {
-                return List.of(
-                    ActionRow.of(
-                        toggleBtn("antiping", config.isAntiPing(), "Anti-ping", cat),
-                        toggleBtn("muteping", config.isMuteOnPing(), "Mute auto", cat)
-                    ),
-                    ActionRow.of(
-                        setBtn("max-mentions", "Mentions max", cat),
-                        setBtn("mute-ping", "Durée mute (s)", cat)
-                    ),
-                    ActionRow.of(back)
-                );
-            }
-            case "caps" -> {
-                return List.of(
-                    ActionRow.of(toggleBtn("anticaps", config.isAntiCaps(), "Anti-caps", cat)),
-                    ActionRow.of(setBtn("caps", "Seuil %", cat)),
-                    ActionRow.of(back)
-                );
-            }
-            case "links" -> {
-                return List.of(
-                    ActionRow.of(
-                        toggleBtn("antilinks", config.isAntiLinks(), "Anti-liens", cat),
-                        toggleBtn("antiinvites", config.isAntiInvites(), "Anti-invites", cat)
-                    ),
-                    ActionRow.of(back)
-                );
-            }
-            case "escalation" -> {
-                return List.of(
-                    ActionRow.of(toggleBtn("escalation", config.isEscalationEnabled(), "Escalade", cat)),
-                    ActionRow.of(
-                        setBtn("warn", "Seuil warn", cat),
-                        setBtn("mute", "Seuil mute", cat),
-                        setBtn("kick", "Seuil kick", cat)
-                    ),
-                    ActionRow.of(back)
-                );
-            }
-            case "words" -> {
-                return List.of(
-                    ActionRow.of(
-                        Button.success("mcfg:word:add", "➕ Ajouter un mot"),
-                        Button.danger("mcfg:word:rm", "➖ Retirer un mot")
-                    ),
-                    ActionRow.of(back)
-                );
-            }
-            case "linklist" -> {
-                return List.of(
-                    ActionRow.of(
-                        Button.success("mcfg:link:add", "➕ Ajouter une URL"),
-                        Button.danger("mcfg:link:rm", "➖ Retirer une URL")
-                    ),
-                    ActionRow.of(back)
-                );
-            }
-            case "cache" -> {
-                return List.of(
-                    ActionRow.of(setBtn("cache-size", "Taille du cache", cat)),
-                    ActionRow.of(back)
-                );
-            }
-        }
-        return List.of(ActionRow.of(back));
-    }
-
-    private Button toggleBtn(String feature, boolean current, String label, String cat) {
-        String id = "mcfg:tog:" + feature + ":" + cat;
-        return current
-            ? Button.success(id, "✅ " + label + " : ON")
-            : Button.secondary(id, "⭕ " + label + " : OFF");
-    }
-
-    private Button setBtn(String param, String label, String cat) {
-        return Button.primary("mcfg:set:" + param + ":" + cat, "✏️ " + label);
-    }
-
-    // ═══════════════════════════════════════════════════════
-    //  Handlers : toggle, modals
-    // ═══════════════════════════════════════════════════════
-
-    private void handleToggle(ButtonInteractionEvent event, String feature, String cat) {
-        switch (feature) {
-            case "antiraid" -> config.setAntiRaid(!config.isAntiRaid());
-            case "lockdown" -> config.setRaidLockdown(!config.isRaidLockdown());
-            case "antiping" -> config.setAntiPing(!config.isAntiPing());
-            case "muteping" -> config.setMuteOnPing(!config.isMuteOnPing());
-            case "anticaps" -> config.setAntiCaps(!config.isAntiCaps());
-            case "antilinks" -> config.setAntiLinks(!config.isAntiLinks());
-            case "antiinvites" -> config.setAntiInvites(!config.isAntiInvites());
-            case "escalation" -> config.setEscalationEnabled(!config.isEscalationEnabled());
-            default -> {
-                event.reply("❌ Toggle inconnu.").setEphemeral(true).queue();
-                return;
-            }
-        }
-        config.save();
-        editToCategory(event, cat);
-    }
-
-    private void openSetModal(ButtonInteractionEvent event, String param, String cat) {
-        int current = currentIntValue(param);
-        TextInput input = TextInput.create("value", "Nouvelle valeur (entier)", TextInputStyle.SHORT)
-            .setRequired(true)
-            .setMinLength(1)
-            .setMaxLength(10)
-            .setValue(String.valueOf(current))
-            .setPlaceholder("Entrez un nombre entier")
-            .build();
-        Modal modal = Modal.create("mcfg-m:set:" + param + ":" + cat, "Modifier : " + labelForParam(param))
-            .addComponents(ActionRow.of(input))
-            .build();
-        event.replyModal(modal).queue();
-    }
-
-    private void handleSetModal(ModalInteractionEvent event, String param, String cat) {
-        String raw = event.getValue("value").getAsString().trim();
-        int value;
+        var changes = new HashMap<String,String>();
+        event.getValues().forEach(value -> changes.put(value.getId(),value.getAsString()));
         try {
-            value = Integer.parseInt(raw);
-        } catch (NumberFormatException ex) {
-            event.reply("❌ Valeur invalide : `" + raw + "` n'est pas un entier.").setEphemeral(true).queue();
-            return;
+            save(event,before,before.edit(section,changes),section.title + " · enregistré.");
+        } catch (IllegalArgumentException ex) {
+            event.reply(ex.getMessage()).setEphemeral(true).queue();
         }
-        if (value < 0) {
-            event.reply("❌ La valeur doit être positive.").setEphemeral(true).queue();
-            return;
-        }
-
-        switch (param) {
-            case "raid-join" -> config.setRaidJoinThreshold(value);
-            case "raid-window" -> config.setRaidJoinWindowSeconds(value);
-            case "raid-lockdown" -> config.setRaidLockdownDurationSeconds(value);
-            case "max-mentions" -> config.setMaxMentions(value);
-            case "mute-ping" -> config.setMuteOnPingDurationSeconds(value);
-            case "caps" -> config.setCapsPercent(value);
-            case "warn" -> config.setWarnThreshold(value);
-            case "mute" -> config.setMuteThreshold(value);
-            case "kick" -> config.setKickThreshold(value);
-            case "cache-size" -> config.setMessageCacheSize(value);
-            default -> {
-                event.reply("❌ Paramètre inconnu.").setEphemeral(true).queue();
-                return;
-            }
-        }
-        config.save();
-        editToCategory(event, cat);
     }
 
-    private void openWordModal(ButtonInteractionEvent event, String action) {
-        TextInput input = TextInput.create("word", "Mot", TextInputStyle.SHORT)
-            .setRequired(true)
-            .setMinLength(1)
-            .setMaxLength(64)
-            .setPlaceholder("Tape le mot (sans casse)")
-            .build();
-        String title = "add".equals(action) ? "Ajouter un mot interdit" : "Retirer un mot interdit";
-        Modal modal = Modal.create("mcfg-m:word:" + action, title)
-            .addComponents(ActionRow.of(input))
-            .build();
-        event.replyModal(modal).queue();
+    private void save(IReplyCallback event, State before, State next, String ok) {
+        event.deferReply(true).queue(hook -> bot.store().submit("réglages",
+                db -> bot.controls().save(db,before,next),
+                saved -> hook.editOriginal(saved ? ok : "Modification concurrente. Rouvre le panneau.").queue(),
+                () -> hook.editOriginal("Enregistrement non confirmé. Vérifie les réglages.").queue()));
     }
 
-    private void handleWordModal(ModalInteractionEvent event, String action) {
-        String word = event.getValue("word").getAsString().toLowerCase().trim();
-        List<String> words = config.getBannedWords();
-        if ("add".equals(action)) {
-            if (words.contains(word)) {
-                event.reply("⚠️ `" + word + "` est déjà dans la liste.").setEphemeral(true).queue();
-                return;
-            }
-            words.add(word);
-        } else {
-            if (!words.remove(word)) {
-                event.reply("⚠️ `" + word + "` n'est pas dans la liste.").setEphemeral(true).queue();
-                return;
-            }
-        }
-        config.save();
-        editToCategory(event, "words");
-    }
-
-    private void openLinkModal(ButtonInteractionEvent event, String action) {
-        TextInput input = TextInput.create("url", "URL / domaine", TextInputStyle.SHORT)
-            .setRequired(true)
-            .setMinLength(3)
-            .setMaxLength(128)
-            .setPlaceholder("ex: youtube.com")
-            .build();
-        String title = "add".equals(action) ? "Ajouter une URL autorisée" : "Retirer une URL autorisée";
-        Modal modal = Modal.create("mcfg-m:link:" + action, title)
-            .addComponents(ActionRow.of(input))
-            .build();
-        event.replyModal(modal).queue();
-    }
-
-    private void handleLinkModal(ModalInteractionEvent event, String action) {
-        String url = event.getValue("url").getAsString().toLowerCase().trim();
-        List<String> links = config.getAllowedLinks();
-        if ("add".equals(action)) {
-            if (links.contains(url)) {
-                event.reply("⚠️ `" + url + "` est déjà dans la liste.").setEphemeral(true).queue();
-                return;
-            }
-            links.add(url);
-        } else {
-            if (!links.remove(url)) {
-                event.reply("⚠️ `" + url + "` n'est pas dans la liste.").setEphemeral(true).queue();
-                return;
-            }
-        }
-        config.save();
-        editToCategory(event, "linklist");
-    }
-
-    // ═══════════════════════════════════════════════════════
-    //  Helpers
-    // ═══════════════════════════════════════════════════════
-
-    private int currentIntValue(String param) {
-        return switch (param) {
-            case "raid-join" -> config.getRaidJoinThreshold();
-            case "raid-window" -> config.getRaidJoinWindowSeconds();
-            case "raid-lockdown" -> config.getRaidLockdownDurationSeconds();
-            case "max-mentions" -> config.getMaxMentions();
-            case "mute-ping" -> config.getMuteOnPingDurationSeconds();
-            case "caps" -> config.getCapsPercent();
-            case "warn" -> config.getWarnThreshold();
-            case "mute" -> config.getMuteThreshold();
-            case "kick" -> config.getKickThreshold();
-            case "cache-size" -> config.getMessageCacheSize();
-            default -> 0;
-        };
-    }
-
-    private String labelForParam(String param) {
-        return switch (param) {
-            case "raid-join" -> "Seuil joins (raid)";
-            case "raid-window" -> "Fenêtre joins (s)";
-            case "raid-lockdown" -> "Durée lockdown (s)";
-            case "max-mentions" -> "Mentions max par message";
-            case "mute-ping" -> "Durée mute ping (s)";
-            case "caps" -> "Seuil caps (%)";
-            case "warn" -> "Seuil warn";
-            case "mute" -> "Seuil mute";
-            case "kick" -> "Seuil kick";
-            case "cache-size" -> "Taille du cache de messages";
-            default -> param;
-        };
-    }
-
-    private String statusLine(boolean on) {
-        return on ? "✅ **Activé**" : "❌ Désactivé";
-    }
-
-    private boolean isAuthorized(Member member) {
-        if (member == null) return false;
-        return member.getRoles().stream().anyMatch(r -> AUTHORIZED_ROLES.contains(r.getIdLong()));
+    private void denied(IReplyCallback event) {
+        event.reply("Réservé aux responsables autorisés de cette guilde.").setEphemeral(true).queue();
     }
 }

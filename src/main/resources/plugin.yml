@@ -321,7 +321,7 @@ commands:
     permission: cantale.moderator
   discord:
     description: Envoyer un message sur Discord depuis Minecraft
-    usage: /discord <message|mp <joueur> <message>|joueur> [message]
+    usage: /discord public <message> | /discord mp <joueur> <message> | /discord reply <référence> <message>
   say:
     description: "[Owner] Faire parler le bot en jeu"
     usage: /say <message>
@@ -331,8 +331,8 @@ commands:
     aliases: [ac]
     permission: cantale.admin
   faq:
-    description: "Consulter la FAQ Saison 1 (staff : reload|add|remove)"
-    usage: /faq [question|reload|add|remove]
+    description: "Consulter la FAQ Saison 1 (staff : reload|preview|add|remove)"
+    usage: /faq [question|page <numéro>|reload|preview|add|remove]
   shop:
     description: Boutique Admin (Cantox) — plancher de prix et sink économique
     usage: /shop [buy|sell] <item> <quantité> | /shop reload

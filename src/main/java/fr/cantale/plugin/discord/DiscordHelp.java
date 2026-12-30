@@ -31,6 +31,7 @@ public final class DiscordHelp {
                 `/link` — lier Minecraft et Discord (Java et Bedrock)
 
                 **Discord — commandes joueur**
+                `/faq question` — réponse privée avec suggestions
                 `/help` ou `/aide` — cette aide
                 `/stats` `/status` — état du serveur Minecraft
                 `/profile <pseudo>` — profil Minecraft
@@ -41,7 +42,7 @@ public final class DiscordHelp {
                 `/pay` — payer un joueur en Cantox
                 `/daily` `/journalier` — récompense quotidienne
                 `/msg` — message privé vers un joueur en jeu
-                `/ticket close` — fermer son ticket support
+                `/ticket close` ou bouton **Fermer le ticket** — fermer son ticket
 
                 Les claims renforcés protègent le territoire. Le site : https://www.cantale.world
                 """;
@@ -53,7 +54,8 @@ public final class DiscordHelp {
                 `/warn` — avertissement Discord uniquement (pas de `/warn` en jeu)
                 `/mute` `/kick` `/ban` `/clear` `/infractions`
                 `/giveaway` `/annonce` `/miseajour` `/tournoi` `/event` `/partenariat`
-                `/modconfig` `/rules setup` `/faq-admin`
+                `/ticket setup` `/ticket prendre` `/ticket attente` `/ticket suivi`
+                `/modconfig` `/rappel-bump` `/bot-etat` (admin) `/rules setup` `/faq-admin`
                 `/linkforce` `/forceunlink`
                 `/say` `/off` — propriétaire
                 """;

@@ -25,7 +25,7 @@ public class LinkForceCommand implements CommandExecutor, TabCompleter {
 
     public LinkForceCommand(CantalePlugin plugin) {
         this.plugin = plugin;
-        this.linkService = new DiscordLinkService(plugin);
+        this.linkService = plugin.getDiscordLinkService();
     }
 
     @Override

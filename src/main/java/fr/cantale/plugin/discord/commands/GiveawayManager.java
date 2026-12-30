@@ -1,20 +1,19 @@
 package fr.cantale.plugin.discord.commands;
 
-import fr.cantale.plugin.CantalePlugin;
+import fr.cantale.plugin.discord.host.DiscordHost;
+import fr.cantale.plugin.discord.BotStore;
+import fr.cantale.plugin.discord.GiveawayStore;
+import fr.cantale.plugin.discord.GiveawayStore.Reward;
 import fr.cantale.plugin.custom.CustomItemType;
 import fr.cantale.plugin.rank.PlayerRank;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.Member;
-import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.MessageEmbed;
-import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel;
-import net.dv8tion.jda.api.exceptions.ErrorResponseException;
 import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.StringSelectInteractionEvent;
-import net.dv8tion.jda.api.interactions.InteractionHook;
 import net.dv8tion.jda.api.interactions.components.ActionRow;
 import net.dv8tion.jda.api.interactions.components.buttons.Button;
 import net.dv8tion.jda.api.interactions.components.selections.SelectOption;
@@ -22,18 +21,11 @@ import net.dv8tion.jda.api.interactions.components.selections.StringSelectMenu;
 import net.dv8tion.jda.api.interactions.components.text.TextInput;
 import net.dv8tion.jda.api.interactions.components.text.TextInputStyle;
 import net.dv8tion.jda.api.interactions.modals.Modal;
-import net.dv8tion.jda.api.requests.ErrorResponse;
-import net.dv8tion.jda.api.utils.messages.MessageCreateBuilder;
-import net.dv8tion.jda.api.utils.messages.MessageCreateData;
-import org.bukkit.Bukkit;
 
 import java.awt.Color;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
 /**
@@ -44,27 +36,43 @@ import java.util.logging.Level;
  */
 public class GiveawayManager {
 
-    private final CantalePlugin plugin;
+    private final DiscordHost plugin;
     private final Map<String, GiveawayBuilder> builders = new ConcurrentHashMap<>();
-    private final Map<String, Set<String>> participants = new ConcurrentHashMap<>();
-    /** Giveaways publiés en cours, indexés par ID du message Discord. */
-    private final Map<String, ActiveGiveaway> activeGiveaways = new ConcurrentHashMap<>();
-    private final Random random = new Random();
+    private final BotStore store;
 
-    public GiveawayManager(CantalePlugin plugin) {
+    public GiveawayManager(DiscordHost plugin) {
         this.plugin = plugin;
-        // L'état des giveaways est en mémoire : un redémarrage perd les clôtures
-        // planifiées sans récupération possible. On le signale au démarrage si besoin.
-        if (!activeGiveaways.isEmpty()) {
-            plugin.getLogger().warning("[Discord] " + activeGiveaways.size()
-                + " giveaway(s) actif(s) en mémoire au démarrage : leurs clôtures planifiées"
-                + " ont été perdues et devront être effectuées manuellement.");
-        }
+        this.store = plugin.getDiscordBot().store();
+        plugin.runTimerAsync(this::recover,40,200);
     }
 
-    // ───────────────────────────────────────────────────────────────────────────
-    // Slash command /giveaway
-    // ───────────────────────────────────────────────────────────────────────────
+    private void recover() {
+        var bot = plugin.getDiscordBot();
+        if (!bot.isConnected()) return;
+        String guild = Long.toString(bot.getConfig().getGuildId());
+        long now = System.currentTimeMillis();
+        store.submit("reprise concours", db -> GiveawayStore.due(db,guild,now), ids -> {
+            for (String id : ids) store.submit("tirage", db -> GiveawayStore.close(db,id,now), draw -> {
+                if (draw == null) return;
+                var channel = bot.getJda().getChannelById(GuildMessageChannel.class,draw.channel());
+                if (channel == null || !channel.getGuild().getId().equals(guild)) {
+                    plugin.getLogger().warning("[Discord] Salon du tirage indisponible · " + id);
+                    return;
+                }
+                String winners = draw.winners().isEmpty() ? "Aucune participation."
+                        : draw.winners().stream().map(user -> "<@" + user + ">").collect(java.util.stream.Collectors.joining(", "));
+                var embed = new EmbedBuilder().setTitle("Tirage terminé").setDescription(winners)
+                        .addField("Participants",String.valueOf(draw.participants()),true)
+                        .addField("Récompenses",formatRewards(draw.rewards()),false)
+                        .setFooter("Lie ton compte puis reconnecte-toi au jeu pour recevoir tes lots.").build();
+                channel.editMessageEmbedsById(id,embed).setContent("Résultat du concours").setComponents(List.of()).queue(
+                        ok -> store.write("publication tirage", c -> BotStore.update(c,
+                                "UPDATE bot_draw SET published=1 WHERE message_id=?",id)),
+                        error -> plugin.getLogger().warning("[Discord] Tirage conservé, publication refusée · " + id));
+            }, () -> {});
+        }, () -> {});
+        store.write("remises concours", db -> GiveawayStore.deliver(db,guild,now));
+    }
 
     public void handleGiveaway(SlashCommandInteractionEvent event, Member member) {
         String durationStr = event.getOption("temps").getAsString();
@@ -75,8 +83,8 @@ public class GiveawayManager {
             event.reply("❌ Durée invalide. Utilise un format comme `10m`, `1h` ou `2h30m`.").setEphemeral(true).queue();
             return;
         }
-        if (winners < 1) {
-            event.reply("❌ Le nombre de gagnants doit être d'au moins 1.").setEphemeral(true).queue();
+        if (winners < 1 || winners > 100) {
+            event.reply("❌ Choisis entre 1 et 100 gagnants.").setEphemeral(true).queue();
             return;
         }
 
@@ -144,7 +152,7 @@ public class GiveawayManager {
             StringSelectMenu rankMenu = StringSelectMenu.create("giveaway:rank:" + memberId)
                 .setPlaceholder("Choisir un grade")
                 .addOptions(Arrays.stream(PlayerRank.values())
-                    .filter(r -> r != PlayerRank.NONE)
+                    .filter(r -> r != PlayerRank.NONE && !r.isStaff())
                     .map(r -> SelectOption.of(r.getDisplayName(), r.name()))
                     .toList())
                 .build();
@@ -197,7 +205,7 @@ public class GiveawayManager {
 
         String rankName = event.getValues().get(0);
         PlayerRank rank = PlayerRank.fromString(rankName);
-        if (rank != PlayerRank.NONE) {
+        if (rank != PlayerRank.NONE && !rank.isStaff()) {
             builder.addReward(new Reward("RANK", rank.name(), 1));
         }
         refreshConfigMessage(event, builder);
@@ -270,6 +278,11 @@ public class GiveawayManager {
         String memberId = event.getMember() != null ? event.getMember().getId() : event.getUser().getId();
 
         if (componentId.startsWith("giveaway:launch:")) {
+            if (event.getMember() == null || !event.getMember().hasPermission(net.dv8tion.jda.api.Permission.MODERATE_MEMBERS)
+                    || !componentId.equals("giveaway:launch:" + memberId)) {
+                event.reply("Publication non autorisée.").setEphemeral(true).queue();
+                return;
+            }
             launchGiveaway(event);
         } else if (componentId.startsWith("giveaway:cancel:")) {
             builders.remove(memberId);
@@ -278,24 +291,11 @@ public class GiveawayManager {
             String messageId = event.getMessageId();
             String userId = event.getUser().getId();
 
-            // Un giveaway terminé (ou perdu au redémarrage) ne doit plus accepter
-            // de participation — sinon le clic crée une liste fantôme jamais tirée.
-            if (!activeGiveaways.containsKey(messageId)) {
-                event.reply("❌ Ce giveaway est terminé, tu ne peux plus participer.")
-                        .setEphemeral(true).queue();
-                return;
-            }
-
-            Set<String> entries = participants.computeIfAbsent(messageId, k -> ConcurrentHashMap.newKeySet());
-            if (!entries.add(userId)) {
-                event.reply("⚠️ Tu participes déjà ! (**" + entries.size() + "** participant(s) au total).")
-                        .setEphemeral(true).queue();
-                return;
-            }
-            int count = entries.size();
-            event.reply("✅ Tu participes au giveaway ! (**" + count + "** participant(s) au total).")
-                    .setEphemeral(true).queue();
-            refreshPublicGiveawayEmbed(event, messageId, count);
+            event.deferReply(true).queue(hook -> store.submit("participation",
+                    db -> GiveawayStore.join(db,messageId,userId,System.currentTimeMillis()),
+                    count -> hook.editOriginal(count < 0 ? "Concours terminé ou indisponible."
+                            : count == 0 ? "Tu participes déjà." : "Participation enregistrée · " + count + " participant(s).").queue(),
+                    () -> hook.editOriginal("Participation non confirmée. Réessaie.").queue()));
         } else if (componentId.startsWith("giveaway:rank:")) {
             // Handled by StringSelectInteraction, should not reach here
             event.reply("❌ Action non prise en charge.").setEphemeral(true).queue();
@@ -315,7 +315,7 @@ public class GiveawayManager {
             String value = event.getValue("giveaway:cantox_amount").getAsString();
             try {
                 double amount = Double.parseDouble(value);
-                if (amount <= 0) throw new NumberFormatException();
+                if (!Double.isFinite(amount) || amount <= 0) throw new NumberFormatException();
                 builder.addReward(new Reward("CANTOX", String.valueOf(amount), 1));
                 event.replyEmbeds(configEmbed(builder)).setEphemeral(true).queue();
             } catch (NumberFormatException e) {
@@ -359,141 +359,33 @@ public class GiveawayManager {
         Member member = event.getMember();
         String authorName = member != null ? member.getEffectiveName() : "Anonyme";
 
-        // Discord exige un accusé de réception sous 3s : on acquitte tout de suite
-        // (deferReply) avant l'envoi du message public, qui est un second appel
-        // réseau pouvant dépasser ce délai (c'était la cause du "n'a pas répondu à temps").
-        event.deferReply(true).queue();
-
-        MessageCreateData message = new MessageCreateBuilder()
-            .setContent("<@&1504910718338597089>")
-            .setEmbeds(publicGiveawayEmbed(builder, authorName, 0))
-            .setActionRow(Button.primary("giveaway:join", "🎉 Participer"))
-            .build();
-
-        channel.sendMessage(message).queue(sent -> {
-            String messageId = sent.getId();
-            activeGiveaways.put(messageId, new ActiveGiveaway(builder, authorName));
-            event.getHook().sendMessage("✅ Giveaway lancé dans " + channel.getAsMention() + " !").setEphemeral(true).queue();
-
-            long ticks = builder.durationSeconds * 20L;
-            // JDA est thread-safe pour les appels REST : la clôture reste sur un thread
-            // async Bukkit (les accès DB passent déjà par le scheduler). Le catch garantit
-            // la journalisation complète de toute erreur au lieu d'un échec silencieux.
-            Bukkit.getScheduler().runTaskLaterAsynchronously(plugin, () -> {
-                try {
-                    endGiveaway(messageId, builder, channel);
-                } catch (Throwable t) {
-                    plugin.getLogger().log(Level.SEVERE, "[Discord] La tâche de clôture du giveaway " + messageId + " a échoué", t);
-                }
-            }, ticks);
-        }, error -> {
-            plugin.getLogger().severe("[Discord] Erreur lors de l'envoi du giveaway : " + error.getMessage());
-            event.getHook().sendMessage("❌ Erreur lors du lancement du giveaway : " + error.getMessage()).setEphemeral(true).queue();
-        });
-    }
-
-    private void endGiveaway(String messageId, GiveawayBuilder builder, GuildMessageChannel channel) {
-        try {
-            ActiveGiveaway active = activeGiveaways.remove(messageId);
-            String authorName = active != null ? active.authorName() : "?";
-            Set<String> entries = participants.remove(messageId);
-            int participantCount = entries != null ? entries.size() : 0;
-
-            // Figer le message public : embed "terminé" + bouton désactivé
-            closePublicMessage(channel, messageId, builder, authorName, participantCount);
-
-            if (entries == null || entries.isEmpty()) {
-                channel.sendMessage("❌ Le giveaway s'est terminé sans participant.")
-                    .queue(null, err -> plugin.getLogger().log(Level.WARNING,
-                        "[Discord] Impossible d'annoncer la fin du giveaway sans participant " + messageId, err));
-                return;
-            }
-
-            List<String> entryList = new ArrayList<>(entries);
-            Collections.shuffle(entryList, random);
-            int winnerCount = Math.min(builder.winners, entryList.size());
-            List<String> winnerIds = entryList.subList(0, winnerCount);
-
-            List<String> winnerMentions = new ArrayList<>();
-            List<String> unresolvedWinners = new ArrayList<>();
-            for (String discordId : winnerIds) {
-                // Le gagnant est annoncé même sans compte Minecraft lié : la récompense
-                // n'est alors pas stockée et devra être attribuée manuellement.
-                UUID uuid = resolveMinecraftUuid(discordId);
-                if (uuid != null) {
-                    storeRewards(uuid, builder.rewards);
-                } else {
-                    unresolvedWinners.add(discordId);
-                }
-                User user = channel.getJDA().getUserById(discordId);
-                winnerMentions.add(user != null ? user.getAsMention() : "<@" + discordId + ">");
-            }
-
-            if (!unresolvedWinners.isEmpty()) {
-                plugin.getLogger().warning("[Discord] Giveaway " + messageId + " : " + unresolvedWinners.size()
-                    + " gagnant(s) sans compte Minecraft lié (récompenses non stockées) : "
-                    + String.join(", ", unresolvedWinners));
-            }
-
-            EmbedBuilder embed = new EmbedBuilder()
-                .setColor(new Color(0xFFD700))
-                .setTitle("🎉 Giveaway terminé !")
-                .setDescription("Gagnant(s) : " + String.join(", ", winnerMentions))
-                .addField("Participants", String.valueOf(participantCount), true)
-                .addField("Récompenses", formatRewards(builder.rewards), false)
-                .setTimestamp(Instant.now());
-
-            // Les mentions dans un embed ne pingent pas : elles doivent être dans le contenu texte.
-            channel.sendMessage("🎉 Félicitations " + String.join(", ", winnerMentions) + " !")
-                .setEmbeds(embed.build())
-                .queue(null, err -> plugin.getLogger().log(Level.SEVERE,
-                    "[Discord] Impossible d'envoyer les résultats du giveaway " + messageId, err));
-        } catch (Exception e) {
-            plugin.getLogger().log(Level.SEVERE, "[Discord] Erreur critique lors de la clôture du giveaway " + messageId, e);
+        if (formatRewards(builder.rewards).endsWith("…")) {
+            event.reply("La liste des lots dépasse la taille d’affichage. Relance /giveaway avec moins de lots.")
+                    .setEphemeral(true).queue();
+            return;
         }
+        List<Reward> rewards = List.copyOf(builder.rewards);
+        // Le bouton reste désactivé jusqu'à la confirmation SQL.
+        event.deferReply(true).queue(hook -> channel.sendMessage("<@&1504910718338597089>")
+                .setEmbeds(publicGiveawayEmbed(builder,authorName))
+                .setActionRow(Button.primary("giveaway:join","Préparation").asDisabled()).queue(sent ->
+                    store.submit("ouverture concours", db -> GiveawayStore.open(db,channel.getGuild().getId(),
+                            channel.getId(),sent.getId(),System.currentTimeMillis()+builder.durationSeconds*1000,
+                            builder.winners,rewards), ok ->
+                        sent.editMessageEmbeds(publicGiveawayEmbed(builder,authorName))
+                                .setActionRow(Button.primary("giveaway:join","Participer")).queue(
+                                done -> hook.editOriginal("Concours ouvert dans " + channel.getAsMention()).queue(),
+                                error -> hook.editOriginal("Concours enregistré, bouton indisponible.").queue()),
+                        () -> {
+                            sent.editMessage("Concours inactif").setEmbeds(List.of()).setComponents(List.of()).queue();
+                            hook.editOriginal("Enregistrement impossible, concours inactif.").queue();
+                        }),
+                    error -> hook.editOriginal("Envoi refusé. Vérifie les droits du salon.").queue()));
     }
-
-    private UUID resolveMinecraftUuid(String discordId) {
-        try (Connection conn = plugin.getDatabaseManager().getConnection();
-             PreparedStatement stmt = conn.prepareStatement("SELECT uuid FROM discord_links WHERE discord_id = ?")) {
-            stmt.setString(1, discordId);
-            java.sql.ResultSet rs = stmt.executeQuery();
-            if (rs.next()) {
-                return UUID.fromString(rs.getString("uuid"));
-            }
-        } catch (Exception e) {
-            plugin.getLogger().warning("[Discord] Impossible de résoudre l'UUID pour le giveaway : " + e.getMessage());
-        }
-        return null;
-    }
-
-    private void storeRewards(UUID uuid, List<Reward> rewards) {
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            try (Connection conn = plugin.getDatabaseManager().getConnection();
-                 PreparedStatement stmt = conn.prepareStatement(
-                     "INSERT INTO pending_rewards (player_uuid, reward_type, reward_value, quantity, claimed, created_at) VALUES (?, ?, ?, ?, 0, ?)")) {
-                long now = System.currentTimeMillis() / 1000;
-                for (Reward reward : rewards) {
-                    stmt.setString(1, uuid.toString());
-                    stmt.setString(2, reward.type());
-                    stmt.setString(3, reward.value());
-                    stmt.setInt(4, reward.quantity());
-                    stmt.setLong(5, now);
-                    stmt.addBatch();
-                }
-                stmt.executeBatch();
-            } catch (Exception e) {
-                plugin.getLogger().severe("[Discord] Erreur stockage récompenses giveaway : " + e.getMessage());
-            }
-        });
-    }
-
-    // ───────────────────────────────────────────────────────────────────────────
-    // Utilitaires
-    // ───────────────────────────────────────────────────────────────────────────
 
     private long parseDuration(String input) {
         input = input.trim().toLowerCase();
+        if (!input.matches("(?:[0-9]{1,6}[hms]){1,3}")) return 0;
         long totalSeconds = 0;
         int current = 0;
         for (int i = 0; i < input.length(); i++) {
@@ -537,59 +429,16 @@ public class GiveawayManager {
             .build();
     }
 
-    private MessageEmbed publicGiveawayEmbed(GiveawayBuilder builder, String author, int participantCount) {
+    private MessageEmbed publicGiveawayEmbed(GiveawayBuilder builder, String author) {
         return new EmbedBuilder()
             .setColor(Color.MAGENTA)
             .setTitle("🎉 Giveaway !")
             .setDescription("Lancé par **" + author + "**\nDurée : **" + formatDuration(builder.durationSeconds) + "**\nGagnants : **" + builder.winners + "**")
-            .addField("Participants", String.valueOf(participantCount), true)
+            .addField("Participation", "Une participation par compte Discord.", true)
             .addField("Récompenses", formatRewards(builder.rewards), false)
-            .setFooter("Clique sur 🎉 pour participer", null)
+            .setFooter("Utilise le bouton Participer", null)
             .setTimestamp(Instant.now())
             .build();
-    }
-
-    /** Remplace l'embed public par une version "terminé" et désactive le bouton Participer. */
-    private void closePublicMessage(GuildMessageChannel channel, String messageId, GiveawayBuilder builder,
-                                    String authorName, int participantCount) {
-        MessageEmbed ended = new EmbedBuilder()
-            .setColor(Color.DARK_GRAY)
-            .setTitle("🎉 Giveaway terminé !")
-            .setDescription("Lancé par **" + authorName + "**\nGagnants : **" + builder.winners + "**")
-            .addField("Participants", String.valueOf(participantCount), true)
-            .addField("Récompenses", formatRewards(builder.rewards), false)
-            .setFooter("Ce giveaway est terminé", null)
-            .setTimestamp(Instant.now())
-            .build();
-
-        channel.retrieveMessageById(messageId).queue(msg ->
-            msg.editMessageEmbeds(ended)
-                .setComponents(ActionRow.of(Button.secondary("giveaway:join", "🎉 Participer").asDisabled()))
-                .queue(null, err -> plugin.getLogger().log(Level.WARNING,
-                    "[Discord] Impossible de désactiver le bouton du giveaway " + messageId, err)),
-            err -> { /* message supprimé entre-temps : rien à figer */ });
-    }
-
-    private void refreshPublicGiveawayEmbed(ButtonInteractionEvent event, String messageId, int participantCount) {
-        try {
-            ActiveGiveaway active = activeGiveaways.get(messageId);
-            Message message = event.getMessage();
-            if (active == null || message == null) return;
-            message.editMessageEmbeds(publicGiveawayEmbed(active.builder, active.authorName, participantCount))
-                    .queue(null, err -> {
-                        // Le message public a pu être supprimé entre-temps : on arrête
-                        // alors le suivi du giveaway au lieu d'accumuler les erreurs.
-                        if (err instanceof ErrorResponseException ere
-                                && ere.getErrorResponse() == ErrorResponse.UNKNOWN_MESSAGE) {
-                            activeGiveaways.remove(messageId);
-                            plugin.getLogger().warning("[Discord] Message du giveaway " + messageId + " supprimé, suivi arrêté.");
-                        } else {
-                            plugin.getLogger().log(Level.WARNING, "[Discord] Mise à jour participants giveaway " + messageId, err);
-                        }
-                    });
-        } catch (Exception e) {
-            plugin.getLogger().log(Level.WARNING, "[Discord] Erreur lors du rafraîchissement du giveaway " + messageId, e);
-        }
     }
 
     private String formatRewards(List<Reward> rewards) {
@@ -608,7 +457,7 @@ public class GiveawayManager {
             }
             sb.append("\n");
         }
-        return sb.toString();
+        return sb.length() > 1024 ? sb.substring(0,1000) + "…" : sb.toString();
     }
 
     private String formatDuration(long seconds) {
@@ -641,8 +490,4 @@ public class GiveawayManager {
         }
     }
 
-    private record Reward(String type, String value, int quantity) {}
-
-    /** Métadonnées d'un giveaway publié (pour rafraîchir l'embed participants). */
-    private record ActiveGiveaway(GiveawayBuilder builder, String authorName) {}
 }

@@ -18,13 +18,16 @@ public class MaintenanceRelayListener extends ListenerAdapter {
 
     private final DiscordConfig config;
 
-    public MaintenanceRelayListener(DiscordConfig config) {
+    private final fr.cantale.plugin.discord.BotStore store;
+    public MaintenanceRelayListener(DiscordConfig config, fr.cantale.plugin.discord.BotStore store) {
+        this.store = store;
         this.config = config;
     }
 
     @Override
     public void onMessageReceived(@NotNull MessageReceivedEvent event) {
-        if (event.getAuthor().isBot()) return;
+        if (!event.isFromGuild() || event.getGuild().getIdLong() != config.getGuildId()
+                || event.getAuthor().isBot() || event.getMessage().isWebhookMessage()) return;
         if (event.getChannel().getIdLong() != config.getHostingAnnouncementsChannelId()) return;
         if (config.getHostingAnnouncementsChannelId() == 0L) return;
         if (config.getMinecraftStatusChannelId() == 0L) return;
@@ -33,6 +36,14 @@ public class MaintenanceRelayListener extends ListenerAdapter {
         GuildMessageChannel targetChannel = event.getGuild().getChannelById(GuildMessageChannel.class, config.getMinecraftStatusChannelId());
         if (targetChannel == null) return;
 
+        if (event.getMessage().getContentRaw().isBlank() && event.getMessage().getEmbeds().isEmpty()) return;
+        store.submit("maintenance",db -> fr.cantale.plugin.discord.DiscordDelivery.claim(db,
+                event.getMessageIdLong(),System.currentTimeMillis()), acquired -> {
+            if (acquired) forward(event,targetChannel);
+        }, () -> {});
+    }
+
+    private void forward(MessageReceivedEvent event, GuildMessageChannel targetChannel) {
         long pingRoleId = config.getServerStatusPingRoleId();
         String ping = "<@&" + pingRoleId + ">";
 
@@ -47,11 +58,13 @@ public class MaintenanceRelayListener extends ListenerAdapter {
         if (!event.getMessage().getEmbeds().isEmpty()) {
             targetChannel.sendMessage(ping)
                 .addEmbeds(event.getMessage().getEmbeds())
-                .queue();
+                .queue(ok -> {}, error -> java.util.logging.Logger.getLogger("Cantale")
+                        .warning("[Discord] Relais de maintenance refusé."));
         } else {
             targetChannel.sendMessage(ping)
                 .setEmbeds(embed.build())
-                .queue();
+                .queue(ok -> {}, error -> java.util.logging.Logger.getLogger("Cantale")
+                        .warning("[Discord] Relais de maintenance refusé."));
         }
     }
 }

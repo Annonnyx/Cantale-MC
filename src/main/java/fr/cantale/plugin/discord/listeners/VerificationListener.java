@@ -11,12 +11,12 @@ import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.api.interactions.components.buttons.Button;
-import org.bukkit.plugin.java.JavaPlugin;
+import fr.cantale.plugin.discord.host.DiscordHost;
 import org.jetbrains.annotations.NotNull;
 
 import java.awt.Color;
 import java.time.Instant;
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -27,12 +27,15 @@ import java.util.concurrent.TimeUnit;
  */
 public class VerificationListener extends ListenerAdapter {
 
-    private final JavaPlugin plugin;
+    final fr.cantale.plugin.discord.DiscordPanels panels;
+    private final DiscordHost plugin;
     private final DiscordConfig config;
     private final WelcomeListener welcomeListener;
-    private final Map<Long, Long> cooldowns = new HashMap<>();
+    private final Map<Long, Long> cooldowns = new ConcurrentHashMap<>();
 
-    public VerificationListener(JavaPlugin plugin, DiscordConfig config, WelcomeListener welcomeListener) {
+    public VerificationListener(DiscordHost plugin, DiscordConfig config, WelcomeListener welcomeListener,
+                                fr.cantale.plugin.discord.DiscordPanels panels) {
+        this.panels = panels;
         this.plugin = plugin;
         this.config = config;
         this.welcomeListener = welcomeListener;
@@ -41,6 +44,7 @@ public class VerificationListener extends ListenerAdapter {
     @Override
     public void onGuildMemberJoin(@NotNull GuildMemberJoinEvent event) {
         Guild guild = event.getGuild();
+        if (guild.getIdLong() != config.getGuildId()) return;
         Member member = event.getMember();
 
         // Attribuer rôle non-vérifié — aucun message public tant que le membre n'est pas vérifié
@@ -87,15 +91,15 @@ public class VerificationListener extends ListenerAdapter {
             .setFooter("Cantale — Saison 1", null)
             .setTimestamp(Instant.now());
 
-        verification.sendMessageEmbeds(embed.build())
-            .addActionRow(Button.success("verify_button", "✅ Se vérifier"))
-            .queue();
+        panels.publish(verification, embed.build(), Button.success("verify_button", "✅ Se vérifier"), ok -> {
+            if (!ok) plugin.getLogger().warning("[Discord] Panneau de vérification indisponible.");
+        });
     }
 
     /** Envoie le panel "Accepter le règlement" dans le salon règles. */
-    public void sendRulesPanel(Guild guild) {
+    public void sendRulesPanel(Guild guild, java.util.function.Consumer<Boolean> result) {
         TextChannel rules = guild.getTextChannelById(config.getRulesChannelId());
-        if (rules == null) return;
+        if (rules == null) { result.accept(false); return; }
 
         EmbedBuilder embed = new EmbedBuilder()
             .setColor(Color.ORANGE)
@@ -105,13 +109,12 @@ public class VerificationListener extends ListenerAdapter {
             .setFooter("Cantale — Saison 1", null)
             .setTimestamp(Instant.now());
 
-        rules.sendMessageEmbeds(embed.build())
-            .addActionRow(Button.primary("accept_rules", "📜 Accepter le règlement"))
-            .queue();
+        panels.publish(rules, embed.build(), Button.primary("accept_rules", "📜 Accepter le règlement"), result);
     }
 
     @Override
     public void onButtonInteraction(@NotNull ButtonInteractionEvent event) {
+        if (event.getGuild() == null || event.getGuild().getIdLong() != config.getGuildId()) return;
         switch (event.getComponentId()) {
             case "verify_button" -> handleVerifyButton(event);
             case "accept_rules" -> handleAcceptRules(event);
@@ -134,43 +137,41 @@ public class VerificationListener extends ListenerAdapter {
             return;
         }
 
-        // Anti-spam cooldown
-        long now = System.currentTimeMillis();
-        Long last = cooldowns.get(member.getIdLong());
-        if (last != null && now - last < 5000) {
-            event.reply("⏳ Attends un peu avant de recliquer.").setEphemeral(true).queue();
+        Role unverified = guild.getRoleById(config.getUnverifiedRoleId());
+        var self = guild.getSelfMember();
+        boolean remove = unverified != null && member.getRoles().contains(unverified);
+        if (verified == null || !self.hasPermission(net.dv8tion.jda.api.Permission.MANAGE_ROLES)
+                || !self.canInteract(verified) || (remove && !self.canInteract(unverified))) {
+            event.reply("Rôle inaccessible. Contacte le staff.").setEphemeral(true).queue();
             return;
         }
-        cooldowns.put(member.getIdLong(), now);
-
-        // Retirer rôle non-vérifié
-        Role unverified = guild.getRoleById(config.getUnverifiedRoleId());
-        if (unverified != null && member.getRoles().contains(unverified)) {
-            guild.removeRoleFromMember(member, unverified).queue();
+        long now = System.currentTimeMillis();
+        cooldowns.values().removeIf(until -> until <= now);
+        long id = member.getIdLong();
+        if (cooldowns.putIfAbsent(id, now + 30_000) != null) {
+            event.reply("Vérification en cours.").setEphemeral(true).queue();
+            return;
         }
-
-        // Attribuer rôle vérifié
-        verified = guild.getRoleById(config.getVerifiedRoleId());
-        if (verified != null && !member.getRoles().contains(verified)) {
-            guild.addRoleToMember(member, verified).queue();
-        }
-
-        // Message privé de confirmation
-        String welcomeMsg = config.getWelcomeMessage();
-        member.getUser().openPrivateChannel()
-            .flatMap(ch -> ch.sendMessage("✅ **Vérification réussie !**\n" + welcomeMsg))
-            .queue(null, failure -> {
-                // Si DM impossible, on ignore silencieusement
-            });
-
-        // Réponse éphémère
-        event.reply("✅ Tu es maintenant vérifié ! Bienvenue sur Cantale.").setEphemeral(true).queue();
-
-        // Message d'accueil public dans le chat général — uniquement maintenant
-        welcomeListener.sendWelcome(guild, member);
-
-        // Log
-        logVerification(guild, member, true);
+        event.deferReply(true).queue(hook -> {
+            try {
+                guild.modifyMemberRoles(member, java.util.List.of(verified),
+                        remove ? java.util.List.of(unverified) : java.util.List.of()).queue(ok -> {
+                    cooldowns.put(id, System.currentTimeMillis() + 5000);
+                    hook.editOriginal("Tu es vérifié ! Bienvenue sur Cantale.").queue();
+                    member.getUser().openPrivateChannel()
+                            .flatMap(ch -> ch.sendMessage("Vérification réussie !\n" + config.getWelcomeMessage()))
+                            .queue(null, failure -> plugin.getLogger().fine("[Discord] MP de bienvenue refusé."));
+                    welcomeListener.sendWelcome(guild, member);
+                    logVerification(guild, member, true);
+                }, failure -> {
+                    cooldowns.remove(id);
+                    hook.editOriginal("Attribution du rôle impossible. Contacte le staff.").queue();
+                });
+            } catch (RuntimeException error) {
+                cooldowns.remove(id);
+                hook.editOriginal("Vérification indisponible. Contacte le staff.").queue();
+            }
+        }, failure -> cooldowns.remove(id));
     }
 
     private void handleAcceptRules(@NotNull ButtonInteractionEvent event) {

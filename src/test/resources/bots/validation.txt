@@ -1,0 +1,100 @@
+ip|Quelle adresse je mets dans multijoueur ?|Vous acceptez quelles versions Java ?
+link|Où saisir mon code de liaison ?|On relie comment MC à Discord sur console ?
+unlink|Je voudrais changer de compte Discord|Comment retirer l'association avec mon compte Minecraft ?
+web|Où me connecter sur le site Cantale ?|Vous avez une page pour accéder à mon profil web ?
+discord|Où je trouve l'invitation au Discord de Cantale ?|Y a un Discord officiel ?
+guide|J'ai sauté le tuto comment le relancer ?|Quelle commande pour revoir le guide ?
+support|Comment contacter l'équipe en privé ?|Je signale un bug où ?
+counting|On peut compter deux fois de suite dans le compteur ?|Quel est le règlement du salon counting ?
+royaume_create|Combien faut être pour fonder sa team ?|Quel est le coût de création de royaume ?
+royaume_join|Comment accepter une invite de royaume ?|Comment rentrer dans la fac d'un pote ?
+royaume_claim|Quel monde autorise les claims ?|Comment retirer mon claim ?
+royaume_bank|Qui peut retirer de la banque du royaume ?|Où voir les dépôts de la banque de ma faction ?
+royaume_spawn|Comment définir le spawn de ma faction ?|On revient comment au point de départ du royaume ?
+royaume_home|Comment enregistrer un home partagé avec mon royaume ?|Quelle commande pour les homes de faction ?
+royaume_warp|Comment créer un rw public ?|Qui peut effacer un warp de royaume ?
+claim_renforce|Un coffre est permis en claim renforcé ?|Je transforme comment une parcelle en pasdic ?
+royaume_war|La déclaration de guerre doit être mutuelle ?|Comment proposer une alliance entre royaumes ?
+money|Comment farmer des cantox au début ?|La monnaie en jeu se nomme comment ?
+balance|Comment vérifier mon solde en jeu ?|Je donne de l'argent à un ami comment ?
+couronnes|A quoi servent les couronnes ?|Comment lancer la roulette boutique ?
+daily|Quelle somme donne le journalier ?|Comment toucher ma prime quotidienne ?
+trade|Comment échanger une épée directement avec un autre joueur ?|Comment mettre des sous dans un trade ?
+auction|Comment acheter à l'hdv ?|Quelle taxe sur mes annonces à l'hôtel des ventes ?
+sell|Commande de vente de ce que je tiens ?|Comment revendre mes ressources au serveur ?
+vote|Comment réclamer mes gains de vote ?|Où vérifier mon total de votes ?
+crates|Où trouver des clés de caisse ?|Quelles raretés de caisses existent ?
+teleport_home|Comment enlever un home perso ?|On sauvegarde sa maison avec quelle commande ?
+teleport_spawn|Comment revenir au hub de départ ?|Quelle cmd pour le spawn général ?
+teleport_rtp|Combien de temps attendre entre deux rtp ?|Comment me téléporter au hasard ?
+teleport_tpa|Comment accepter une demande de tp ?|Comment faire venir mon ami sur moi ?
+mondes|Où est le monde pour farmer ?|Quels sont les mondes du serveur ?
+prestige|Il y a combien de niveaux de prestige perso ?|Le pouvoir des factions est remplacé par quoi ?
+metiers|Quels métiers on peut choisir dans sa fac ?|Comment devenir négociant ?
+saison|Quand finit la saison en cours ?|Que garde-t-on après le reset de saison ?
+quetes|Où récupérer les missions du jour ?|Y a des quêtes de groupe pour ma fac ?
+collections|Que gagne-t-on dans les collections ?|Les collections restent à la fin de saison ?
+wanted|Comment placer une prime sur un ennemi ?|Où voir les contrats de chasse ?
+leaderboard|Quels sont les quatre tops de royaume ?|Comment afficher le classement PvP des royaumes ?
+events|À quelle heure sont les mini-jeux ?|Comment savoir si un KOTH est prévu ?
+spawners|Comment récupérer un spawner posé ?|Combien de spawners on peut empiler ?
+private_chest|Comment ouvrir mon ender chest à distance ?|Combien de cases dans mon ec ?
+mort_respawn|On peut mourir combien de fois ?|Si je déco pendant un combat je perds quoi ?
+welcome|Comment souhaiter bienvenue à un nouveau joueur ?|C'est quoi la récompense bvn ?
+parrain|Comment indiquer qui m'a invité ?|On déclare son parrain où ?
+ranks|Quels sont les grades disponibles ?|Un VIP peut ouvrir un coffre ennemi ?
+mc_mods|La minimap est obligatoire pour jouer ?|Je peux installer Xaero ?
+mc_diamonds|À quelle couche miner le diamant ?|Il faut quelle pioche pour les diamants ?
+mc_bed|C'est quoi la recette du lit ?|Combien de laines pour un lit ?
+mc_furnace|Combien de pierre pour fabriquer un four ?|Comment on crafte un four classique ?
+mc_nether_portal|Comment allumer un portail du Nether ?|Quel bloc pour le portail vers le Nether ?
+silence|Salut tout le monde !|À demain au hub
+silence|T'as pris les clés ?|La caisse est à toi
+silence|Viens sur dc après manger|Tu peux m'attendre sur Discord ?
+silence|Je passe au shop puis j'arrive|Tu m'achètes ça ?
+silence|On se retrouve à ton home ?|J'ai perdu ton warp
+silence|On farm des diamants ensemble ?|T'as une pioche en rab ?
+silence|La guerre était incroyable|On refait un siège samedi ?
+silence|Qui a pris ma place ?|J'ai encore raté le KOTH
+silence|Mdr ce spawn|T'es au hub là ?
+silence|GG pour le top|Notre royaume est premier !
+silence|Tu m'invites dans ta fac ?|Notre royaume recrute des builders
+silence|J'ai fini ma quête !|T'as eu quoi dans la caisse ?
+silence|Je vends 64 pierres|Quelqu'un achète mes spawners ?
+silence|On part en warzone ?|Tu m'accompagnes en ressources ?
+silence|Merci pour le trade|Je veux bien tes cantox haha
+silence|Regarde ton solde|J'ai déjà pris le daily
+silence|Je vote pour le rouge|Vous préférez quelle couleur ?
+silence|Ce lit est pour toi|Ramène un four
+silence|Tu peux poser le coffre ici ?|Je range mon ec
+silence|Il pleut chez toi ?|Quelqu'un a vu Paul ?
+silence|Je suis mort de rire|T'es mort aussi ?
+silence|Tu viens avec moi sur Java ?|J'ai repris Bedrock hier
+silence|GG ton grade|Tu joues depuis quelle saison ?
+silence|Il est où le chat de Léa ?|Salut le staff !
+silence|Ma base est au nord|Tu veux une pomme ?
+choix|ça marche pas|j'ai une erreur
+choix|Où aller maintenant ?|Comment repartir ?
+choix|J'ai perdu un truc|Je peux récupérer ?
+choix|C'est quand ?|Ça finit bientôt ?
+choix|Banque ou coffre ?|C'est stocké où ?
+choix|Comment on fait ça ?|Quelle touche utiliser ?
+choix|Ça coûte combien en tout ?|C'est gratuit ou non ?
+choix|Je vois rien|J'ai pas le bouton
+choix|J'ai reçu un code|Où je tape ça ?
+choix|Comment avoir plus de places ?|C'est combien la limite ?
+choix|Je peux renommer ?|Comment le changer ?
+choix|Quelle version choisir pour mon téléphone ?|Mon ordi supporte ça ?
+choix|Comment activer le son du serveur ?|Quelle musique passe au hub ?
+choix|J'ai oublié mon mot de passe|Comment je change mon mail ?
+choix|Ça veut dire quoi le message rouge ?|Pourquoi moi ?
+choix|Comment faire une demande ?|Faut attendre une validation ?
+choix|Il faut un rôle ?|Je suis bloqué au début
+choix|Où est la carte au trésor ?|Comment apprivoiser un lama ?
+choix|Pourquoi ça dit non ?|Comment débloquer cette option ?
+choix|Je peux avoir un remboursement ?|Qui vérifie ma demande ?
+choix|Comment aller là-bas ?|Comment rentrer chez moi ou au hub ?
+choix|Combien pour la prochaine amélioration ?|C'est le niveau de qui ?
+choix|Il est passé où mon truc dans le menu ?|Où est mon profil ?
+choix|Quelle est la prochaine étape ?|C'est quelle catégorie ?
+choix|C'est lié à la boutique ou au jeu ?|Je n'ai rien reçu

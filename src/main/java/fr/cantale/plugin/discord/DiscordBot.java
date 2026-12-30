@@ -1,6 +1,6 @@
 package fr.cantale.plugin.discord;
 
-import fr.cantale.plugin.CantalePlugin;
+import fr.cantale.plugin.discord.host.DiscordHost;
 import fr.cantale.plugin.chatbot.faq.FaqCore;
 import fr.cantale.plugin.discord.listeners.*;
 import fr.cantale.plugin.discord.commands.SlashCommandManager;
@@ -10,11 +10,7 @@ import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Role;
 import net.dv8tion.jda.api.requests.GatewayIntent;
-import net.dv8tion.jda.api.utils.ChunkingFilter;
-import net.dv8tion.jda.api.utils.MemberCachePolicy;
-import net.dv8tion.jda.api.utils.cache.CacheFlag;
 
-import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -22,19 +18,22 @@ import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
 /**
- * Bot Discord CANTALE — intégré au plugin Minecraft.
+ * Passerelle JDA commune au plugin Minecraft et au service autonome.
  * Gère : vérification, modération, logs, sync chat MC↔Discord, Supabase.
  */
 public class DiscordBot {
 
     private static final long FACTION_MEMBER_ROLE_ID = 1504907203075903650L;
 
-    private final CantalePlugin plugin;
+    private final DiscordHost plugin;
     private final DiscordConfig config;
-    private JDA jda;
+    private volatile JDA jda;
+    private final PrivateReplies replies = new PrivateReplies(java.time.Clock.systemUTC());
+    public PrivateReplies replies() { return replies; }
     private SupabaseSync supabaseSync;
-    private ChatBridgeListener chatBridgeListener;
-    private FaqDiscordListener faqDiscordListener;
+    private volatile ChatBridgeListener chatBridgeListener;
+    private volatile FaqDiscordListener faqDiscordListener;
+    private volatile CountingListener countingListener;
     private fr.cantale.plugin.discord.commands.SlashCommandManager slashCommandManager;
     private final FaqCore faqCore;
 
@@ -43,85 +42,175 @@ public class DiscordBot {
     private final long liveStatsMaxAgeMs = TimeUnit.MINUTES.toMillis(30);
     private final long liveStatsIntervalMs = TimeUnit.SECONDS.toMillis(10);
 
-    public DiscordBot(CantalePlugin plugin, DiscordConfig config, FaqCore faqCore) {
+    private final BotControls controls;
+    public BotControls controls() { return controls; }
+    private final BotStore store;
+    public BotStore store() { return store; }
+    private final java.util.concurrent.atomic.AtomicBoolean started = new java.util.concurrent.atomic.AtomicBoolean();
+
+    public DiscordBot(DiscordHost plugin, DiscordConfig config, FaqCore faqCore) {
+        this.store = new BotStore(plugin);
+        this.controls = BotControls.from(config);
         this.plugin = plugin;
         this.config = config;
         this.faqCore = faqCore;
     }
 
+    public void staffRequest(String summary, java.util.function.Consumer<Boolean> result) {
+        try {
+            if (isConnected()) {
+                long id = config.getModLogsChannelId();
+                var logs = id == 0 ? null : jda.getTextChannelById(id);
+                if (DiscordChannels.staffOnly(logs, config)) {
+                    logs.sendMessage(summary)
+                            .setAllowedMentions(java.util.Set.of()).queue(ok -> result.accept(true), err -> {
+                                plugin.getLogger().warning("[Support] Envoi privé refusé.");
+                                result.accept(false);
+                            });
+                    return;
+                }
+            }
+        } catch (IllegalStateException | net.dv8tion.jda.api.exceptions.PermissionException ignored) {
+            // Le salon a pu devenir indisponible après le contrôle.
+        }
+        plugin.getLogger().warning("[Support] Salon staff indisponible ou confidentialité non vérifiée.");
+        result.accept(false);
+    }
+
+    public LegendaryTickets legendary() { return new LegendaryTickets(plugin); }
+
+    /** Points d’entrée du pont Redis. La base fait autorité sur les événements retardés. */
+    public void openLegendaryTicket(String player, String number, String discord) {
+        if (number == null || !number.matches("LT-[0-9]+")) return;
+        store.submit("ticket du pont", db -> {
+            // Les anciens nœuds créent la ligne directement en OPEN.
+            return BotStore.update(db, """
+                    UPDATE legendary_tickets SET status='PENDING'
+                    WHERE ticket_number=? AND player_name=? AND discord_id=? AND status='OPEN'
+                    AND NOT EXISTS (SELECT 1 FROM bot_state WHERE state_key=?)
+                    """, number, player, discord, "legendary/" + number);
+        }, changed -> legendary().resumePending(), () -> {});
+    }
+
+    public void applyLinkRoles(UUID player, String discord) {
+        store.submit("liaison du pont", db -> {
+            try (var ps = db.prepareStatement("SELECT 1 FROM discord_links WHERE uuid=? AND discord_id=?")) {
+                ps.setString(1,player.toString());
+                ps.setString(2,discord);
+                try (var rs = ps.executeQuery()) { return rs.next(); }
+            }
+        }, linked -> { if (linked) plugin.getDiscordLinkService().applyPostLinkRoles(player.toString(), discord); }, () -> {});
+    }
+
+    public void applyUnlinkRoles(UUID player, String discord) {
+        store.submit("déliaison du pont", db -> BotStore.update(db, """
+                INSERT INTO bot_unlink(job_id,discord_id,next_ms)
+                SELECT ?,?,0 WHERE NOT EXISTS (SELECT 1 FROM discord_links WHERE discord_id=?)
+                """, UUID.randomUUID().toString(), discord, discord), count -> {
+            if (count > 0) resumeUnlinks();
+        }, () -> {});
+    }
+
+    public void requestFaqReload() {
+        plugin.runAsync(() -> plugin.getLogger().info("[FAQ] " + faqCore.administer("reload", "", "", "")));
+    }
+
+    public void sendPublicPlayerMessage(String name, UUID player, String message) {
+        if (chatBridgeListener != null && controls.state().on("chat")) chatBridgeListener.sendToDiscord(name, message);
+    }
+
+    public void sendMinecraftDm(String discord, String name, UUID player, String message) {
+        if (!isConnected() || player == null || discord == null || message == null || message.isBlank()) return;
+        var key = replies.issue(player, discord);
+        java.util.function.Consumer<Throwable> failed = e -> plugin.runSync(() ->
+                plugin.notifyOnlinePlayer(player, "MP Discord non remis. Vérifie les paramètres de confidentialité."));
+        jda.retrieveUserById(discord).queue(user -> user.openPrivateChannel().queue(dm ->
+                dm.sendMessageEmbeds(new net.dv8tion.jda.api.EmbedBuilder().setTitle("Message de " + name + " (Minecraft)")
+                        .setDescription(message).build())
+                        .setActionRow(net.dv8tion.jda.api.interactions.components.buttons.Button.primary("mc_reply:" + key, "Répondre"))
+                        .queue(ok -> {}, failed), failed), failed);
+    }
+
     public void start() {
-        startStatusRotation();
+        if (!started.compareAndSet(false, true)) return;
         if (!config.isEnabled() || config.getToken().isEmpty()) {
             plugin.getLogger().info("[Discord] Bot désactivé (pas de token ou disabled).");
             return;
         }
 
+        startStatusRotation();
         // Démarrage JDA en async pour ne pas bloquer le main thread de Bukkit
-        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        plugin.runAsync(() -> {
             try {
+                if (!plugin.embedded()) {
+                    try (var db = plugin.getDatabaseManager().getConnection()) {
+                        if (db == null) throw new java.sql.SQLException("Base du bot inaccessible");
+                        BotStore.initialize(db);
+                        DiscordDelivery.initialize(db);
+                        fr.cantale.plugin.database.DiscordPaymentRepository.initialize(db);
+                    }
+                }
+                try (var db = plugin.getDatabaseManager().getConnection()) {
+                    controls.refresh(db);
+                }
+                plugin.runTimerAsync(() -> store.write("réglages", controls::refresh), 400, 400);
                 WelcomeListener welcomeListener = new WelcomeListener();
-                VerificationListener verificationListener = new VerificationListener(plugin, config, welcomeListener);
-                TicketListener ticketListener = new TicketListener(config);
+                VerificationListener verificationListener = new VerificationListener(plugin, config, welcomeListener, new DiscordPanels(store));
+                TicketListener ticketListener = new TicketListener(config, store);
 
                 jda = JDABuilder.createDefault(config.getToken())
-                    .setEnabledIntents(EnumSet.of(
-                        GatewayIntent.GUILD_MESSAGES,
-                        GatewayIntent.GUILD_MESSAGE_REACTIONS,
-                        GatewayIntent.GUILD_VOICE_STATES,
-                        GatewayIntent.GUILD_MODERATION,
-                        GatewayIntent.GUILD_EMOJIS_AND_STICKERS,
-                        GatewayIntent.SCHEDULED_EVENTS,
-                        GatewayIntent.MESSAGE_CONTENT
-                    ))
+                    .setEnabledIntents(DiscordCapabilities.intents(config.getToken(), plugin.getLogger()))
                     .addEventListeners(
                         verificationListener,
-                        new ModListener(plugin, config),
-                        new AntiSpamListener(config),
+                        new ModListener(plugin, config, this::routeApproved),
+                        new AntiSpamListener(config,controls),
                         new RoleSelectionListener(config),
                         new GuildReadyListener(config, verificationListener),
                         ticketListener,
-                        new MaintenanceRelayListener(config)
+                        new MaintenanceRelayListener(config,store)
                     )
                     .build();
 
                 jda.awaitReady();
+                if (!jda.getGatewayIntents().contains(GatewayIntent.GUILD_MEMBERS))
+                    plugin.getLogger().warning("[Discord] Arrivées et détection de raid inactives. Vérifier GUILD_MEMBERS dans le portail avant activation.");
+
 
                 Guild guild = jda.getGuildById(config.getGuildId());
                 if (guild != null) {
+                    audit(guild);
                     plugin.getLogger().info("[Discord] Guild trouvé: " + guild.getName() + " (ID: " + guild.getId() + ")");
                     slashCommandManager = new SlashCommandManager(plugin, config, faqCore);
                     slashCommandManager.setVerificationListener(verificationListener);
-                    slashCommandManager.register(guild);
-                    jda.addEventListener(slashCommandManager);
                     startLiveStatsUpdater();
-
-                    ticketListener.register(guild);
+                    plugin.runTimerAsync(legendary()::resumePending, 400, 6000);
+                    var outbox = new DiscordOutbox(this, plugin.getLogger());
+                    plugin.runTimerAsync(outbox::pump, 60, 100);
 
                     fr.cantale.plugin.discord.listeners.ModConfigPanelListener modConfigPanel =
-                        new fr.cantale.plugin.discord.listeners.ModConfigPanelListener(config);
+                        new fr.cantale.plugin.discord.listeners.ModConfigPanelListener(this);
                     slashCommandManager.setModConfigPanel(modConfigPanel);
-                    jda.addEventListener(modConfigPanel);
+                    jda.addEventListener(modConfigPanel, slashCommandManager);
+                    slashCommandManager.register(guild);
                 } else {
-                    plugin.getLogger().severe("[Discord] Guild non trouvé avec ID: " + config.getGuildId());
+                    plugin.getLogger().severe("[Discord] Guilde introuvable, services Discord suspendus.");
+                    jda.shutdownNow();
+                    return;
                 }
 
                 // Chat bridge
                 this.chatBridgeListener = new ChatBridgeListener(plugin, config, jda);
-                jda.addEventListener(chatBridgeListener);
 
                 // FAQ bot
                 this.faqDiscordListener = new FaqDiscordListener(plugin, faqCore, config);
-                jda.addEventListener(faqDiscordListener);
 
                 // Salon compteur
-                CountingListener countingListener = new CountingListener(plugin, config);
-                jda.addEventListener(countingListener);
-                countingListener.hydrateFromHistory(jda);
+                countingListener = new CountingListener(plugin, config);
+                if (jda.getGatewayIntents().contains(GatewayIntent.MESSAGE_CONTENT)) {
+                    countingListener.hydrateFromHistory(jda);
+                }
 
-                // Supabase sync
-                this.supabaseSync = new SupabaseSync(plugin, config);
-                supabaseSync.start();
-
+                // MySQL S1 est la seule source active.
                 // Daily leaderboards
                 new fr.cantale.plugin.discord.tasks.DailyLeaderboardTask(plugin, this).schedule();
 
@@ -130,11 +219,25 @@ public class DiscordBot {
 
                 // Re-synchronise le rôle faction au démarrage (utile après reboot/reload).
                 syncAllFactionRoles();
+                jda.addEventListener(new net.dv8tion.jda.api.hooks.ListenerAdapter() {
+                    @Override public void onSessionResume(net.dv8tion.jda.api.events.session.SessionResumeEvent e) { recover(); }
+                    @Override public void onSessionRecreate(net.dv8tion.jda.api.events.session.SessionRecreateEvent e) { recover(); }
+                    private void recover() {
+                        roleCursor = "";
+                        nextRoleSweep = 0;
+                        syncAllFactionRoles();
+                        Guild current = jda.getGuildById(config.getGuildId());
+                        if (current != null) audit(current);
+                    }
+                });
+                plugin.runTimerAsync(this::syncLinkedBatch, 100, 200);
 
-                plugin.getLogger().info("[Discord] Bot CANTALE connecté — " + jda.getSelfUser().getName());
+                plugin.getLogger().info("[Discord] Bot CANTALE connecté · FAQ " + faqCore.getEntries().size()
+                        + " fiches · contenu " + jda.getGatewayIntents().contains(GatewayIntent.MESSAGE_CONTENT)
+                        + " · membres " + jda.getGatewayIntents().contains(GatewayIntent.GUILD_MEMBERS));
 
                 // Message de démarrage serveur
-                sendServerStatus("✅ **Le serveur Minecraft est en ligne !**", "#57F287",
+                if (plugin.embedded()) sendServerStatus("✅ **Le serveur Minecraft est en ligne !**", "#57F287",
                     "Le serveur Cantale vient de démarrer. Rejoignez-nous !");
             } catch (Exception e) {
                 plugin.getLogger().log(Level.SEVERE, "[Discord] Échec du démarrage du bot", e);
@@ -142,12 +245,109 @@ public class DiscordBot {
         });
     }
 
+    private volatile String roleCursor = "";
+    private volatile long nextRoleSweep;
+    void resumeUnlinks() {
+        if (!isConnected()) return;
+        var guild = jda.getGuildById(config.getGuildId());
+        if (guild == null) return;
+        store.submit("déliaisons", db -> RoleCleanup.reserve(db,System.currentTimeMillis()), jobs -> {
+            for (var job : jobs) guild.retrieveMemberById(job.discord()).queue(member -> {
+                var ids = collectKnownFactionRoleIds();
+                ids.addAll(List.of(FACTION_MEMBER_ROLE_ID,DiscordLinkService.JOUEUR_ROLE_ID,
+                        config.getVipRoleId(),config.getGoatRoleId()));
+                var remove = member.getRoles().stream().filter(role -> ids.contains(role.getIdLong())).toList();
+                store.submit("contrôle déliaison", db -> RoleCleanup.pending(db,job), valid -> {
+                    if (!valid) return;
+                    Runnable done = () -> store.write("fin déliaison",db -> RoleCleanup.complete(db,job));
+                    if (remove.isEmpty()) done.run();
+                    else guild.modifyMemberRoles(member,List.of(),remove).queue(ok -> done.run(),
+                            error -> plugin.getLogger().warning("[Discord] Retrait des rôles à reprendre."));
+                }, () -> {});
+            }, failure -> {
+                if (failure instanceof net.dv8tion.jda.api.exceptions.ErrorResponseException e && e.getErrorCode()==10007)
+                    store.write("membre absent",db -> RoleCleanup.complete(db,job));
+            });
+        }, () -> {});
+    }
+
+    private void syncLinkedBatch() {
+        resumeUnlinks();
+        if (!isConnected() || System.currentTimeMillis() < nextRoleSweep) return;
+        String cursor = roleCursor;
+        store.submit("rôles liés", db -> {
+            var rows = new java.util.LinkedHashMap<String,String>();
+            try (var stmt = db.prepareStatement("SELECT discord_id,uuid FROM discord_links WHERE discord_id>? ORDER BY discord_id LIMIT 10")) {
+                stmt.setString(1, cursor);
+                try (var rs = stmt.executeQuery()) { while (rs.next()) rows.put(rs.getString(1),rs.getString(2)); }
+            }
+            return rows;
+        }, rows -> {
+            rows.forEach((id, uuid) -> plugin.getDiscordLinkService().applyPostLinkRoles(uuid,id));
+            if (rows.size() < 10) {
+                roleCursor = "";
+                nextRoleSweep = System.currentTimeMillis() + 900000;
+            } else roleCursor = rows.lastEntry().getKey();
+        }, () -> {});
+    }
+
+    private void audit(Guild guild) {
+        var self = guild.getSelfMember();
+        for (long id : new long[]{config.getMcChatChannelId(),config.getRulesChannelId(),config.getSupportChannelId(),
+                config.getVerificationChannelId(),config.getRoleSelectionChannelId(),config.getModLogsChannelId(),
+                config.getEventsChannelId(),config.getWelcomeChannelId()}) {
+            var channel = id > 0 ? guild.getChannelById(net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel.class,id) : null;
+            if (channel == null || !channel.canTalk() || !self.hasPermission(channel, net.dv8tion.jda.api.Permission.MESSAGE_EMBED_LINKS))
+                plugin.getLogger().warning("[Discord] Salon absent ou envoi limité · " + id);
+        }
+        for (long id : new long[]{config.getVerifiedRoleId(),config.getUnverifiedRoleId(),config.getVipRoleId(),
+                config.getGoatRoleId(),DiscordLinkService.JOUEUR_ROLE_ID,FACTION_MEMBER_ROLE_ID}) {
+            var role = id > 0 ? guild.getRoleById(id) : null;
+            if (role == null || !self.canInteract(role) || !self.hasPermission(net.dv8tion.jda.api.Permission.MANAGE_ROLES))
+                plugin.getLogger().warning("[Discord] Rôle non gérable · " + id);
+        }
+        if (!jda.getGatewayIntents().contains(GatewayIntent.MESSAGE_CONTENT))
+            plugin.getLogger().warning("[Discord] Contenu inaccessible. Commandes disponibles, relais et compteur suspendus.");
+    }
+
+    private final DiscordDelivery delivery = new DiscordDelivery(java.time.Clock.systemUTC());
+
+    private void routeApproved(net.dv8tion.jda.api.events.message.MessageReceivedEvent event) {
+        if (jda == null || !jda.getGatewayIntents().contains(GatewayIntent.MESSAGE_CONTENT)) return;
+        if (event.getChannel().getIdLong()==config.getCountingChannelId()) {
+            if (countingListener!=null) countingListener.onMessageReceived(event);
+            return;
+        }
+        if (chatBridgeListener == null || faqDiscordListener == null
+                || !(event.getChannel() instanceof net.dv8tion.jda.api.entities.channel.concrete.TextChannel channel)
+                || !DiscordChannels.eligible(channel, config)) return;
+        long channelId = channel.getIdLong();
+        if (channelId != config.getMcChatChannelId() && !faqDiscordListener.accepts(channelId)) return;
+        long id = event.getMessageIdLong();
+        if (!delivery.accept(id) || event.getMessage().getContentRaw().isBlank()) return;
+        plugin.runAsync(() -> {
+            boolean owner = true;
+            if (plugin.sharedRelay()) {
+                try (var conn = plugin.getDatabaseManager().getConnection()) {
+                    owner = DiscordDelivery.claim(conn, id, System.currentTimeMillis());
+                } catch (java.sql.SQLException error) {
+                    owner = false;
+                    plugin.getLogger().warning("[Discord] Relais local seul, réservation SQL indisponible.");
+                }
+            }
+            // Chaque nœud affiche localement. Un seul archive sur le site et répond sur Discord.
+            if (controls.state().on("chat") && (owner || plugin.embedded())) chatBridgeListener.relayApproved(event, owner);
+            if (owner && controls.state().on("faq")) faqDiscordListener.answerApproved(event);
+        });
+    }
+
     public void stop() {
+        store.close();
         if (supabaseSync != null) {
             supabaseSync.stop();
         }
         if (jda != null) {
-            jda.shutdownNow();
+            jda.shutdown();
         }
     }
 
@@ -221,7 +421,9 @@ public class DiscordBot {
         if (jda == null) return;
         net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel channel = jda.getChannelById(
             net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel.class, channelId);
-        if (channel == null) return;
+        if (channel == null || channel.getGuild().getIdLong()!=config.getGuildId() || !channel.canTalk()) return;
+        if (channelId==config.getModLogsChannelId() && (!(channel instanceof net.dv8tion.jda.api.entities.channel.concrete.TextChannel staff)
+                || !DiscordChannels.staffOnly(staff,config))) return;
         net.dv8tion.jda.api.EmbedBuilder embed = new net.dv8tion.jda.api.EmbedBuilder()
             .setColor(color)
             .setTitle(stripMinecraftColors(title))
@@ -251,7 +453,7 @@ public class DiscordBot {
     public void syncFactionRoleForPlayer(UUID playerUuid, boolean inFaction) {
         if (playerUuid == null || !isConnected()) return;
 
-        fr.cantale.plugin.factions.Faction faction = null;
+        fr.cantale.plugin.discord.host.DiscordFaction faction = null;
         if (inFaction && plugin.getFactionManager() != null) {
             faction = plugin.getFactionManager().getPlayerFaction(playerUuid);
         }
@@ -262,54 +464,52 @@ public class DiscordBot {
      * Crée le rôle Discord au nom de la faction s'il n'existe pas encore,
      * le persiste, puis l'attribue à tous les membres Discord liés.
      */
-    public void ensureFactionDiscordRole(fr.cantale.plugin.factions.Faction faction) {
+    public void ensureFactionDiscordRole(fr.cantale.plugin.discord.host.DiscordFaction faction) {
         if (faction == null || !isConnected()) return;
-
-        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            Guild guild = jda.getGuildById(config.getGuildId());
-            if (guild == null) return;
-
-            long existingId = faction.getDiscordRoleId();
-            if (existingId > 0) {
-                Role existing = guild.getRoleById(existingId);
-                if (existing != null) {
-                    for (UUID memberUuid : faction.getMembers()) {
-                        syncFactionDiscordRoles(memberUuid, faction);
-                    }
-                    return;
-                }
-                // Rôle disparu sur Discord — on en recrée un.
-                faction.setDiscordRoleId(0L);
+        Guild guild = jda.getGuildById(config.getGuildId());
+        if (guild == null) return;
+        if (faction.getDiscordRoleId() > 0 && guild.getRoleById(faction.getDiscordRoleId()) != null) {
+            for (UUID member : faction.getMembers()) syncFactionDiscordRoles(member,faction);
+            return;
+        }
+        String key = "kingdom/" + guild.getId() + "/" + faction.getId();
+        String token = UUID.randomUUID().toString();
+        store.submit("rôle royaume", db -> {
+            if (!BotStore.reserve(db,key,token,System.currentTimeMillis(),120000)) return null;
+            try (var stmt = db.prepareStatement("SELECT discord_role_id FROM factions WHERE id=?")) {
+                stmt.setInt(1,faction.getId());
+                try (var rs=stmt.executeQuery()) { return rs.next() ? Long.valueOf(rs.getLong(1)) : null; }
             }
-
-            String roleName = truncateDiscordRoleName(faction.getName());
-            guild.createRole()
-                .setName(roleName)
-                .setMentionable(true)
-                .setHoisted(false)
-                .reason("Royaume Minecraft créé : " + faction.getName())
-                .queue(role -> {
-                    faction.setDiscordRoleId(role.getIdLong());
-                    if (plugin.getFactionManager() != null) {
-                        plugin.getFactionManager().saveFactionDiscordRoleId(faction.getId(), role.getIdLong());
-                    }
-                    plugin.getLogger().info("[Discord] Rôle royaume créé : " + role.getName() + " (" + role.getId() + ")");
-                    for (UUID memberUuid : faction.getMembers()) {
-                        syncFactionDiscordRoles(memberUuid, faction);
-                    }
-                }, error -> plugin.getLogger().warning(
-                    "[Discord] Impossible de créer le rôle pour le royaume " + faction.getName() + ": " + error.getMessage()
-                ));
-        });
+        }, id -> {
+            if (id == null) return;
+            if (id > 0 && guild.getRoleById(id) != null) {
+                faction.setDiscordRoleId(id);
+                store.write("rôle existant",db -> BotStore.finish(db,key,token,id.toString(),0));
+                for (UUID member : faction.getMembers()) syncFactionDiscordRoles(member,faction);
+                return;
+            }
+            guild.createRole().setName(truncateDiscordRoleName(faction.getName())).setMentionable(true)
+                    .setHoisted(false).reason("Royaume Minecraft créé · " + faction.getName())
+                    .queue(role -> store.submit("enregistrement rôle", db -> {
+                        if (BotStore.update(db,"UPDATE factions SET discord_role_id=? WHERE id=? AND COALESCE(discord_role_id,0)=?",
+                                role.getIdLong(),faction.getId(),id)!=1) return false;
+                        return BotStore.finish(db,key,token,role.getId(),0);
+                    }, saved -> {
+                        if (!saved) { plugin.getLogger().warning("[Discord] Vérifier le rôle isolé " + role.getId()); return; }
+                        faction.setDiscordRoleId(role.getIdLong());
+                        for (UUID member : faction.getMembers()) syncFactionDiscordRoles(member,faction);
+                    }, () -> plugin.getLogger().warning("[Discord] Vérifier le rôle " + role.getId())),
+                    error -> plugin.getLogger().warning("[Discord] Création de rôle refusée pour " + faction.getName()));
+        }, () -> {});
     }
 
     /** Supprime le rôle Discord dédié d'un royaume (appelé à la dissolution). */
-    public void deleteFactionDiscordRole(fr.cantale.plugin.factions.Faction faction) {
+    public void deleteFactionDiscordRole(fr.cantale.plugin.discord.host.DiscordFaction faction) {
         if (faction == null || !isConnected()) return;
         long roleId = faction.getDiscordRoleId();
         if (roleId <= 0) return;
 
-        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        plugin.runAsync(() -> {
             Guild guild = jda.getGuildById(config.getGuildId());
             if (guild == null) return;
             Role role = guild.getRoleById(roleId);
@@ -324,7 +524,7 @@ public class DiscordBot {
     }
 
     /** Renomme le rôle Discord dédié après un rename de royaume (ou le recrée s'il a disparu). */
-    public void renameFactionDiscordRole(fr.cantale.plugin.factions.Faction faction) {
+    public void renameFactionDiscordRole(fr.cantale.plugin.discord.host.DiscordFaction faction) {
         if (faction == null || !isConnected()) return;
 
         long roleId = faction.getDiscordRoleId();
@@ -334,7 +534,7 @@ public class DiscordBot {
         }
 
         String roleName = truncateDiscordRoleName(faction.getName());
-        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        plugin.runAsync(() -> {
             Guild guild = jda.getGuildById(config.getGuildId());
             if (guild == null) return;
             Role role = guild.getRoleById(roleId);
@@ -362,7 +562,7 @@ public class DiscordBot {
         if (playerUuid == null || !isConnected()) {
             return;
         }
-        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        plugin.runAsync(() -> {
             String discordId = lookupDiscordId(playerUuid);
             applySubscriptionRoles(discordId, perk);
         });
@@ -372,7 +572,7 @@ public class DiscordBot {
         if (discordId == null || discordId.isBlank() || !isConnected()) {
             return;
         }
-        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () ->
+        plugin.runAsync(() ->
                 applySubscriptionRoles(discordId, fr.cantale.plugin.rank.PlayerRank.NONE));
     }
 
@@ -413,20 +613,20 @@ public class DiscordBot {
 
     public void stripFactionRolesForUnlink(UUID playerUuid, String discordId) {
         if (playerUuid == null || discordId == null || discordId.isBlank() || !isConnected()) return;
-        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () ->
+        plugin.runAsync(() ->
             applyFactionDiscordRoles(null, discordId));
     }
 
-    private void syncFactionDiscordRoles(UUID playerUuid, fr.cantale.plugin.factions.Faction factionOrNull) {
+    private void syncFactionDiscordRoles(UUID playerUuid, fr.cantale.plugin.discord.host.DiscordFaction factionOrNull) {
         if (playerUuid == null || !isConnected()) return;
 
-        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        plugin.runAsync(() -> {
             String discordId = lookupDiscordId(playerUuid);
             applyFactionDiscordRoles(factionOrNull, discordId);
         });
     }
 
-    private void applyFactionDiscordRoles(fr.cantale.plugin.factions.Faction factionOrNull, String discordId) {
+    private void applyFactionDiscordRoles(fr.cantale.plugin.discord.host.DiscordFaction factionOrNull, String discordId) {
         if (discordId == null || discordId.isBlank() || !isConnected()) return;
 
         Guild guild = jda.getGuildById(config.getGuildId());
@@ -479,7 +679,7 @@ public class DiscordBot {
         var factionManager = plugin.getFactionManager();
         if (factionManager == null) return ids;
         try {
-            for (fr.cantale.plugin.factions.Faction faction : factionManager.getAllFactions()) {
+            for (fr.cantale.plugin.discord.host.DiscordFaction faction : factionManager.getAllFactions()) {
                 if (faction.getDiscordRoleId() > 0) ids.add(faction.getDiscordRoleId());
             }
         } catch (Exception ignored) {}
@@ -516,9 +716,9 @@ public class DiscordBot {
         var factionManager = plugin.getFactionManager();
         if (factionManager == null) return;
 
-        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        plugin.runAsync(() -> {
             try {
-                for (fr.cantale.plugin.factions.Faction faction : factionManager.getAllFactions()) {
+                for (fr.cantale.plugin.discord.host.DiscordFaction faction : factionManager.getAllFactions()) {
                     ensureFactionDiscordRole(faction);
                 }
             } catch (Exception e) {
@@ -573,7 +773,7 @@ public class DiscordBot {
 
         try {
             if (blocking) {
-                action.complete(); // attendre l'envoi synchrone (pour onDisable)
+                action.queue(null, error -> plugin.getLogger().warning("[Discord] Statut final non livré."));
             } else {
                 action.queue(
                     success -> plugin.getLogger().fine("[Discord] Message status envoyé dans " + channelId),
@@ -594,13 +794,13 @@ public class DiscordBot {
             "🌍 Le monde appartient à ceux qui savent le conserver"
         };
 
-        org.bukkit.Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, new Runnable() {
+        plugin.runTimerAsync(new Runnable() {
             int index = 0;
             @Override
             public void run() {
                 if (jda == null || jda.getStatus() != JDA.Status.CONNECTED) return;
                 String status = statuses[index]
-                    .replace("%players%", String.valueOf(org.bukkit.Bukkit.getOnlinePlayers().size()));
+                    .replace("%players%", String.valueOf(plugin.getOnlinePlayerCount()));
                 jda.getPresence().setActivity(net.dv8tion.jda.api.entities.Activity.playing(status));
                 index = (index + 1) % statuses.length;
             }
@@ -608,9 +808,11 @@ public class DiscordBot {
     }
 
     /**
-     * Enregistre un message /stats ou /status pour actualisation live (10s, max 5min).
+     * Enregistre un message /stats ou /status pour actualisation live (10 s, max 30 min).
      */
-    public void registerLiveStatsMessage(long channelId, long messageId) {
+    public synchronized void registerLiveStatsMessage(long channelId, long messageId) {
+        liveStatsMessages.removeIf(m -> m.channelId() == channelId && m.messageId() == messageId);
+        if (liveStatsMessages.size() >= 30) liveStatsMessages.stream().findFirst().ifPresent(liveStatsMessages::remove);
         liveStatsMessages.add(new LiveStatsMessage(channelId, messageId, System.currentTimeMillis()));
     }
 
@@ -618,41 +820,53 @@ public class DiscordBot {
      * Démarre le scheduler qui actualise les messages live toutes les 10 secondes.
      */
     private void startLiveStatsUpdater() {
-        org.bukkit.Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, () -> {
-            try {
-                if (jda == null || jda.getStatus() != JDA.Status.CONNECTED) return;
+        plugin.runTimerSync(() -> {
+            if (jda == null || jda.getStatus() != JDA.Status.CONNECTED || liveStatsMessages.isEmpty()) return;
+            long now = System.currentTimeMillis();
+            liveStatsMessages.removeIf(msg -> now - msg.createdAt() > liveStatsMaxAgeMs);
+            if (liveStatsMessages.isEmpty()) return;
 
-                long now = System.currentTimeMillis();
-                liveStatsMessages.removeIf(msg -> now - msg.createdAt() > liveStatsMaxAgeMs);
-
-                net.dv8tion.jda.api.EmbedBuilder embed = buildLiveStatsEmbed();
-                for (LiveStatsMessage msg : liveStatsMessages) {
-                    net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel channel = jda.getChannelById(
-                    net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel.class, msg.channelId());
-                    if (channel == null) continue;
-                    try {
-                        channel.editMessageEmbedsById(msg.messageId(), embed.build()).queue(
-                            success -> {},
-                            error -> plugin.getLogger().fine("[Discord] Échec maj live stats: " + error.getMessage())
-                        );
-                    } catch (Exception ignored) {}
+            var embed = buildLiveStatsEmbed().build();
+            for (LiveStatsMessage msg : liveStatsMessages) {
+                try {
+                    var channel = jda.getChannelById(
+                            net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel.class, msg.channelId());
+                    if (channel == null || !channel.canTalk()) { liveStatsMessages.remove(msg); continue; }
+                    channel.editMessageEmbedsById(msg.messageId(), embed).queue(success -> {}, error -> {
+                        if (error instanceof net.dv8tion.jda.api.exceptions.ErrorResponseException e
+                                && (e.getErrorCode() == 10008 || e.getErrorCode() == 10003 || e.getErrorCode() == 50001 || e.getErrorCode() == 50013))
+                            liveStatsMessages.remove(msg);
+                        else plugin.getLogger().fine("[Discord] Actualisation du statut impossible.");
+                    });
+                } catch (RuntimeException error) {
+                    plugin.getLogger().fine("[Discord] Canal de statut indisponible.");
                 }
-            } catch (Exception e) {
-                plugin.getLogger().warning("[Discord] Live stats updater error: " + e.getMessage());
             }
         }, 20L * 10, 20L * (liveStatsIntervalMs / 1000));
     }
 
-    private net.dv8tion.jda.api.EmbedBuilder buildLiveStatsEmbed() {
-        java.util.Map<String, Object> stats = plugin.getServerOptimizer().getStats();
+    private net.dv8tion.jda.api.entities.MessageEmbed lastStatus;
+    private long statusAt;
 
-        double tps = ((Number) stats.getOrDefault("tps", 20.0)).doubleValue();
-        int online = ((Number) stats.getOrDefault("online_players", 0)).intValue();
-        int max = ((Number) stats.getOrDefault("max_players", 0)).intValue();
-        long usedMb = ((Number) stats.getOrDefault("used_memory_mb", 0)).longValue();
-        long maxMb = ((Number) stats.getOrDefault("max_memory_mb", 0)).longValue();
-        int chunks = ((Number) stats.getOrDefault("loaded_chunks", 0)).intValue();
-        int entities = ((Number) stats.getOrDefault("total_entities", 0)).intValue();
+    /** À appeler sur le thread Paper. Aucun parcours des chunks ou des blocs. */
+    public net.dv8tion.jda.api.EmbedBuilder buildLiveStatsEmbed() {
+        long now = System.currentTimeMillis();
+        if (lastStatus != null && now - statusAt < 5000) return new net.dv8tion.jda.api.EmbedBuilder(lastStatus);
+        if (!plugin.embedded() && !plugin.isPaperOnline()) {
+            return new net.dv8tion.jda.api.EmbedBuilder().setTitle("Statut Cantale")
+                    .setDescription("Serveur de jeu hors ligne ou statut indisponible.").setColor(java.awt.Color.GRAY);
+        }
+        double tps = plugin.getTps();
+        int online = plugin.getOnlinePlayerCount();
+        int max = plugin.getMaxPlayers();
+        var runtime = Runtime.getRuntime();
+        long usedMb = (runtime.totalMemory() - runtime.freeMemory()) / 1_048_576;
+        long maxMb = runtime.maxMemory() / 1_048_576;
+        int chunks = 0, entities = 0;
+        if (plugin.embedded()) for (var world : org.bukkit.Bukkit.getWorlds()) {
+            chunks += world.getChunkCount();
+            entities += world.getEntityCount();
+        }
 
         long uptimeMs = System.currentTimeMillis() - java.lang.management.ManagementFactory.getRuntimeMXBean().getStartTime();
         long upDays = uptimeMs / 86_400_000L;
@@ -660,7 +874,7 @@ public class DiscordBot {
         long upMin = (uptimeMs % 3_600_000L) / 60_000L;
         String uptime = (upDays > 0 ? upDays + "j " : "") + upHours + "h " + upMin + "min";
 
-        String version = org.bukkit.Bukkit.getBukkitVersion().split("-")[0];
+        String version = plugin.getMinecraftVersion();
 
         java.awt.Color color;
         String tpsIcon;
@@ -672,22 +886,25 @@ public class DiscordBot {
 
         String onlineIcon = online > 0 ? "🟢" : "⚫";
 
-        return new net.dv8tion.jda.api.EmbedBuilder()
+        var result = new net.dv8tion.jda.api.EmbedBuilder()
             .setColor(color)
             .setTitle("📊 Statut Cantale — Live")
             .setDescription("**" + onlineIcon + " " + (online > 0 ? "En ligne" : "Personne connecté") + "**\n"
                 + "Connecte-toi sur `play.cantale.world` pour jouer !")
             .addField("👥 Joueurs", "`" + online + " / " + max + "`", true)
             .addField(tpsIcon + " TPS", "`" + String.format("%.2f", Math.min(tps, 20.0)) + "` " + tpsStatus, true)
-            .addField("⏱ Uptime", uptime, true)
             .addField("🌐 IP publique", "`play.cantale.world`", true)
             .addField("🎮 Version", version, true)
-            .addField("💾 RAM", usedMb + " / " + maxMb + " MB", true)
-            .addField("📦 Chunks chargés", String.valueOf(chunks), true)
-            .addField("🐾 Entités", String.valueOf(entities), true)
-            .addField("🛡 Optimisation", plugin.getServerOptimizer().isEnabled() ? "✅ Active" : "❌ Désactivée", true)
             .setFooter("Cantale — Saison 1 · play.cantale.world", null)
             .setTimestamp(java.time.Instant.now());
+        if (plugin.embedded()) result.addField("⏱ Uptime", uptime, true)
+                .addField("💾 RAM", usedMb + " / " + maxMb + " MB", true)
+                .addField("📦 Chunks chargés", String.valueOf(chunks), true)
+                .addField("🐾 Entités", String.valueOf(entities), true)
+                .addField("🛡 Optimisation", plugin.isOptimizerEnabled() ? "✅ Active" : "❌ Désactivée", true);
+        statusAt = now;
+        lastStatus = result.build();
+        return result;
     }
 
     private record LiveStatsMessage(long channelId, long messageId, long createdAt) {}

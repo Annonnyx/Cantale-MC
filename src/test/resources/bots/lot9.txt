@@ -1,0 +1,100 @@
+ip|Quelle adresse je rentre pour jouer depuis mon PC ?|C'est quoi le port Bedrock de Cantale ?
+link|Comment associer mon profil Discord à mon compte en jeu ?|Où saisir le code de liaison Discord ?
+unlink|Comment détacher Discord de mon personnage ?|Comment retirer la liaison Minecraft Discord ?
+web|Comment se connecter à l'espace joueur du site ?|Où entrer mon code de connexion au site ?
+discord|Où est l'invitation pour rejoindre le Discord ?|C'est quoi le lien du Discord Cantale ?
+support|Comment créer un ticket pour parler au staff ?|Où contacter un modérateur pour un problème ?
+royaume_create|Comment je fonde mon premier royaume ?|Combien faut-il pour pouvoir créer un royaume ?
+royaume_join|Comment accepter une invitation de royaume ?|Comment inviter des amis dans mon royaume ?
+royaume_claim|Comment protéger une parcelle de mon royaume ?|Quelle commande pour claim un chunk ?
+royaume_bank|Comment déposer mes sous dans la banque du royaume ?|Comment sortir des Cantox de la banque du royaume ?
+royaume_spawn|Comment rejoindre le spawn de mon royaume ?|Quelle commande pour fixer le spawn du royaume ?
+royaume_home|Comment enregistrer un home pour mon royaume ?|Où voir les homes de royaume ?
+royaume_warp|Comment créer un warp réservé au royaume ?|Comment utiliser les warps de mon royaume ?
+royaume_war|Quels horaires pour attaquer un autre royaume ?|Comment fonctionne une déclaration de guerre ?
+claim_renforce|Comment passer à un claim renforcé ?|À quoi sert le renforcement d'un claim ?
+grief_claim|Comment signaler un grief dans ma base ?|Que faire si quelqu'un a grief ma construction ?
+money|Comment gagner des Cantox en débutant ?|Comment se faire un peu d'argent rapidement ?
+balance|Comment connaître mon solde en Cantox ?|Quelle commande affiche mon argent actuel ?
+daily|Où récupérer la récompense du jour ?|Comment toucher mes Cantox quotidiens ?
+sell|Comment revendre mon minerai au serveur ?|Quelle commande pour vendre tout mon inventaire ?
+trade|Comment échanger des objets avec un ami ?|Comment lancer un trade sécurisé ?
+auction|Comment mettre un objet à l'hôtel des ventes ?|Où ouvrir les enchères des joueurs ?
+couronnes|Où dépenser des couronnes ?|Comment accéder à la boutique de couronnes ?
+rshop|Comment installer un coffre shop dans le royaume ?|Quel est le fonctionnement du rshop ?
+shop|Où acheter des blocs au shop du serveur ?|Comment ouvrir le magasin du serveur ?
+teleport_home|Comment poser un home chez moi ?|Combien de homes personnels je peux avoir ?
+teleport_spawn|Comment retourner au spawn général ?|Je suis perdu, comment revenir au spawn ?
+teleport_warp|Où trouver la liste des warps publics ?|Comment me téléporter à un warp public ?
+teleport_tpa|Quelle commande pour demander une tp à un ami ?|Comment accepter la demande de téléportation d'un joueur ?
+teleport_rtp|Comment faire un tp aléatoire sur la carte ?|Quelle commande pour me téléporter au hasard ?
+mondes|Où se trouve le monde ressources ?|Comment changer de monde depuis le hub ?
+private_chest|Comment sécuriser mon coffre contre le vol ?|Comment ouvrir mon coffre privé ?
+guide|Comment reprendre le tutoriel du début ?|Quelle commande pour sauter le guide ?
+vote|Comment voter pour Cantale et récupérer mes gains ?|Sur quels sites je peux voter pour le serveur ?
+parrain|Comment parrainer un nouveau joueur ?|Où renseigner mon parrain ?
+ranks|Quels avantages pour le grade VIP ?|Comment obtenir un grade sur Cantale ?
+crates|Où utiliser mes clés de caisse ?|Comment ouvrir une caisse légendaire ?
+pickantaxe|Comment marche la pickantaxe diamant ?|Où fabriquer la pickantaxe ?
+cantalame|Comment améliorer ma Cantalame ?|À quoi sert la Cantalame ?
+multi_cantool|Comment se servir du multi cantool ?|Comment obtenir le multicantool ?
+mort_respawn|Que se passe-t-il après ma mort ?|Est-ce que je peux respawn après être mort ?
+spawners|Quel est le délai des spawners ?|Comment fonctionnent les spawners de mobs ?
+quetes|Où consulter mes quêtes en cours ?|Comment démarrer une quête ?
+collections|Où voir la progression de mes collections ?|Comment ouvrir les collections ?
+prestige|Comment monter de prestige ?|À quoi sert le prestige de joueur ?
+saison|Quand se termine cette saison ?|Combien de temps dure la saison de Cantale ?
+wanted|Comment mettre une prime sur un joueur ?|Comment récupérer une prime wanted ?
+leaderboard|Où consulter le classement des royaumes ?|Comment afficher le top des joueurs ?
+mc_diamonds|Quelle couche pour miner du diamant ?|Où chercher des diamants dans Minecraft ?
+mc_nether_portal|Comment construire le portail du Nether ?|Combien d'obsidienne pour un portail du Nether ?
+silence|Tu as réussi à créer ton royaume ?|Qui vient au spawn pour la photo ?
+silence|Quelqu'un veut échanger du fer ?|T'as pris les sous de la banque du royaume ?
+silence|On se retrouve au warp du royaume ?|Vous avez vu le nouveau shop ?
+silence|Je vais vendre mes patates après le repas|Je viens de claim un chunk de plus
+silence|Qui veut venir chercher du diamant ?|Tu m'acceptes ma tpa vite fait ?
+silence|On fait les quêtes ensemble ?|Tu me donnes un home chez toi ?
+silence|Qui a ouvert le coffre privé ?|Vous allez voter ce soir ?
+silence|Mon discord plante encore|J'arrive dans deux minutes au spawn
+silence|Je garde les couronnes pour plus tard|gg pour le prestige du royaume !
+silence|Qui vient en guerre demain ?|Viens voir mon portail du Nether ?
+silence|Quelqu'un a des clés en trop ?|Vous avez terminé le tutoriel ?
+silence|Tu peux m'inviter dans ton royaume ?|Tu joues sur Bedrock toi ?
+silence|Moi j'aime bien le monde ressources|On farm les spawners ensemble ?
+silence|Je me suis encore fait tuer au spawn|T'as une Cantalame à me prêter ?
+silence|Je reviens dès que mon PC redémarre|Attendez je retrouve le lien
+silence|Qui a mon stuff de la mine ?|Tu restes sur le serveur longtemps ?
+silence|Vous voulez des Cantox pour ça ?|On part dans le Nether à deux ?
+silence|La boutique est jolie gg|Je viens de reprendre mon daily
+silence|Tu viens sur le Discord vocal ?|Je sais déjà comment vendre au serveur
+silence|On va à ton home ou au mien ?|Tu fais le trade avec lui ?
+silence|Vous avez combien de diamants en tout ?|Qui me donne du bois contre du fer ?
+silence|Tu veux que je te montre le guide ?|Je vous retrouve dans le monde build
+silence|Qui pour faire un royaume avec moi ?|Je viens de perdre mes clés de caisse
+silence|Vous êtes où au spawn ?|Je pars après la fin de la guerre
+silence|À tout à l'heure sur le serveur|Merci pour la récompense quotidienne !
+choix|Comment je fais pour ça ?|Quel est le tarif actuel ?
+choix|Comment le débloquer ?|Où est le menu dont vous parlez ?
+choix|Combien de temps il me reste ?|Pourquoi la commande marche pas ?
+choix|Quelle version choisir entre les deux ?|Comment activer le truc spécial ?
+choix|C'est quoi le bon compte ?|Comment changer mon choix ?
+choix|Comment obtenir une autorisation ?|À quoi ça correspond ?
+choix|Où retrouver mon ancien truc ?|Pourquoi je ne le vois plus ?
+choix|Tu peux préciser la limite ?|Est-ce que c'est gratuit ici ?
+choix|Comment supprimer ça ?|Comment savoir si c'est validé ?
+choix|Quelle différence entre les deux systèmes ?|Il faut aller où maintenant ?
+choix|C'est accessible à partir de quand ?|Je choisis le bleu ou le vert ?
+choix|Quel bouton faut-il utiliser ?|Comment le mettre au bon endroit ?
+choix|Ça fonctionne aussi sur téléphone ?|Est-ce que c'est partagé ?
+choix|Comment récupérer ce que j'avais avant ?|Pourquoi il refuse ?
+choix|On doit cliquer sur quoi après ?|Comment trouver son numéro ?
+choix|Comment passer à la suite de ce truc ?|Il en faut combien pour commencer ?
+choix|Comment modifier le nom ?|Où ça se règle ?
+choix|C'est quoi le meilleur moyen ?|Que faut-il écrire dans la case ?
+choix|Pourquoi il est verrouillé ?|Comment faire pour y retourner ?
+choix|Quel est le niveau minimum ?|Quand est-ce que ça revient ?
+choix|Où demander la confirmation ?|Je dois le faire à chaque fois ?
+choix|C'est quelle touche déjà ?|Comment enlever le message ?
+choix|On peut en mettre plusieurs ?|Ça coûte quoi au total ?
+choix|Combien de personnes maximum ?|Où mettre ce que j'ai reçu ?
+choix|Comment annuler la dernière action ?|Est-ce que ça va disparaître ?

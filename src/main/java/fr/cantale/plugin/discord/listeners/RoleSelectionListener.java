@@ -53,16 +53,9 @@ public class RoleSelectionListener extends ListenerAdapter {
         return unique;
     }
 
-    public void setupRoleMenu(Guild guild) {
+    public void setupRoleMenu(Guild guild, fr.cantale.plugin.discord.DiscordPanels panels) {
         TextChannel channel = guild.getTextChannelById(config.getRoleSelectionChannelId());
         if (channel == null) return;
-
-        channel.getHistoryFromBeginning(50).queue(history -> {
-            for (net.dv8tion.jda.api.entities.Message msg : history.getRetrievedHistory()) {
-                if (msg.getAuthor().equals(guild.getJDA().getSelfUser())) {
-                    msg.delete().queue();
-                }
-            }
 
             List<RoleOption> options = getAvailableOptions();
             if (options.isEmpty()) return;
@@ -88,16 +81,16 @@ public class RoleSelectionListener extends ListenerAdapter {
                 .setFooter("Cantale — Saison 1", null)
                 .setTimestamp(Instant.now());
 
-            channel.sendMessageEmbeds(embed.build())
-                .addActionRow(menuBuilder.build())
-                .queue();
-        });
+            panels.publish(channel, embed.build(), menuBuilder.build(), ok -> {
+                if (!ok) java.util.logging.Logger.getLogger("Cantale").warning("[Discord] Panneau de rôles indisponible.");
+            });
     }
 
     @Override
     public void onStringSelectInteraction(@NotNull StringSelectInteractionEvent event) {
         if (!"role_select".equals(event.getComponentId())) return;
-        if (event.getGuild() == null) return;
+        if (event.getGuild() == null || event.getGuild().getIdLong() != config.getGuildId()
+                || event.getChannel().getIdLong() != config.getRoleSelectionChannelId()) return;
 
         Member member = event.getMember();
         if (member == null) return;
@@ -106,20 +99,30 @@ public class RoleSelectionListener extends ListenerAdapter {
         List<String> selectedValues = event.getValues();
         List<RoleOption> options = getAvailableOptions();
 
+        List<Role> add = new ArrayList<>(), remove = new ArrayList<>();
         for (RoleOption opt : options) {
             Role role = guild.getRoleById(opt.roleId());
-            if (role == null) continue;
+            if (role == null || !guild.getSelfMember().canInteract(role)) {
+                event.reply("Un rôle est indisponible. Préviens le staff.").setEphemeral(true).queue();
+                return;
+            }
 
             boolean shouldHave = selectedValues.contains(opt.value());
             boolean currentlyHas = member.getRoles().contains(role);
 
             if (shouldHave && !currentlyHas) {
-                guild.addRoleToMember(member, role).queue();
+                add.add(role);
             } else if (!shouldHave && currentlyHas) {
-                guild.removeRoleFromMember(member, role).queue();
+                remove.add(role);
             }
         }
 
-        event.reply("✅ Vos rôles ont été mis à jour avec succès !").setEphemeral(true).queue();
+        if (add.isEmpty() && remove.isEmpty()) {
+            event.reply("Tes rôles sont à jour.").setEphemeral(true).queue();
+            return;
+        }
+        event.deferReply(true).queue(hook -> guild.modifyMemberRoles(member, add, remove).queue(
+                ok -> hook.editOriginal("Tes rôles sont à jour.").queue(),
+                error -> hook.editOriginal("Modification refusée. Contacte le staff.").queue()));
     }
 }

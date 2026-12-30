@@ -29,7 +29,7 @@ public class UnlinkCommand implements CommandExecutor, TabCompleter {
 
     public UnlinkCommand(CantalePlugin plugin) {
         this.plugin = plugin;
-        this.linkService = new DiscordLinkService(plugin);
+        this.linkService = plugin.getDiscordLinkService();
     }
 
     @Override

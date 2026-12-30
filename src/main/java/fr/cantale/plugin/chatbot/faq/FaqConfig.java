@@ -58,7 +58,7 @@ public class FaqConfig {
             } catch (NumberFormatException ignored) {
             }
         }
-        return result;
+        return List.copyOf(result);
     }
 
     public double getConfidenceThreshold() {

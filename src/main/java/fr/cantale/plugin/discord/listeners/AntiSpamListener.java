@@ -22,24 +22,28 @@ import java.util.concurrent.TimeUnit;
  */
 public class AntiSpamListener extends ListenerAdapter {
 
-    private static final int MESSAGE_DELETE_DAYS = 7;
+    private final fr.cantale.plugin.discord.BotControls controls;
 
     private final DiscordConfig config;
 
-    public AntiSpamListener(DiscordConfig config) {
+    public AntiSpamListener(DiscordConfig config, fr.cantale.plugin.discord.BotControls controls) {
+        this.controls = controls;
         this.config = config;
     }
 
     @Override
     public void onMessageReceived(@NotNull MessageReceivedEvent event) {
-        if (!event.isFromGuild() || event.getMember() == null) return;
+        if (!event.isFromGuild() || event.getGuild().getIdLong()!=config.getGuildId() || event.getMember() == null) return;
         if (event.getAuthor().isBot()) return;
 
         long antiBotChannelId = config.getAntiBotChannelId();
         if (antiBotChannelId <= 0L || event.getChannel().getIdLong() != antiBotChannelId) return;
 
         Member member = event.getMember();
-        if (isStaff(member)) return;
+        var rules = controls.state();
+        if (!rules.on("filters") || rules.number("trap")==0 || isStaff(member)
+                || member.hasPermission(net.dv8tion.jda.api.Permission.ADMINISTRATOR)
+                || !event.getGuild().getSelfMember().canInteract(member)) return;
 
         Message message = event.getMessage();
         TextChannel channel = message.getChannel().asTextChannel();
@@ -50,7 +54,8 @@ public class AntiSpamListener extends ListenerAdapter {
             e -> purgeUserMessages(channel, user.getIdLong())
         );
 
-        member.ban(MESSAGE_DELETE_DAYS, TimeUnit.DAYS)
+        if (rules.number("trap")!=2) return;
+        member.ban(rules.number("trapDays"), TimeUnit.DAYS)
             .reason("Message dans le salon anti-bot")
             .queue(
                 s -> logBan(event, member),
@@ -97,7 +102,7 @@ public class AntiSpamListener extends ListenerAdapter {
 
     private void logBan(MessageReceivedEvent event, Member member) {
         TextChannel logs = event.getGuild().getTextChannelById(config.getModLogsChannelId());
-        if (logs == null) return;
+        if (!controls.state().on("logs") || !fr.cantale.plugin.discord.DiscordChannels.staffOnly(logs,config)) return;
 
         EmbedBuilder embed = new EmbedBuilder()
             .setColor(Color.BLACK)
@@ -111,7 +116,7 @@ public class AntiSpamListener extends ListenerAdapter {
 
     private void logBanFailure(MessageReceivedEvent event, Member member, String error) {
         TextChannel logs = event.getGuild().getTextChannelById(config.getModLogsChannelId());
-        if (logs == null) return;
+        if (!controls.state().on("logs") || !fr.cantale.plugin.discord.DiscordChannels.staffOnly(logs,config)) return;
 
         logs.sendMessage("⚠️ Échec du ban anti-bot pour " + member.getAsMention() + " : " + error).queue();
     }

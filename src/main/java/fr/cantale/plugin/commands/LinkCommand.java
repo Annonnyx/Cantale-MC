@@ -15,7 +15,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import org.bukkit.Bukkit;
-import java.util.Random;
+import java.security.SecureRandom;
 
 /**
  * Commande /link — génère un code temporaire pour lier Discord ↔ Minecraft.
@@ -23,7 +23,7 @@ import java.util.Random;
 public class LinkCommand implements CommandExecutor {
 
     private final CantalePlugin plugin;
-    private final Random random = new Random();
+    private final SecureRandom random = new SecureRandom();
 
     public LinkCommand(CantalePlugin plugin) {
         this.plugin = plugin;
@@ -35,9 +35,10 @@ public class LinkCommand implements CommandExecutor {
             sender.sendMessage("§cSeuls les joueurs peuvent utiliser cette commande.");
             return true;
         }
+        String name = player.getName();
+        String uuid = player.getUniqueId().toString();
         // Exécuter les opérations BD en asynchrone pour éviter de bloquer le thread principal
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            String uuid = player.getUniqueId().toString();
 
             // Vérifier si déjà lié
             String existingDiscordId = getLinkedDiscordId(uuid);
@@ -67,14 +68,14 @@ public class LinkCommand implements CommandExecutor {
                      "INSERT INTO link_codes (code, uuid, player_name, created_at, expires_at, used) VALUES (?, ?, ?, ?, ?, 0)")) {
                 stmt.setString(1, code);
                 stmt.setString(2, uuid);
-                stmt.setString(3, player.getName());
+                stmt.setString(3, name);
                 stmt.setLong(4, now);
                 stmt.setLong(5, expires);
                 stmt.executeUpdate();
 
                 Bukkit.getScheduler().runTask(plugin, () -> sendLinkCodeMessages(player, code, true));
             } catch (Exception e) {
-                plugin.getLogger().warning("[Link] Erreur création code: " + e.getMessage());
+                plugin.getLogger().warning("[Link] Échec de génération du code.");
                 Bukkit.getScheduler().runTask(plugin, () -> player.sendMessage("§cErreur lors de la génération du code."));
             }
         });

@@ -50,7 +50,7 @@ public class WelcomeListener extends ListenerAdapter {
                 "Le respawn est libre. Forme un royaume, construis, farme, et bats-toi en warzone.\n\n" +
                 "Java et Bedrock. IP `play.cantale.world`."
             )
-            .addField("🌍 Explorer", "[cantale.world](https://www.cantale.world) · [cantale.store](https://www.cantale.store)", true)
+            .addField("🌍 Explorer", "[cantale.world](https://www.cantale.world) · [Boutique](https://www.cantale.world/boutique)", true)
             .addField("👥 Population", "Tu es le membre n°" + memberCount, true)
             .setThumbnail(member.getEffectiveAvatarUrl())
             .setFooter("Cantale — L'effort crée les forts", null)
@@ -59,7 +59,7 @@ public class WelcomeListener extends ListenerAdapter {
         channel.sendMessageEmbeds(embed.build())
             .addActionRow(
                 Button.link("https://www.cantale.world", "🌐 Le site"),
-                Button.link("https://www.cantale.store", "🛒 La boutique")
+                Button.link("https://www.cantale.world/boutique", "🛒 La boutique")
             )
             .queue();
     }

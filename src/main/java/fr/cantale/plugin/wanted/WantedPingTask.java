@@ -50,7 +50,11 @@ public final class WantedPingTask {
                 hunter.sendMessage(line);
             }
         }
-        if (plugin.getDiscordRelay() != null) {
+        // Les niveaux supérieurs ont déjà un encart détaillé de présence, envoyé sans archivage des coordonnées.
+        var bot = plugin.getDiscordBot();
+        boolean detailed = manager.getWantedTier(target.getUniqueId()) >= 2 && bot != null && bot.isConnected()
+                && bot.getConfig().getMcDeathsChannelId() > 0;
+        if (!detailed && plugin.getDiscordRelay() != null) {
             plugin.getDiscordRelay().wanted(joined ? "Wanted — connexion" : "Wanted — déconnexion",
                     "**" + target.getName() + "** " + verb + ".\nPrime totale : "
                             + String.format("%.0f", total) + " Cantox");

@@ -1,0 +1,70 @@
+A01	ip	c quoi l'ip ?
+A02	ip	Comment rejoindre Cantale ?
+A03	ip	C'est quoi le port Bedrock ?
+A04	mc_mods	Faut un mod sur Bedrock ?
+A05	discord	C'est quoi le lien Discord ?
+A06	link	Comment lier mon compte Discord ?
+A07	unlink	Comment délier mon Discord ?
+A08	guide	Je suis nouveau, je commence où ?
+A09	support	Comment ouvrir un ticket ?
+A10	web	Comment se connecter au site ?
+A11	royaume_create	slt cmt creer une fac ?
+A12	royaume_join	Comment rejoindre un royaume ?
+A13	royaume_claim	Comment claim un chunk ?
+A14	claim_renforce	C'est quoi un claim renforcé ?
+A15	claim_renforce	Comment mettre un claim renforcé ?
+A16	royaume_bank	Comment déposer dans la banque du royaume ?
+A17	royaume_home	Comment créer un home de royaume ?
+A18	royaume_war	Comment déclarer la guerre à un royaume ?
+A19	prestige	Comment monter le prestige de mon royaume ?
+A20	metiers	Quels sont les métiers de royaume ?
+A21	money	Comment gagner des Cantox ?
+A22	balance	Combien de Cantox j'ai ?
+A23	balance	Comment payer un joueur ?
+A24	couronnes	Comment avoir des Couronnes ?
+A25	daily	C'est quand le daily ?
+A26	auction	Comment vendre un item à l'hôtel des ventes ?
+A27	sell	Comment vendre au shop ?
+A28	vote	Comment récupérer mes récompenses de vote ?
+A29	trade	cmt echanger avec un joueur ?
+A30	crates	Où ouvrir une caisse ?
+A31	teleport_spawn	Comment retourner au spawn ?
+A32	teleport_home	Comment créer mon home ?
+A33	teleport_tpa	Cmt se tp à un joueur ?
+A34	teleport_rtp	Où je peux faire un rtp ?
+A35	mondes	Comment changer de monde ?
+A36	mort_respawn	On a encore trois vies ?
+A37	spawners	Comment avoir un spawner ?
+A38	quetes	Comment voir mes quêtes de royaume ?
+A39	saison	Combien de temps dure une saison ?
+A40	leaderboard	Où est le classement des royaumes ?
+B01	silence	gg mdr j'arrive
+B02	silence	Je viens de créer un royaume
+B03	silence	On se retrouve au spawn ?
+B04	silence	Qui veut rejoindre mon royaume ?
+B05	silence	Qui me donne 100 Cantox ?
+B06	silence	Tu as Discord ?
+B07	silence	Vous voulez voter pour ma base ?
+B08	silence	On fait un trade demain ?
+B09	silence	Tu viens sur Bedrock ce soir ?
+B10	silence	Quel âge as-tu ?
+C01	choix	Et mon royaume ?
+C02	choix	Où est la boutique ?
+C03	choix	Comment je fais pour vendre ?
+C04	choix	Comment on se téléporte ?
+C05	choix	Le coffre est où ?
+C06	choix	Je veux un home ou un warp ?
+C07	choix	Comment acheter ?
+C08	choix	C'est quoi la commande ?
+C09	choix	Quel est le prix ?
+C10	choix	Comment utiliser Discord et le site ?
+D01	ip	c koi lip
+D02	ip	ip stp
+D03	link	je veux lier mon discord
+D04	guide	je suis nouveau
+D05	teleport_home	stp comment faire un home
+D06	teleport_spawn	spawn
+D07	vote	comment voter
+D08	daily	daily
+D09	royaume_claim	cmt claim
+D10	support	besoin d'aide

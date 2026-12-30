@@ -1,6 +1,8 @@
 package fr.cantale.plugin.discord.listeners;
 
 import fr.cantale.plugin.discord.DiscordConfig;
+import fr.cantale.plugin.discord.SupportHistory;
+import fr.cantale.plugin.discord.BotStore;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Guild;
@@ -14,6 +16,9 @@ import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.StringSelectInteractionEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.api.interactions.commands.DefaultMemberPermissions;
+import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
+import net.dv8tion.jda.api.interactions.InteractionHook;
+import java.util.Set;
 import net.dv8tion.jda.api.interactions.commands.build.Commands;
 import net.dv8tion.jda.api.interactions.components.buttons.Button;
 import net.dv8tion.jda.api.interactions.components.selections.StringSelectMenu;
@@ -49,22 +54,28 @@ public class TicketListener extends ListenerAdapter {
 
     private final DiscordConfig config;
 
-    public TicketListener(DiscordConfig config) {
+    private final fr.cantale.plugin.discord.DiscordPanels panels;
+    private final fr.cantale.plugin.discord.BotStore store;
+    public TicketListener(DiscordConfig config, fr.cantale.plugin.discord.BotStore store) {
+        this.store = store;
+        this.panels = new fr.cantale.plugin.discord.DiscordPanels(store);
         this.config = config;
     }
 
-    public void register(Guild guild) {
-        guild.upsertCommand(Commands.slash("ticket", "Gestion des tickets support")
+    public static net.dv8tion.jda.api.interactions.commands.build.SlashCommandData command() {
+        return Commands.slash("ticket", "Gestion des tickets support")
             .addSubcommands(
                 new net.dv8tion.jda.api.interactions.commands.build.SubcommandData("setup", "Envoyer le panel de création de ticket dans le salon support"),
+                new net.dv8tion.jda.api.interactions.commands.build.SubcommandData("prendre", "Prendre en charge ce ticket"),
+                new net.dv8tion.jda.api.interactions.commands.build.SubcommandData("attente", "Attendre la réponse du joueur"),
+                new net.dv8tion.jda.api.interactions.commands.build.SubcommandData("suivi", "Afficher les étapes de traitement"),
                 new net.dv8tion.jda.api.interactions.commands.build.SubcommandData("close", "Fermer le ticket actuel")
             )
-            .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.MODERATE_MEMBERS))
-        ).queue();
+            .setDefaultPermissions(DefaultMemberPermissions.ENABLED);
     }
 
     /** Envoie le message de création de ticket dans le salon support. */
-    public void sendTicketPanel(TextChannel channel) {
+    private void sendTicketPanel(TextChannel channel, InteractionHook hook) {
         EmbedBuilder embed = new EmbedBuilder()
             .setColor(Color.MAGENTA)
             .setTitle("🎫 Support Cantale")
@@ -81,7 +92,8 @@ public class TicketListener extends ListenerAdapter {
             .addOption("Ticket d'or boutique Couronnes", "boutique-or")
             .build();
 
-        channel.sendMessageEmbeds(embed.build()).setActionRow(menu).queue();
+        panels.publish(channel, embed.build(), menu, ok -> hook.editOriginal(ok
+                ? "Panneau mis à jour dans " + channel.getAsMention() : "Panneau indisponible.").queue());
     }
 
     @Override
@@ -106,231 +118,157 @@ public class TicketListener extends ListenerAdapter {
                     event.reply("❌ Salon support non configuré.").setEphemeral(true).queue();
                     return;
                 }
-                sendTicketPanel(ch);
-                event.reply("✅ Panel envoyé dans " + ch.getAsMention()).setEphemeral(true).queue();
+                event.deferReply(true).queue(hook -> sendTicketPanel(ch, hook));
             }
-            case "close" -> {
-                TextChannel ch = event.getChannel().asTextChannel();
-                if (!isTicketChannel(ch)) {
-                    event.reply("❌ Ce n'est pas un salon ticket.").setEphemeral(true).queue();
-                } else if (isClosedTicketName(ch.getName())) {
-                    event.reply("❌ Ce ticket est déjà fermé.").setEphemeral(true).queue();
-                } else {
-                    event.reply("🔒 Fermeture du ticket... Le salon sera archivé.").queue();
-                    closeTicketChannel(ch, event.getGuild());
+            case "close" -> transition(event, false);
+            case "prendre", "attente", "suivi" -> {
+                if (!isStaff(event.getMember()) || !(event.getChannel() instanceof TextChannel ch)
+                        || !isTicketChannel(ch) || (ch.getParentCategoryIdLong() != SUPPORT_CATEGORY_ID
+                        && !(sub.equals("suivi") && ch.getParentCategoryIdLong() == CLOSED_CATEGORY_ID))) {
+                    event.reply("Réservé au staff dans un ticket.").setEphemeral(true).queue();
+                    return;
                 }
+                event.deferReply(true).queue(hook -> store.submit("suivi ticket", db -> {
+                    if (!sub.equals("suivi")) history(ch,event,sub.equals("prendre") ? "Pris en charge" : "Attente joueur").append(db);
+                    return SupportHistory.recent(db,ch.getGuild().getId(),ch.getId(),true);
+                }, text -> hook.editOriginalEmbeds(new EmbedBuilder().setTitle("Suivi du ticket").setDescription(text).build()).queue(),
+                        () -> hook.editOriginal("Suivi indisponible.").queue()));
             }
         }
     }
 
     @Override
     public void onButtonInteraction(@NotNull ButtonInteractionEvent event) {
-        String btnId = event.getComponentId();
-        if ("ticket_close".equals(btnId)) {
-            handleCloseButton(event);
-            return;
-        }
-        if ("ticket_reopen".equals(btnId)) {
-            handleReopenButton(event);
+        if (event.getGuild() == null || event.getGuild().getIdLong() != config.getGuildId()) return;
+        switch (event.getComponentId()) {
+            case "ticket_close" -> transition(event, false);
+            case "ticket_reopen" -> transition(event, true);
+            default -> { }
         }
     }
 
     @Override
     public void onStringSelectInteraction(@NotNull StringSelectInteractionEvent event) {
-        if (!"ticket_open".equals(event.getComponentId())) return;
-        if (event.getGuild() == null) return;
-
-        Guild guild = event.getGuild();
-        Member member = event.getMember();
-        if (member == null) return;
-
-        String reason = event.getValues().isEmpty() ? "autre" : event.getValues().get(0);
-
-        // Un membre ne peut avoir qu'un seul ticket OUVERT (topic + pas closed-*).
-        String memberTag = TOPIC_PREFIX + member.getId();
-        TextChannel existing = guild.getTextChannels().stream()
-            .filter(this::isTicketChannel)
-            .filter(c -> c.getTopic() != null && c.getTopic().contains(memberTag))
-            .filter(c -> !isClosedTicketName(c.getName()))
-            .findFirst().orElse(null);
-        if (existing != null) {
-            event.reply("❌ Tu as déjà un ticket ouvert : " + existing.getAsMention()).setEphemeral(true).queue();
+        if (!"ticket_open".equals(event.getComponentId()) || event.getGuild() == null
+                || event.getGuild().getIdLong() != config.getGuildId() || event.getMember() == null) return;
+        if (event.getChannel().getIdLong() != config.getSupportChannelId() || event.getValues().size() != 1) {
+            event.reply("Utilise le panneau du salon support.").setEphemeral(true).queue();
             return;
         }
+        String id = event.getMember().getId();
+        exclusive(event, id, hook -> {
+            Guild guild = event.getGuild();
+            Member member = event.getMember();
+            var existing = openTicket(guild, id);
+            if (existing != null) {
+                finish(hook, id, "Tu as déjà un ticket ouvert dans " + existing.getAsMention());
+                return;
+            }
+            var category = guild.getCategoryById(SUPPORT_CATEGORY_ID);
+            var staff = config.getStaffRoleIds().stream().map(guild::getRoleById)
+                    .filter(role -> role != null && !role.isPublicRole()).toList();
+            if (category == null || staff.isEmpty()) {
+                finish(hook, id, "Support indisponible. Signale au staff que la catégorie ou les rôles manquent.");
+                return;
+            }
+            String reason = event.getValues().getFirst();
+            var action = guild.createTextChannel(buildTicketName(OPEN_STATUS, reason, member.getEffectiveName()))
+                    .setParent(category).setTopic(TOPIC_PREFIX + id + ":" + reason)
+                    .addPermissionOverride(guild.getPublicRole(), Set.of(), Set.of(Permission.VIEW_CHANNEL))
+                    .addPermissionOverride(member, OPEN_PERMS, Set.of());
+            for (Role role : staff) action.addPermissionOverride(role, OPEN_PERMS, Set.of());
+            action.queue(ch -> {
+                store.write("création ticket",history(ch,event,"Ouvert")::append);
+                finish(hook, id, "Ticket créé dans " + ch.getAsMention());
+                long pingRole = config.getModeratorPingRoleId();
+                String ping = pingRole > 0 ? "<@&" + pingRole + "> " : "";
+                ch.sendMessage(ping + member.getAsMention() + " · " + reason
+                        + "\nDécris ton problème ici. Le staff te répondra dès que possible.")
+                        .setActionRow(Button.danger("ticket_close", "Fermer le ticket")).queue();
+                sendDm(member.getUser(), "Ton ticket a été créé dans " + ch.getAsMention());
+            }, failure -> finish(hook, id, "Création impossible. Réessaie ou contacte le staff."));
+        });
+    }
 
-        String ticketName = buildTicketName(OPEN_STATUS, reason, member.getEffectiveName());
-        String topic = memberTag + ":" + reason;
+    private TextChannel openTicket(Guild guild, String owner) {
+        return guild.getTextChannels().stream().filter(this::isTicketChannel)
+                .filter(ch -> owner.equals(extractOwnerIdFromTopic(ch.getTopic())))
+                .filter(ch -> !isClosedTicketName(ch.getName())).findFirst().orElse(null);
+    }
 
-        Category supportCat = guild.getCategoryById(SUPPORT_CATEGORY_ID);
+    static boolean authorized(boolean staff, String actor, String owner, boolean reopen) {
+        return staff || (!reopen && actor != null && actor.equals(owner));
+    }
 
-        var action = guild.createTextChannel(ticketName)
-            .setTopic(topic)
-            .addPermissionOverride(guild.getPublicRole(), EnumSet.noneOf(Permission.class), EnumSet.of(Permission.VIEW_CHANNEL))
-            .addPermissionOverride(member, OPEN_PERMS, EnumSet.noneOf(Permission.class));
-        if (supportCat != null) {
-            action.setParent(supportCat);
+    private void transition(IReplyCallback event, boolean reopen) {
+        if (!(event.getChannel() instanceof TextChannel ch) || !isTicketChannel(ch)
+                || ch.getParentCategoryIdLong() != (reopen ? CLOSED_CATEGORY_ID : SUPPORT_CATEGORY_ID)
+                || isClosedTicketName(ch.getName()) != reopen) {
+            event.reply("Ce ticket est indisponible ou a déjà changé d’état.").setEphemeral(true).queue();
+            return;
         }
-
-        action.queue(ch -> {
+        String owner = extractOwnerIdFromTopic(ch.getTopic());
+        if (!authorized(isStaff(event.getMember()), event.getUser().getId(), owner, reopen)) {
+            event.reply("Tu ne peux pas effectuer cette action sur ce ticket.").setEphemeral(true).queue();
+            return;
+        }
+        String key = owner == null ? "web:" + ch.getId() : owner;
+        exclusive(event, key, hook -> {
+            var guild = ch.getGuild();
+            Category category = guild.getCategoryById(reopen ? SUPPORT_CATEGORY_ID : CLOSED_CATEGORY_ID);
+            if (category == null || (reopen && owner != null && openTicket(guild, owner) != null)) {
+                finish(hook, key, "Catégorie indisponible ou autre ticket déjà ouvert.");
+                return;
+            }
+            String reason = extractReasonFromTopic(ch.getTopic());
+            if (reason == null) reason = "autre";
+            String name = resolveOwnerName(guild, owner, ch.getName(), reason);
+            var update = ch.getManager().setName(buildTicketName(reopen ? OPEN_STATUS : CLOSED_STATUS, reason, name))
+                    .setParent(category)
+                    .putPermissionOverride(guild.getPublicRole(), Set.of(), Set.of(Permission.VIEW_CHANNEL));
+            if (owner != null) {
+                update.putMemberPermissionOverride(Long.parseLong(owner), reopen ? OPEN_PERMS : Set.of(),
+                        reopen ? Set.of() : Set.of(Permission.VIEW_CHANNEL));
+            }
             for (Long roleId : config.getStaffRoleIds()) {
                 Role role = guild.getRoleById(roleId);
-                if (role != null) {
-                    ch.getManager().putPermissionOverride(role, OPEN_PERMS, EnumSet.noneOf(Permission.class)).queue(null, ignored -> {});
-                }
+                if (role != null && !role.isPublicRole()) update.putPermissionOverride(role, OPEN_PERMS, Set.of());
             }
-
-            long modPingRoleId = config.getModeratorPingRoleId();
-            String modPing = modPingRoleId > 0 ? "<@&" + modPingRoleId + "> " : "";
-
-            EmbedBuilder embed = new EmbedBuilder()
-                .setColor(Color.MAGENTA)
-                .setTitle("🎫 Ticket — " + member.getEffectiveName())
-                .setDescription("Motif : " + reason + "\n\nDécris ton problème ici. Le staff te répondra dès que possible.")
-                .setTimestamp(Instant.now());
-
-            Button closeBtn = Button.danger("ticket_close", "🔒 Fermer le ticket");
-            ch.sendMessage(modPing + member.getAsMention())
-                .setEmbeds(embed.build()).setActionRow(closeBtn).queue();
-
-            sendDm(member.getUser(), "🎫 Ton ticket a été créé : " + ch.getAsMention());
-
-            event.reply("✅ Ticket créé : " + ch.getAsMention()).setEphemeral(true).queue();
-        }, failure -> event.reply("❌ Impossible de créer le ticket.").setEphemeral(true).queue());
+            update.queue(ok -> {
+                String status = reopen ? "Ticket rouvert." : "Ticket fermé.";
+                store.write("état ticket", history(ch,event,reopen ? "Rouvert" : "Résolu")::append);
+                finish(hook, key, status);
+                ch.sendMessage(status).setActionRow(reopen
+                        ? Button.danger("ticket_close", "Fermer le ticket")
+                        : Button.success("ticket_reopen", "Rouvrir le ticket")).queue();
+                if (owner != null) dmOwner(guild, owner, status);
+            }, failure -> finish(hook, key, "Impossible de modifier le ticket. Contacte le staff."));
+        });
     }
 
-    private void handleCloseButton(ButtonInteractionEvent event) {
-        if (event.getGuild() == null) return;
-        TextChannel ch = event.getChannel().asTextChannel();
-        Guild guild = event.getGuild();
-
-        if (!isTicketChannel(ch)) {
-            event.reply("❌ Ce n'est pas un salon ticket.").setEphemeral(true).queue();
-            return;
-        }
-        if (isClosedTicketName(ch.getName())) {
-            event.reply("❌ Ce ticket est déjà fermé.").setEphemeral(true).queue();
-            return;
-        }
-
-        event.deferReply(true).queue();
-        closeTicketChannel(ch, guild);
-        event.getHook().sendMessage("🔒 Fermeture du ticket en cours...").queue();
+    private SupportHistory.Entry history(TextChannel ch, IReplyCallback event, String state) {
+        return new SupportHistory.Entry(event.getId(),ch.getGuild().getId(),ch.getId(),"TICKET",
+                event.getUser().getId(),state,extractReasonFromTopic(ch.getTopic()),"Confirmé",System.currentTimeMillis());
     }
 
-    private void handleReopenButton(ButtonInteractionEvent event) {
-        if (event.getGuild() == null) return;
-
-        TextChannel ch = event.getChannel().asTextChannel();
-        Guild guild = event.getGuild();
-
-        if (!isTicketChannel(ch)) {
-            event.reply("❌ Ce salon n'est pas un ticket archivé.").setEphemeral(true).queue();
-            return;
-        }
-        if (!isClosedTicketName(ch.getName())) {
-            event.reply("❌ Ce ticket est déjà ouvert.").setEphemeral(true).queue();
-            return;
-        }
-
-        event.deferReply(true).queue();
-
-        String topic = ch.getTopic();
-        String ownerId = extractOwnerIdFromTopic(topic);
-        String reason = extractReasonFromTopic(topic);
-        if (reason == null || reason.isBlank()) reason = "autre";
-        String ownerName = resolveOwnerName(guild, ownerId, ch.getName(), reason);
-        String openName = buildTicketName(OPEN_STATUS, reason, ownerName);
-
-        if (ownerId != null) {
-            resolveOwnerMember(guild, ownerId, owner -> {
-                if (owner == null) return;
-                try {
-                    ch.getManager().putPermissionOverride(owner, OPEN_PERMS, EnumSet.noneOf(Permission.class)).queue(null, ignored -> {});
-                } catch (Exception ignored) {}
-            });
-            dmOwner(guild, ownerId, "🔓 Ton ticket a été rouvert par le staff.");
-        }
-
-        Category supportCat = guild.getCategoryById(SUPPORT_CATEGORY_ID);
-        var manager = ch.getManager().setName(openName);
-        if (supportCat != null) {
-            manager.setParent(supportCat);
-        }
-
-        manager.queue(success -> {
-            for (Long roleId : config.getStaffRoleIds()) {
-                try {
-                    Role role = guild.getRoleById(roleId);
-                    if (role != null) {
-                        ch.getManager()
-                            .putPermissionOverride(role, EnumSet.of(Permission.VIEW_CHANNEL, Permission.MESSAGE_SEND), EnumSet.noneOf(Permission.class))
-                            .queue(null, ignored -> {});
-                    }
-                } catch (Exception ignored) {}
+    private void exclusive(IReplyCallback event, String key, Consumer<InteractionHook> action) {
+        String lease = "ticket/" + config.getGuildId() + "/" + key;
+        event.deferReply(true).queue(hook -> store.submit("réservation ticket",
+                db -> BotStore.reserve(db,lease,event.getId(),System.currentTimeMillis(),120000), owner -> {
+            if (!owner) {
+                hook.editOriginal("Demande déjà en cours. Consulte tes salons privés.").queue();
+                return;
             }
-
-            ch.sendMessage("🔓 Ticket rouvert. Le demandeur a été prévenu.")
-                .setActionRow(Button.danger("ticket_close", "🔒 Fermer le ticket"))
-                .queue(null, ignored -> {});
-            event.getHook().editOriginal("✅ Ticket rouvert.").queue(null, ignored -> {});
-        }, failure -> event.getHook().editOriginal("❌ Impossible de déplacer/rouvrir le salon.").queue(null, ignored -> {}));
+            try { action.accept(hook); }
+            catch (RuntimeException error) { finish(hook,key,"Action impossible. Vérifie les droits du bot."); }
+        }, () -> hook.editOriginal("Support momentanément indisponible.").queue()));
     }
 
-    private void closeTicketChannel(TextChannel ch, Guild guild) {
-        if (ch == null || guild == null || !isTicketChannel(ch)) return;
-        if (isClosedTicketName(ch.getName())) return;
-
-        String topic = ch.getTopic();
-        String ownerId = extractOwnerIdFromTopic(topic);
-        String reason = extractReasonFromTopic(topic);
-        if (reason == null || reason.isBlank()) reason = "autre";
-        String ownerName = resolveOwnerName(guild, ownerId, ch.getName(), reason);
-        String closedName = buildTicketName(CLOSED_STATUS, reason, ownerName);
-
-        Runnable archive = () -> {
-            // Réécriture complète du nom — jamais de concaténation sur l'ancien.
-            ch.getManager().setName(closedName).queue(null, ignored -> {});
-
-            try {
-                ch.getManager()
-                    .putPermissionOverride(guild.getPublicRole(), EnumSet.noneOf(Permission.class), EnumSet.of(Permission.VIEW_CHANNEL))
-                    .queue(null, ignored -> {});
-            } catch (Exception ignored) {}
-
-            if (ownerId != null) {
-                resolveOwnerMember(guild, ownerId, owner -> {
-                    if (owner == null) return;
-                    try {
-                        ch.getManager()
-                            .putPermissionOverride(owner, EnumSet.noneOf(Permission.class), EnumSet.of(Permission.VIEW_CHANNEL))
-                            .queue(null, ignored -> {});
-                    } catch (Exception ignored) {}
-                });
-                dmOwner(guild, ownerId, "🔒 Ton ticket a été fermé par le staff.");
-            }
-
-            for (Long roleId : config.getStaffRoleIds()) {
-                try {
-                    Role role = guild.getRoleById(roleId);
-                    if (role != null) {
-                        ch.getManager()
-                            .putPermissionOverride(role, EnumSet.of(Permission.VIEW_CHANNEL, Permission.MESSAGE_SEND), EnumSet.noneOf(Permission.class))
-                            .queue(null, ignored -> {});
-                    }
-                } catch (Exception ignored) {}
-            }
-
-            ch.sendMessage("🔒 Ticket fermé. Salon archivé et masqué pour le demandeur.")
-                .setActionRow(Button.success("ticket_reopen", "🔓 Rouvrir le ticket"))
-                .queue(null, ignored -> {});
-        };
-
-        Category closedCat = guild.getCategoryById(CLOSED_CATEGORY_ID);
-        if (closedCat != null) {
-            ch.getManager().setParent(closedCat).queue(success -> archive.run(), failure -> archive.run());
-        } else {
-            archive.run();
-        }
+    private void finish(InteractionHook hook, String key, String result) {
+        String lease = "ticket/" + config.getGuildId() + "/" + key;
+        store.write("libération ticket",db -> BotStore.finish(db,lease,hook.getInteraction().getId(),"",
+                System.currentTimeMillis()+3000));
+        hook.editOriginal(result).queue();
     }
 
     /* ------------------------------ Helpers ------------------------------ */
@@ -338,7 +276,7 @@ public class TicketListener extends ListenerAdapter {
     private boolean isTicketChannel(TextChannel ch) {
         if (ch == null) return false;
         String topic = ch.getTopic();
-        return topic != null && topic.startsWith(TOPIC_PREFIX);
+        return topic != null && topic.matches("ticket:(?:[0-9]{1,19}|web)(?::.*)?");
     }
 
     /** Statut fermé : préfixe Discord-safe "closed-" (+ legacy "[closed]" / "closed]"). */

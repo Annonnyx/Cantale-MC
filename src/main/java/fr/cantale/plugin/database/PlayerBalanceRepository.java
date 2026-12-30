@@ -24,11 +24,20 @@ public final class PlayerBalanceRepository {
     private PlayerBalanceRepository() {
     }
 
+    /**Le reçu Discord et les deux écritures doivent partager la même transaction. */
+    public static boolean transfer(Connection conn, UUID from, UUID to, double amount) throws SQLException {
+        if (conn.getAutoCommit()) throw new SQLException("Transaction requise");
+        if (from == null || to == null || from.equals(to) || !Double.isFinite(amount) || amount <= 0) return false;
+        if (!applyDelta(conn, from, -amount)) return false;
+        if (!applyDelta(conn, to, amount)) throw new SQLException("Destinataire indisponible");
+        return true;
+    }
+
     /**
      * @return {@code true} si exactement une ligne a été modifiée
      */
     public static boolean applyDelta(Connection conn, UUID uuid, double delta) throws SQLException {
-        if (conn == null || uuid == null) {
+        if (conn == null || uuid == null || !Double.isFinite(delta)) {
             return false;
         }
         try (PreparedStatement ps = conn.prepareStatement(APPLY_DELTA_SQL)) {

@@ -1,23 +1,13 @@
 package fr.cantale.plugin.crate;
 
 import fr.cantale.plugin.CantalePlugin;
-import fr.cantale.plugin.discord.DiscordBot;
-import net.dv8tion.jda.api.EmbedBuilder;
-import net.dv8tion.jda.api.JDA;
-import net.dv8tion.jda.api.Permission;
-import net.dv8tion.jda.api.entities.Guild;
-import net.dv8tion.jda.api.entities.Member;
-import net.dv8tion.jda.api.entities.Role;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-import java.awt.Color;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
-import java.time.Instant;
-import java.util.EnumSet;
 import java.util.UUID;
 
 /**
@@ -25,9 +15,6 @@ import java.util.UUID;
  * Chaque ticket est numéroté, enregistré en base, et un salon Discord est ouvert automatiquement.
  */
 public class LegendaryTicketManager {
-
-    private static final EnumSet<Permission> OPEN_PERMS =
-        EnumSet.of(Permission.VIEW_CHANNEL, Permission.MESSAGE_SEND, Permission.MESSAGE_ATTACH_FILES);
 
     private final CantalePlugin plugin;
 
@@ -60,33 +47,33 @@ public class LegendaryTicketManager {
      * Appelé quand un joueur gagne un ticket légendaire.
      */
     public void onTicketWon(Player player) {
+        UUID uuid = player.getUniqueId();
+        String name = player.getName();
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            String ticketNumber = generateTicketNumber(player);
+            String discordId = getLinkedDiscordId(uuid);
+            String ticketNumber = generateTicketNumber(uuid.toString(),name,discordId);
             if (ticketNumber == null) {
                 Bukkit.getScheduler().runTask(plugin, () ->
                     player.sendMessage("§8[§6Cantale§8] §cErreur lors de la création du ticket légendaire. Contacte un administrateur."));
                 return;
             }
-            String discordId = getLinkedDiscordId(player.getUniqueId());
 
             Bukkit.getScheduler().runTask(plugin, () -> {
                 player.sendMessage("§8[§6Cantale§8] §6Tu as obtenu le §lTicket Légendaire §r§6#" + ticketNumber + "§6 !");
-                player.sendMessage("§7Un ticket Discord a été ouvert automatiquement pour échanger avec le staff.");
-                openDiscordTicket(player, ticketNumber, discordId);
+                player.sendMessage("§7Demande enregistrée. Vérification de l’accès Discord en cours.");
+                var bot = plugin.getDiscordBot();
+                if (bot != null) bot.legendary().openDiscordTicket(uuid, name, ticketNumber, discordId);
             });
         });
     }
 
-    private String generateTicketNumber(Player player) {
-        String uuid = player.getUniqueId().toString();
-        String name = player.getName();
+    private String generateTicketNumber(String uuid, String name, String discordId) {
         long now = System.currentTimeMillis() / 1000;
-        String discordId = getLinkedDiscordId(player.getUniqueId());
-
-        String insert = "INSERT INTO legendary_tickets (ticket_number, player_uuid, player_name, discord_id, status, created_at) VALUES (?, ?, ?, ?, 'OPEN', ?)";
+        String insert = "INSERT INTO legendary_tickets (ticket_number, player_uuid, player_name, discord_id, status, created_at) VALUES (?, ?, ?, ?, 'PENDING', ?)";
         try (Connection conn = plugin.getDatabaseManager().getConnection();
              PreparedStatement ps = conn.prepareStatement(insert, Statement.RETURN_GENERATED_KEYS)) {
-            ps.setString(1, "TMP");
+            conn.setAutoCommit(false);
+            ps.setString(1, "P-" + UUID.randomUUID().toString().substring(0,20));
             ps.setString(2, uuid);
             ps.setString(3, name);
             ps.setString(4, discordId);
@@ -102,6 +89,7 @@ public class LegendaryTicketManager {
                         upd.setInt(2, id);
                         upd.executeUpdate();
                     }
+                    conn.commit();
                     return ticketNumber;
                 }
             }
@@ -124,60 +112,4 @@ public class LegendaryTicketManager {
         return null;
     }
 
-    private void openDiscordTicket(Player player, String ticketNumber, String discordId) {
-        DiscordBot bot = plugin.getDiscordBot();
-        if (bot == null || !bot.isConnected()) {
-            plugin.getLogger().warning("[LegendaryTicket] Bot Discord non connecté, ticket " + ticketNumber + " non ouvert.");
-            return;
-        }
-        JDA jda = bot.getJda();
-        var config = bot.getConfig();
-        Guild guild = jda.getGuildById(config.getGuildId());
-        if (guild == null) {
-            plugin.getLogger().warning("[LegendaryTicket] Guild Discord introuvable.");
-            return;
-        }
-
-        String playerName = player.getName();
-        String sanitizedPlayer = playerName.toLowerCase().replaceAll("[^a-z0-9-]", "-");
-        String channelName = "legendary-" + ticketNumber.toLowerCase().replace("lt-", "") + "-" + sanitizedPlayer;
-
-        guild.createTextChannel(channelName)
-            .setParent(null)
-            .addPermissionOverride(guild.getPublicRole(), EnumSet.noneOf(Permission.class), EnumSet.of(Permission.VIEW_CHANNEL))
-            .queue(ch -> {
-                // Permissions staff
-                for (Long roleId : config.getStaffRoleIds()) {
-                    Role role = guild.getRoleById(roleId);
-                    if (role != null) {
-                        ch.getManager().putPermissionOverride(role, OPEN_PERMS, EnumSet.noneOf(Permission.class)).queue();
-                    }
-                }
-
-                // Membre lié
-                Member member = null;
-                if (discordId != null) {
-                    member = guild.getMemberById(discordId);
-                    if (member != null) {
-                        ch.getManager().putPermissionOverride(member, OPEN_PERMS, EnumSet.noneOf(Permission.class)).queue();
-                    }
-                }
-
-                long modPingRoleId = config.getModeratorPingRoleId();
-                String modPing = modPingRoleId > 0 ? "<@&" + modPingRoleId + "> " : "";
-
-                EmbedBuilder embed = new EmbedBuilder()
-                    .setColor(new Color(0xFFD700))
-                    .setTitle("🎟️ Ticket Légendaire — " + ticketNumber)
-                    .setDescription("**" + playerName + "** a obtenu un Ticket Légendaire en jeu.\n"
-                        + "Numéro unique : **" + ticketNumber + "**\n"
-                        + "Compte Discord lié : " + (member != null ? member.getAsMention() : (discordId != null ? "<@" + discordId + ">" : "Non lié")))
-                    .setFooter("Ticket ouvert automatiquement", null)
-                    .setTimestamp(Instant.now());
-
-                ch.sendMessage(modPing + "Nouveau ticket légendaire !")
-                    .setEmbeds(embed.build())
-                    .queue();
-            }, error -> plugin.getLogger().warning("[LegendaryTicket] Échec création salon : " + error.getMessage()));
-    }
 }

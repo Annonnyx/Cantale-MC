@@ -1,6 +1,8 @@
 package fr.cantale.plugin.discord;
 
-import fr.cantale.plugin.CantalePlugin;
+import fr.cantale.plugin.discord.host.DiscordHost;
+import fr.cantale.plugin.database.DiscordLinkRepository;
+import java.time.Clock;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
@@ -20,11 +22,11 @@ import java.util.regex.Pattern;
 public class DiscordLinkService {
 
     private static final Pattern DISCORD_SNOWFLAKE = Pattern.compile("^[0-9]{17,20}$");
-    private static final long JOUEUR_ROLE_ID = 1504909677786300577L;
+    static final long JOUEUR_ROLE_ID = 1504909677786300577L;
 
-    private final CantalePlugin plugin;
+    private final DiscordHost plugin;
 
-    public DiscordLinkService(CantalePlugin plugin) {
+    public DiscordLinkService(DiscordHost plugin) {
         this.plugin = plugin;
     }
 
@@ -48,24 +50,26 @@ public class DiscordLinkService {
         if (username == null || username.isBlank()) return null;
         String name = username.trim();
 
-        Player online = Bukkit.getPlayerExact(name);
-        if (online == null) {
-            String stripped = fr.cantale.plugin.network.BedrockIdentity.stripPrefix(name);
-            String prefix = fr.cantale.plugin.network.BedrockIdentity.usernamePrefix();
-            for (Player p : Bukkit.getOnlinePlayers()) {
-                if (p.getName().equalsIgnoreCase(name)
-                        || p.getName().equalsIgnoreCase(stripped)
-                        || (!prefix.isEmpty() && p.getName().equalsIgnoreCase(prefix + stripped))
-                        || fr.cantale.plugin.network.BedrockIdentity.stripPrefix(p.getName()).equalsIgnoreCase(stripped)) {
-                    online = p;
-                    break;
+        if (plugin.embedded() && Bukkit.isPrimaryThread()) {
+            Player online = Bukkit.getPlayerExact(name);
+            if (online == null) {
+                String stripped = fr.cantale.plugin.network.BedrockIdentity.stripPrefix(name);
+                String prefix = fr.cantale.plugin.network.BedrockIdentity.usernamePrefix();
+                for (Player p : Bukkit.getOnlinePlayers()) {
+                    if (p.getName().equalsIgnoreCase(name)
+                            || p.getName().equalsIgnoreCase(stripped)
+                            || (!prefix.isEmpty() && p.getName().equalsIgnoreCase(prefix + stripped))
+                            || fr.cantale.plugin.network.BedrockIdentity.stripPrefix(p.getName()).equalsIgnoreCase(stripped)) {
+                        online = p;
+                        break;
+                    }
                 }
             }
-        }
-        if (online != null) {
-            return new ResolvedPlayer(online.getUniqueId().toString(), online.getName());
-        }
+            if (online != null) {
+                return new ResolvedPlayer(online.getUniqueId().toString(), online.getName());
+            }
 
+        }
         try (Connection conn = plugin.getDatabaseManager().getConnection();
              PreparedStatement stmt = conn.prepareStatement(
                  "SELECT uuid, username FROM players WHERE username = ? COLLATE utf8mb4_general_ci LIMIT 1")) {
@@ -112,6 +116,7 @@ public class DiscordLinkService {
             return null;
         }
 
+        if (!plugin.embedded() || !Bukkit.isPrimaryThread()) return null;
         OfflinePlayer offline = Bukkit.getOfflinePlayer(name);
         if (offline.hasPlayedBefore() || offline.isOnline()) {
             String resolvedName = offline.getName() != null ? offline.getName() : name;
@@ -121,10 +126,20 @@ public class DiscordLinkService {
         return null;
     }
 
-    /**
-     * Force la liaison MC ↔ Discord : écrase les anciennes associations
-     * (même UUID MC et/ou même Discord ID), comme le {@code /link} Discord.
-     */
+    public DiscordLinkRepository.Result redeem(String code, String pseudo, String prefix,
+                                                DiscordLinkRepository.Account account) throws java.sql.SQLException {
+        DiscordLinkRepository.Result result;
+        try (Connection conn = plugin.getDatabaseManager().getConnection()) {
+            result = DiscordLinkRepository.redeem(conn, plugin.getDatabaseManager().isSQLite(),
+                    account, code, pseudo, prefix, Clock.systemUTC());
+        }
+        if (result.status() == DiscordLinkRepository.Status.LINKED) {
+            applyPostLinkRoles(result.player().toString(), account.id());
+        }
+        return result;
+    }
+
+    /** Remplacement explicite réservé aux commandes administrateur. */
     public ForceLinkResult forceLink(String mcUsername, String discordIdRaw,
                                      String discordUsername, String discordDisplayName) {
         String discordId = discordIdRaw == null ? "" : discordIdRaw.trim();
@@ -138,76 +153,39 @@ public class DiscordLinkService {
                 + "(ni en ligne, ni dans la table players, ni connu du serveur).");
         }
 
-        List<String> conflicts = new ArrayList<>();
-        try (Connection conn = plugin.getDatabaseManager().getConnection()) {
-            // Conflits existants
-            try (PreparedStatement stmt = conn.prepareStatement(
-                "SELECT discord_id, uuid FROM discord_links WHERE uuid = ? OR discord_id = ?")) {
-                stmt.setString(1, player.uuid());
-                stmt.setString(2, discordId);
-                try (ResultSet rs = stmt.executeQuery()) {
-                    while (rs.next()) {
-                        String oldDiscord = rs.getString("discord_id");
-                        String oldUuid = rs.getString("uuid");
-                        if (player.uuid().equals(oldUuid) && discordId.equals(oldDiscord)) {
-                            conflicts.add("liaison déjà identique (aucun changement de mapping)");
-                        } else if (player.uuid().equals(oldUuid)) {
-                            conflicts.add("MC " + player.username() + " était lié à Discord " + oldDiscord);
-                        } else {
-                            conflicts.add("Discord " + oldDiscord + " était lié à UUID " + oldUuid);
-                        }
+        String username = discordUsername;
+        String displayName = discordDisplayName;
+        if ((username == null || displayName == null) && plugin.getDiscordBot() != null
+            && plugin.getDiscordBot().isConnected()) {
+            try {
+                var jda = plugin.getDiscordBot().getJda();
+                var user = jda.retrieveUserById(discordId).complete();
+                if (user != null) {
+                    if (username == null) username = user.getName();
+                    if (displayName == null) {
+                        displayName = user.getGlobalName() != null ? user.getGlobalName() : user.getName();
                     }
                 }
+            } catch (Exception ignored) {
+                // Membre hors cache / ID hors serveur : on lie quand même
             }
-
-            // Invalider les codes /link en attente pour ce UUID
-            try (PreparedStatement stmt = conn.prepareStatement(
-                "UPDATE link_codes SET used = 1 WHERE uuid = ? AND used = 0")) {
-                stmt.setString(1, player.uuid());
-                stmt.executeUpdate();
-            }
-
-            // Upsert : même logique que handleLink Discord
-            try (PreparedStatement stmt = conn.prepareStatement(
-                "DELETE FROM discord_links WHERE uuid = ? OR discord_id = ?")) {
-                stmt.setString(1, player.uuid());
-                stmt.setString(2, discordId);
-                stmt.executeUpdate();
-            }
-
-            String username = discordUsername;
-            String displayName = discordDisplayName;
-            if ((username == null || displayName == null) && plugin.getDiscordBot() != null
-                && plugin.getDiscordBot().isConnected()) {
-                try {
-                    var jda = plugin.getDiscordBot().getJda();
-                    var user = jda.retrieveUserById(discordId).complete();
-                    if (user != null) {
-                        if (username == null) username = user.getName();
-                        if (displayName == null) {
-                            displayName = user.getGlobalName() != null ? user.getGlobalName() : user.getName();
-                        }
-                    }
-                } catch (Exception ignored) {
-                    // Membre hors cache / ID hors serveur : on lie quand même
-                }
-            }
-
-            try (PreparedStatement stmt = conn.prepareStatement(
-                "INSERT INTO discord_links (discord_id, uuid, linked_at, discord_username, discord_display_name) "
-                    + "VALUES (?, ?, ?, ?, ?)")) {
-                stmt.setString(1, discordId);
-                stmt.setString(2, player.uuid());
-                stmt.setLong(3, System.currentTimeMillis() / 1000);
-                stmt.setString(4, username);
-                stmt.setString(5, displayName);
-                stmt.executeUpdate();
-            }
-        } catch (Exception e) {
-            plugin.getLogger().warning("[DiscordLink] forceLink error: " + e.getMessage());
-            return ForceLinkResult.fail("Erreur base de données lors de la liaison : " + e.getMessage());
         }
 
+        List<DiscordLinkRepository.Previous> previous;
+        try (Connection conn = plugin.getDatabaseManager().getConnection()) {
+            previous = DiscordLinkRepository.replace(conn, plugin.getDatabaseManager().isSQLite(), player.uuid(),
+                    new DiscordLinkRepository.Account(discordId, username, displayName), Clock.systemUTC());
+        } catch (Exception error) {
+            plugin.getLogger().warning("[DiscordLink] Remplacement non confirmé pour " + player.uuid());
+            return ForceLinkResult.fail("Liaison non confirmée. Vérifie les comptes avant de réessayer.");
+        }
+        List<String> conflicts = new ArrayList<>();
+        for (var link : previous) {
+            conflicts.add("Discord " + link.discord() + " ↔ " + link.uuid());
+            if (!link.discord().equals(discordId)) applyPostUnlinkRoles(link.uuid(), link.discord());
+        }
+        plugin.getLogger().info("[DiscordLink] Remplacement validé pour " + player.uuid()
+                + " vers " + discordId + ", associations précédentes : " + conflicts);
         // Rôles Discord (Joueur + faction) — best effort
         applyPostLinkRoles(player.uuid(), discordId);
 
@@ -285,11 +263,13 @@ public class DiscordLinkService {
             }
 
             if (discordId != null) {
-                try (PreparedStatement stmt = conn.prepareStatement(
-                    "DELETE FROM discord_links WHERE uuid = ?")) {
-                    stmt.setString(1, uuid);
-                    stmt.executeUpdate();
-                }
+                String unlinked = discordId;
+                fr.cantale.plugin.database.SqlTransaction.execute(conn, () -> {
+                    if (BotStore.update(conn,"DELETE FROM discord_links WHERE uuid=? AND discord_id=?",uuid,unlinked)!=1)
+                        throw new java.sql.SQLException("Association modifiée");
+                    RoleCleanup.enqueue(conn,unlinked);
+                    return true;
+                });
             }
 
             deleteWebLinkCodes(conn, uuid);
@@ -348,21 +328,14 @@ public class DiscordLinkService {
         if (uuid == null) {
             return UnlinkResult.fail("Aucun compte Minecraft lié à ce Discord.");
         }
-        ResolvedPlayer resolved = null;
-        try {
-            UUID parsed = UUID.fromString(uuid);
-            Player online = Bukkit.getPlayer(parsed);
-            if (online != null) {
-                resolved = new ResolvedPlayer(uuid, online.getName());
-            } else {
-                OfflinePlayer offline = Bukkit.getOfflinePlayer(parsed);
-                String n = offline.getName();
-                resolved = new ResolvedPlayer(uuid, n != null ? n : uuid);
-            }
+        username = uuid;
+        try (Connection db = plugin.getDatabaseManager().getConnection();
+             var query = db.prepareStatement("SELECT username FROM players WHERE uuid=?")) {
+            query.setString(1,uuid);
+            try (var rs = query.executeQuery()) { if (rs.next()) username = rs.getString(1); }
         } catch (Exception ignored) {
-            resolved = new ResolvedPlayer(uuid, uuid);
+            // Le nom est facultatif pour une déliaison par identifiant.
         }
-        username = resolved.username();
         return unlinkByUuid(uuid, username);
     }
 
@@ -398,33 +371,10 @@ public class DiscordLinkService {
     }
 
     private void applyPostUnlinkRoles(String uuidStr, String discordId) {
-        if (plugin.getDiscordBot() == null || !plugin.getDiscordBot().isConnected()) return;
-        try {
-            UUID playerUuid = UUID.fromString(uuidStr);
-            var jda = plugin.getDiscordBot().getJda();
-            var guild = jda.getGuildById(plugin.getDiscordBot().getConfig().getGuildId());
-            if (guild == null) return;
-
-            plugin.getDiscordBot().stripFactionRolesForUnlink(playerUuid, discordId);
-            plugin.getDiscordBot().stripSubscriptionRolesForUnlink(discordId);
-
-            guild.retrieveMemberById(discordId).queue(member -> {
-                var joueurRole = guild.getRoleById(JOUEUR_ROLE_ID);
-                if (joueurRole != null) {
-                    guild.removeRoleFromMember(member, joueurRole).queue(
-                        success -> {},
-                        error -> plugin.getLogger().warning(
-                            "[DiscordLink] Retrait rôle Joueur: " + error.getMessage())
-                    );
-                }
-            }, error -> plugin.getLogger().info(
-                "[DiscordLink] Membre Discord " + discordId + " introuvable sur la guilde (déliaison DB OK)."));
-        } catch (Exception e) {
-            plugin.getLogger().warning("[DiscordLink] applyPostUnlinkRoles: " + e.getMessage());
-        }
+        if (plugin.getDiscordBot() != null) plugin.getDiscordBot().resumeUnlinks();
     }
 
-    private void applyPostLinkRoles(String uuidStr, String discordId) {
+    void applyPostLinkRoles(String uuidStr, String discordId) {
         if (plugin.getDiscordBot() == null || !plugin.getDiscordBot().isConnected()) return;
         try {
             UUID playerUuid = UUID.fromString(uuidStr);
@@ -434,20 +384,20 @@ public class DiscordLinkService {
 
             guild.retrieveMemberById(discordId).queue(member -> {
                 var joueurRole = guild.getRoleById(JOUEUR_ROLE_ID);
-                if (joueurRole != null) {
+                if (joueurRole != null && !member.getRoles().contains(joueurRole)) {
                     guild.addRoleToMember(member, joueurRole).queue(
                         success -> {},
                         error -> plugin.getLogger().warning(
                             "[DiscordLink] Rôle Joueur: " + error.getMessage())
                     );
                 }
-                boolean inFaction = plugin.getFactionManager() != null
-                    && plugin.getFactionManager().getPlayerFaction(playerUuid) != null;
-                plugin.getDiscordBot().syncFactionRoleForPlayer(playerUuid, inFaction);
-                if (plugin.getSubscriptionManager() != null) {
-                    plugin.getDiscordBot().syncSubscriptionRoles(playerUuid,
-                            plugin.getSubscriptionManager().perkRank(playerUuid));
-                }
+                plugin.runSync(() -> {
+                    boolean inFaction = plugin.getFactionManager() != null
+                            && plugin.getFactionManager().getPlayerFaction(playerUuid) != null;
+                    plugin.getDiscordBot().syncFactionRoleForPlayer(playerUuid, inFaction);
+                    plugin.runAsync(() -> plugin.getDiscordBot().syncSubscriptionRoles(playerUuid,
+                            plugin.perkRank(playerUuid)));
+                });
             }, error -> plugin.getLogger().info(
                 "[DiscordLink] Membre Discord " + discordId + " introuvable sur la guilde (lien DB OK)."));
         } catch (Exception e) {

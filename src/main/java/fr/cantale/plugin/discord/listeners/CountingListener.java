@@ -1,6 +1,6 @@
 package fr.cantale.plugin.discord.listeners;
 
-import fr.cantale.plugin.CantalePlugin;
+import fr.cantale.plugin.discord.host.DiscordHost;
 import fr.cantale.plugin.discord.DiscordConfig;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.Permission;
@@ -14,7 +14,6 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
@@ -39,14 +38,15 @@ public class CountingListener extends ListenerAdapter {
     private static final int HISTORY_SCAN = 100;
     private static final Emoji WRONG_REACT = Emoji.fromUnicode("❌");
 
-    private final CantalePlugin plugin;
+    private final DiscordHost plugin;
     private final DiscordConfig config;
     private final AtomicLong current = new AtomicLong(0L);
     private final AtomicLong lastAuthorId = new AtomicLong(0L);
-    private final Object saveLock = new Object();
+    private final java.util.Queue<MessageReceivedEvent> waiting = new java.util.ArrayDeque<>();
+    private boolean running;
     private volatile boolean hydrated;
 
-    public CountingListener(CantalePlugin plugin, DiscordConfig config) {
+    public CountingListener(DiscordHost plugin, DiscordConfig config) {
         this.plugin = plugin;
         this.config = config;
         loadFromFile();
@@ -54,13 +54,25 @@ public class CountingListener extends ListenerAdapter {
 
     /**
      * Synchronise le compteur avec l'historique du salon (à appeler après JDA ready).
-     * Priorité au fichier persisté si &gt; 0 ; sinon dernier nombre valide dans l'historique.
+     * Priorité à la base partagée, puis au fichier historique et enfin au salon.
      */
     public void hydrateFromHistory(JDA jda) {
         if (hydrated) return;
+        String key = "count/" + config.getCountingChannelId();
+        plugin.getDiscordBot().store().submit("reprise compteur",db -> fr.cantale.plugin.discord.BotStore.read(db,key),
+                state -> {
+                    if (state == null) { bootstrap(jda); return; }
+                    String[] parts = state.split("/");
+                    current.set(Long.parseLong(parts[0]));
+                    lastAuthorId.set(Long.parseLong(parts[1]));
+                    ready();
+                }, () -> plugin.getLogger().warning("[Discord] Compteur suspendu en attente de la base."));
+    }
+
+    private void bootstrap(JDA jda) {
         long channelId = config.getCountingChannelId();
         if (channelId <= 0L || jda == null) {
-            hydrated = true;
+            ready();
             return;
         }
 
@@ -68,7 +80,7 @@ public class CountingListener extends ListenerAdapter {
         if (channel == null) {
             plugin.getLogger().info("[Discord Counting] Salon introuvable (id=" + channelId
                 + "), compteur fichier=" + current.get());
-            hydrated = true;
+            ready();
             return;
         }
 
@@ -79,7 +91,8 @@ public class CountingListener extends ListenerAdapter {
                 plugin.getLogger().info("[Discord Counting] Compteur fichier conservé : " + fileValue
                     + (hit != null ? " (historique récent ≈ " + hit.number + ")" : ""));
             } else if (hit != null) {
-                setAndSave(hit.number, hit.authorId);
+                current.set(hit.number);
+                lastAuthorId.set(hit.authorId);
                 plugin.getLogger().info("[Discord Counting] Compteur repris depuis l'historique : " + hit.number);
             } else {
                 plugin.getLogger().info("[Discord Counting] Aucun compte trouvé — départ à 0.");
@@ -87,46 +100,66 @@ public class CountingListener extends ListenerAdapter {
             plugin.getLogger().info("[Discord Counting] Actif sur #" + channel.getName()
                 + " — prochain attendu : " + (current.get() + 1)
                 + " (strict, anti double-post)");
-            hydrated = true;
+            ready();
         }, err -> {
             plugin.getLogger().warning("[Discord Counting] Historique illisible : " + err.getMessage()
                 + " — compteur fichier=" + current.get());
-            hydrated = true;
+            ready();
         });
     }
 
     @Override
     public void onMessageReceived(@NotNull MessageReceivedEvent event) {
+        if (!plugin.getDiscordBot().controls().state().on("count")) return;
         if (!event.isFromGuild()) return;
         if (event.getAuthor().isBot() || event.getMessage().isWebhookMessage()) return;
 
         long channelId = config.getCountingChannelId();
         if (channelId <= 0L || event.getChannel().getIdLong() != channelId) return;
 
-        String content = event.getMessage().getContentRaw();
-        long expected = current.get() + 1L;
-        long authorId = event.getAuthor().getIdLong();
-
-        Long parsed = extractCountNumber(content);
-        if (parsed == null) {
-            rejectWrong(event, expected, "message invalide — envoie uniquement le nombre (ex. **"
-                + expected + "**), sans lettres ni texte.");
-            return;
+        if (event.getGuild().getIdLong() != config.getGuildId()) return;
+        synchronized (waiting) {
+            if (waiting.size() >= 256) {
+                plugin.getLogger().warning("[Discord] File du compteur saturée.");
+                return;
+            }
+            waiting.add(event);
         }
+        drain();
+    }
 
-        if (parsed != expected) {
-            rejectWrong(event, expected, "mauvais nombre — le prochain est **" + expected + "**.");
-            return;
+    private void ready() {
+        hydrated = true;
+        drain();
+    }
+
+    private void drain() {
+        MessageReceivedEvent event;
+        synchronized (waiting) {
+            if (running || !hydrated || waiting.isEmpty()) return;
+            running = true;
+            event = waiting.remove();
         }
+        plugin.getDiscordBot().store().submit("compteur", db -> fr.cantale.plugin.discord.CountingStore.advance(db,
+                config.getCountingChannelId(),event.getMessageIdLong(),event.getAuthor().getIdLong(),
+                extractCountNumber(event.getMessage().getContentRaw()),current.get(),lastAuthorId.get()), decision -> {
+            if (decision != null) {
+                current.set(decision.value());
+                lastAuthorId.set(decision.author());
+                long next = decision.value() + 1;
+                switch (decision.outcome()) {
+                    case "ok" -> event.getMessage().addReaction(Emoji.fromUnicode("✅")).queue(null, ignored -> {});
+                    case "author" -> rejectWrong(event,next,"laisse quelqu’un d’autre compter.");
+                    default -> rejectWrong(event,next,"envoie uniquement **" + next + "**.");
+                }
+            }
+            complete();
+        }, this::complete);
+    }
 
-        long prevAuthor = lastAuthorId.get();
-        if (prevAuthor != 0L && prevAuthor == authorId) {
-            rejectWrong(event, expected, "tu ne peux pas compter deux fois de suite — laisse quelqu'un d'autre.");
-            return;
-        }
-
-        setAndSave(expected, authorId);
-        event.getMessage().addReaction(Emoji.fromUnicode("✅")).queue(null, ignored -> {});
+    private void complete() {
+        synchronized (waiting) { running = false; }
+        drain();
     }
 
     private void rejectWrong(MessageReceivedEvent event, long expected, String reason) {
@@ -197,27 +230,6 @@ public class CountingListener extends ListenerAdapter {
         current.set(value);
         lastAuthorId.set(yaml.getLong("last-author-id", 0L));
         plugin.getLogger().info("[Discord Counting] Compteur chargé depuis fichier : " + value);
-    }
-
-    private void setAndSave(long value, long authorId) {
-        current.set(value);
-        lastAuthorId.set(authorId);
-        synchronized (saveLock) {
-            File file = new File(plugin.getDataFolder(), STATE_FILE);
-            FileConfiguration yaml = new YamlConfiguration();
-            yaml.set("current", value);
-            yaml.set("last-author-id", authorId);
-            yaml.set("updated-at", System.currentTimeMillis());
-            try {
-                if (!plugin.getDataFolder().exists()) {
-                    //noinspection ResultOfMethodCallIgnored
-                    plugin.getDataFolder().mkdirs();
-                }
-                yaml.save(file);
-            } catch (IOException e) {
-                plugin.getLogger().warning("[Discord Counting] Échec sauvegarde : " + e.getMessage());
-            }
-        }
     }
 
     public long getCurrent() {

@@ -2,6 +2,7 @@ package fr.cantale.plugin.commands;
 
 import fr.cantale.plugin.CantalePlugin;
 import fr.cantale.plugin.discord.DiscordBot;
+import fr.cantale.plugin.discord.DiscordMessageRoute;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
@@ -14,23 +15,14 @@ import org.bukkit.entity.Player;
 
 import java.awt.Color;
 import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * Commande /discord en jeu.
- *
- * Usage :
- *   /discord <message>           → envoie un message dans le salon Discord dédié (1521952439052402838)
- *   /discord <joueur> <message>  → envoie un message privé Discord au membre lié à ce joueur MC
- */
+/** Public et MP sont deux destinations explicites. */
 public class DiscordCommand implements CommandExecutor, TabCompleter {
 
     private final CantalePlugin plugin;
-    private static final long DISCORD_CHAT_CHANNEL_ID = 1521952439052402838L;
 
     public DiscordCommand(CantalePlugin plugin) {
         this.plugin = plugin;
@@ -43,80 +35,59 @@ public class DiscordCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
+        DiscordMessageRoute route = DiscordMessageRoute.parse(args);
+        if (route.kind() == DiscordMessageRoute.Kind.HELP) {
+            sendHelp(player);
+            return true;
+        }
         DiscordBot bot = plugin.getDiscordBot();
         if (bot == null || !bot.isConnected()) {
             player.sendMessage(formatMessage("&cLe bot Discord n'est pas connecté."));
             return true;
         }
-
-        if (args.length == 0) {
-            sendHelp(player);
+        if (plugin.getModerationCommand().getMuteManager().isMuted(player.getUniqueId())) {
+            player.sendMessage(formatMessage("&cEnvoi impossible pendant un mute."));
             return true;
         }
-
-        String first = args[0].toLowerCase();
-
-        // Syntaxe explicite pour MP : /discord mp <joueur> <message>
-        if (first.equals("mp") || first.equals("msg") || first.equals("pm")) {
-            if (args.length < 3) {
-                player.sendMessage(formatMessage("&cUsage: /discord mp <joueur> <message>"));
-                return true;
+        switch (route.kind()) {
+            case PUBLIC -> sendPublicMessage(player, route.message(), bot);
+            case REPLY -> {
+                String id = bot.replies().resolve(player.getUniqueId(), route.recipient());
+                if (id == null) player.sendMessage(formatMessage("&cRéponse expirée. Aucun message envoyé."));
+                else sendPrivateMessage(player, "ton interlocuteur", id, route.message(), bot);
             }
-            String targetName = args[1];
-            String message = String.join(" ", Arrays.copyOfRange(args, 2, args.length));
-            org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-                String discordId = getDiscordIdForPlayer(targetName);
-                if (discordId == null) {
-                    // Fallback JDA pour les anciens liens sans noms Discord stockés
-                    discordId = resolveDiscordIdByJda(targetName, bot);
-                }
-                final String finalDiscordId = discordId;
-                if (finalDiscordId == null) {
+            case PRIVATE -> org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+                String id;
+                try (Connection conn = plugin.getDatabaseManager().getConnection()) {
+                    id = DiscordMessageRoute.uniqueRecipient(conn, route.recipient());
+                } catch (Exception ex) {
+                    plugin.getLogger().warning("[Discord] Échec de recherche du destinataire.");
                     org.bukkit.Bukkit.getScheduler().runTask(plugin, () ->
-                        player.sendMessage(formatMessage("&cCe joueur n'a pas lié son compte Discord.")));
+                        player.sendMessage(formatMessage("&cService indisponible. Aucun message envoyé.")));
                     return;
                 }
-                sendPrivateMessage(player, targetName, finalDiscordId, message, bot);
+                org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (!player.isOnline()) return;
+                    if (id == null) player.sendMessage(formatMessage(
+                            "&cDestinataire inconnu ou ambigu. Essaie @identifiant. Aucun message envoyé."));
+                    else sendPrivateMessage(player, route.recipient(), id, route.message(), bot);
+                });
             });
-            return true;
+            default -> sendHelp(player);
         }
-
-        // Syntaxe legacy : /discord <joueur> <message>
-        // On tente de résoudre le premier argument comme un joueur lié
-        if (args.length >= 2) {
-            String possiblePlayer = args[0];
-            org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-                String discordId = getDiscordIdForPlayer(possiblePlayer);
-                if (discordId == null) {
-                    // Fallback JDA pour les anciens liens sans noms Discord stockés
-                    discordId = resolveDiscordIdByJda(possiblePlayer, bot);
-                }
-                if (discordId != null) {
-                    String message = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
-                    sendPrivateMessage(player, possiblePlayer, discordId, message, bot);
-                } else {
-                    String message = String.join(" ", args);
-                    org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> sendPublicMessage(player, message, bot));
-                }
-            });
-            return true;
-        }
-
-        // Un seul argument = message public
-        sendPublicMessage(player, args[0], bot);
         return true;
     }
 
     private void sendHelp(Player player) {
         player.sendMessage("§8[§6Cantale§8] §7Rejoins notre serveur Discord pour lier ton compte et participer aux giveaways : §ehttps://discord.gg/eDTfYWtuYp");
-        player.sendMessage(formatMessage("&e/discord <message> &7— Envoie un message sur Discord"));
+        player.sendMessage(formatMessage("&e/discord public <message> &7— Envoie un message sur Discord"));
         player.sendMessage(formatMessage("&e/discord mp <joueur|discord> <message> &7— Envoie un MP Discord au joueur lié"));
         player.sendMessage(formatMessage("&7Vous pouvez utiliser le pseudo Minecraft ou le pseudo Discord (@username)."));
     }
 
     private void sendPublicMessage(Player player, String message, DiscordBot bot) {
-        TextChannel channel = bot.getJda().getTextChannelById(DISCORD_CHAT_CHANNEL_ID);
-        if (channel == null) {
+        TextChannel channel = bot.getJda().getTextChannelById(bot.getConfig().getMcChatChannelId());
+        if (!fr.cantale.plugin.discord.DiscordChannels.eligible(channel, bot.getConfig())) {
             player.sendMessage(formatMessage("&cSalon Discord introuvable."));
             return;
         }
@@ -129,8 +100,10 @@ public class DiscordCommand implements CommandExecutor, TabCompleter {
             .setTimestamp(Instant.now());
 
         channel.sendMessageEmbeds(embed.build()).queue(
-            success -> player.sendMessage(formatMessage("&aMessage envoyé sur Discord !")),
-            error -> player.sendMessage(formatMessage("&cErreur lors de l'envoi du message."))
+            success -> org.bukkit.Bukkit.getScheduler().runTask(plugin, () ->
+                    player.sendMessage(formatMessage("&aMessage public envoyé sur Discord !"))),
+            error -> org.bukkit.Bukkit.getScheduler().runTask(plugin, () ->
+                    player.sendMessage(formatMessage("&cErreur lors de l'envoi du message.")))
         );
     }
 
@@ -139,9 +112,8 @@ public class DiscordCommand implements CommandExecutor, TabCompleter {
         if (user == null) {
             // L'utilisateur n'est pas en cache — le récupérer
             bot.getJda().retrieveUserById(discordId).queue(
-                retrieved -> {
-                    sendDm(player, targetName, retrieved, message);
-                },
+                retrieved -> org.bukkit.Bukkit.getScheduler().runTask(plugin, () ->
+                        sendDm(player, targetName, retrieved, message)),
                 error -> org.bukkit.Bukkit.getScheduler().runTask(plugin, () ->
                     player.sendMessage(formatMessage("&cImpossible de trouver le membre Discord lié à &e" + targetName + "&c.")))
             );
@@ -151,20 +123,23 @@ public class DiscordCommand implements CommandExecutor, TabCompleter {
     }
 
     private void sendDm(Player player, String targetName, User user, String message) {
+        String playerName = player.getName();
+        UUID playerId = player.getUniqueId();
+        UUID key = plugin.getDiscordBot().replies().issue(playerId, user.getId());
         user.openPrivateChannel().queue(
             dm -> {
                 EmbedBuilder embed = new EmbedBuilder()
                     .setColor(new Color(0x3498DB))
-                    .setTitle("📨 Message de " + player.getName() + " (Minecraft)")
+                    .setTitle("📨 Message de " + playerName + " (Minecraft)")
                     .setDescription(message)
-                    .setThumbnail("https://mc-heads.net/avatar/" + player.getUniqueId() + "/64")
-                    .setFooter("Répondez avec /msg sur Discord", null)
+                    .setThumbnail("https://mc-heads.net/avatar/" + playerId + "/64")
+                    .setFooter("Réponse privée disponible pendant 10 minutes", null)
                     .setTimestamp(Instant.now());
 
                 // Ajouter un bouton "Répondre" 
                 net.dv8tion.jda.api.interactions.components.buttons.Button replyBtn =
                     net.dv8tion.jda.api.interactions.components.buttons.Button.primary(
-                        "mc_reply:" + player.getName(), "💬 Répondre"
+                        "mc_reply:" + key, "💬 Répondre"
                     );
 
                 dm.sendMessageEmbeds(embed.build())
@@ -181,88 +156,10 @@ public class DiscordCommand implements CommandExecutor, TabCompleter {
         );
     }
 
-    private String getDiscordIdForPlayer(String playerName) {
-        try (Connection conn = plugin.getDatabaseManager().getConnection()) {
-            boolean sqlite = plugin.getDatabaseManager().isSQLite();
-
-            // 1. Recherche par nom Minecraft
-            String uuid = null;
-            String uuidSql = sqlite
-                    ? "SELECT uuid FROM players WHERE username = ? COLLATE NOCASE"
-                    : "SELECT uuid FROM players WHERE LOWER(username) = LOWER(?)";
-            try (PreparedStatement stmt = conn.prepareStatement(uuidSql)) {
-                stmt.setString(1, playerName);
-                ResultSet rs = stmt.executeQuery();
-                if (rs.next()) {
-                    uuid = rs.getString("uuid");
-                }
-            }
-            if (uuid != null) {
-                try (PreparedStatement stmt = conn.prepareStatement(
-                        "SELECT discord_id FROM discord_links WHERE uuid = ?")) {
-                    stmt.setString(1, uuid);
-                    ResultSet rs = stmt.executeQuery();
-                    if (rs.next()) {
-                        return rs.getString("discord_id");
-                    }
-                }
-            }
-
-            // 2. Recherche par nom Discord (username ou display name global)
-            String discordSql = sqlite
-                    ? "SELECT discord_id FROM discord_links WHERE discord_username = ? COLLATE NOCASE OR discord_display_name = ? COLLATE NOCASE"
-                    : "SELECT discord_id FROM discord_links WHERE LOWER(discord_username) = LOWER(?) OR LOWER(discord_display_name) = LOWER(?)";
-            try (PreparedStatement stmt = conn.prepareStatement(discordSql)) {
-                stmt.setString(1, playerName);
-                stmt.setString(2, playerName);
-                ResultSet rs = stmt.executeQuery();
-                if (rs.next()) {
-                    return rs.getString("discord_id");
-                }
-            }
-        } catch (Exception e) {
-            plugin.getLogger().warning("[DiscordCommand] Erreur getDiscordIdForPlayer: " + e.getMessage());
-        }
-        return null;
-    }
-
-    /**
-     * Fallback JDA pour les liens créés avant l'ajout des colonnes discord_username/display_name.
-     * Compare le nom fourni avec le username Discord et le display name global.
-     */
-    private String resolveDiscordIdByJda(String playerName, DiscordBot bot) {
-        try (Connection conn = plugin.getDatabaseManager().getConnection();
-             PreparedStatement stmt = conn.prepareStatement("SELECT discord_id FROM discord_links");
-             ResultSet rs = stmt.executeQuery()) {
-            while (rs.next()) {
-                String discordId = rs.getString("discord_id");
-                try {
-                    User user = bot.getJda().retrieveUserById(discordId).complete();
-                    if (user != null) {
-                        String username = user.getName();
-                        String globalName = user.getGlobalName();
-                        if (username.equalsIgnoreCase(playerName) ||
-                            (globalName != null && globalName.equalsIgnoreCase(playerName))) {
-                            return discordId;
-                        }
-                    }
-                } catch (Exception ignored) {
-                    // Utilisateur introuvable ou erreur JDA
-                }
-            }
-        } catch (Exception e) {
-            plugin.getLogger().warning("[DiscordCommand] Erreur resolveDiscordIdByJda: " + e.getMessage());
-        }
-        return null;
-    }
-
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            List<String> suggestions = new ArrayList<>(Arrays.asList("mp", "msg", "pm"));
-            suggestions.addAll(org.bukkit.Bukkit.getOnlinePlayers().stream()
-                .map(Player::getName)
-                .collect(Collectors.toList()));
+            List<String> suggestions = List.of("mp", "public");
             return suggestions.stream()
                 .filter(name -> name.toLowerCase().startsWith(args[0].toLowerCase()))
                 .collect(Collectors.toList());

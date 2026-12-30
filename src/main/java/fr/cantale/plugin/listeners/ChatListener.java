@@ -2,6 +2,9 @@ package fr.cantale.plugin.listeners;
 
 import fr.cantale.plugin.CantalePlugin;
 import fr.cantale.plugin.tag.TagManager;
+import fr.cantale.plugin.chatbot.FaqChatListener;
+import org.bukkit.Bukkit;
+import java.util.Set;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -12,13 +15,15 @@ public class ChatListener implements Listener {
 
     private final CantalePlugin plugin;
     private final TagManager tagManager;
+    private final FaqChatListener faq;
 
     public ChatListener(CantalePlugin plugin) {
         this.plugin = plugin;
+        this.faq = new FaqChatListener(plugin, plugin.getFaqCore());
         this.tagManager = plugin.getTagManager();
     }
 
-    @EventHandler(priority = EventPriority.HIGH)
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPlayerChat(AsyncPlayerChatEvent event) {
         Player player = event.getPlayer();
 
@@ -35,23 +40,29 @@ public class ChatListener implements Listener {
             }
         }
         
-        // Logger le message de chat
-        plugin.getActionLogger().logChatMessage(player.getName(), event.getMessage());
-        
         // Construire le préfixe complet via TagManager
         // Inclut: [Faction] [Grade] [CustomTag] [Staff]
         String prefix = tagManager.getPlayerPrefix(player);
 
         String format = prefix + event.getFormat();
         event.setFormat(format);
+    }
 
-        // Bridge vers Discord
-        if (plugin.getDiscordBot() != null && plugin.getDiscordBot().isConnected()) {
-            plugin.getDiscordBot().sendMcMessage(player.getName(), event.getMessage());
-        }
-
-        // Fil public du site (hors chat de faction, déjà return plus haut)
-        fr.cantale.plugin.web.WebChatLog.append(
-                plugin, "mc", player.getUniqueId(), player.getName(), event.getMessage());
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void relayPublicChat(AsyncPlayerChatEvent event) {
+        Player player = event.getPlayer();
+        if (event.isCancelled()) return;
+        String message = event.getMessage();
+        Set<Player> recipients = Set.copyOf(event.getRecipients());
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!player.isOnline() || !recipients.containsAll(Bukkit.getOnlinePlayers())) return;
+            plugin.getActionLogger().logChatMessage(player.getName(), message);
+            if (plugin.getDiscordBot() != null && plugin.getDiscordBot().isConnected()) {
+                plugin.getDiscordBot().sendMcMessage(player.getName(), message);
+            }
+            fr.cantale.plugin.web.WebChatLog.append(
+                    plugin, "mc", player.getUniqueId(), player.getName(), message);
+            faq.onPublicChat(player, message);
+        });
     }
 }

@@ -31,7 +31,7 @@ public class PayCommand implements CommandExecutor {
             return true;
         }
 
-        Player target = Bukkit.getPlayer(args[0]);
+        Player target = Bukkit.getPlayerExact(args[0]);
         if (target == null) {
             plugin.messages().send(player, "pay.unknown");
             return true;
@@ -50,7 +50,7 @@ public class PayCommand implements CommandExecutor {
             return true;
         }
 
-        if (amount <= 0) {
+        if (!Double.isFinite(amount) || amount <= 0) {
             plugin.messages().send(player, "pay.positive");
             return true;
         }

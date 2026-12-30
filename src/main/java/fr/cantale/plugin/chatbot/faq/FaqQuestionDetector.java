@@ -23,6 +23,13 @@ public final class FaqQuestionDetector {
         "quel", "quelle", "quels", "quelles"
     );
 
+    private static final java.util.regex.Pattern SOCIAL = java.util.regex.Pattern.compile(
+            "^(?:tu |vous |on (?:se retrouve|fait|va |farm|part|refait)|qui (?:veut|me |vient|a |pour )|quelqu un |t as |viens |gg )");
+
+    public static boolean solicitsHelp(String text) {
+        return !SOCIAL.matcher(text).find() && !text.contains(" demain") && !text.contains(" ce soir");
+    }
+
     private FaqQuestionDetector() {
     }
 
@@ -34,7 +41,7 @@ public final class FaqQuestionDetector {
 
         // Mots interrogatifs
         for (String questionWord : QUESTION_WORDS) {
-            if (normalizedMessage.contains(questionWord)) return true;
+            if ((" " + normalizedMessage + " ").contains(" " + questionWord + " ")) return true;
         }
 
         return false;

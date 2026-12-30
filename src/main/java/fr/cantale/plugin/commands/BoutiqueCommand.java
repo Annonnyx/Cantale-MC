@@ -35,13 +35,12 @@ public final class BoutiqueCommand implements CommandExecutor {
             return true;
         }
         if (args.length >= 1 && args[0].equalsIgnoreCase("ticket")) {
-            if (plugin.getDiscordRelay() != null) {
-                plugin.getDiscordRelay().events("Ticket d'or boutique",
-                        "**" + player.getName() + "** demande un article Légendaire Couronnes. "
-                                + "Motif distinct du ticket caisse Légendaire.");
-            }
-            player.sendMessage("§8[§6Couronnes§8] §aTicket d'or boutique envoyé au staff Discord.");
-            player.sendMessage("§7Tu peux aussi ouvrir un ticket Discord motif « Ticket d'or boutique ».");
+            plugin.getDiscordRelay().goldTicket(player.getName(), sent ->
+                    org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
+                        if (!player.isOnline()) return;
+                        player.sendMessage(sent ? "§aDemande de ticket d’or transmise au staff."
+                                : "§eDemande non confirmée. Ouvre un ticket privé Discord, motif Ticket d’or boutique.");
+                    }));
             return true;
         }
         if (args.length >= 1 && args[0].equalsIgnoreCase("qol")) {

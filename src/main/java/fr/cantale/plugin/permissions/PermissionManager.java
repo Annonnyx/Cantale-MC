@@ -103,16 +103,8 @@ public class PermissionManager {
      * Définit le grade d'un joueur ( PlayerRank unique).
      */
     public void setPlayerRole(UUID uuid, PlayerRank rank) {
-        String sql = plugin.getDatabaseManager().isSQLite()
-                ? "INSERT OR REPLACE INTO player_permissions (uuid, role, updated_at) VALUES (?, ?, ?)"
-                : "INSERT INTO player_permissions (uuid, role, updated_at) VALUES (?, ?, ?) " +
-                  "ON DUPLICATE KEY UPDATE role = VALUES(role), updated_at = VALUES(updated_at)";
-        try (Connection conn = databaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, uuid.toString());
-            stmt.setString(2, rank.name());
-            stmt.setInt(3, (int)(System.currentTimeMillis() / 1000));
-            stmt.executeUpdate();
+        try (Connection conn = databaseManager.getConnection()) {
+            fr.cantale.plugin.database.PlayerPermissionRepository.setRole(conn, databaseManager.isSQLite(), uuid, rank.name());
         } catch (SQLException e) {
             plugin.getLogger().severe("Erreur setPlayerRole : " + e.getMessage());
         }
@@ -173,14 +165,6 @@ public class PermissionManager {
     }
 
     public void removePlayerRole(UUID uuid) {
-        String sql = "DELETE FROM player_permissions WHERE uuid = ?";
-        try (Connection conn = databaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, uuid.toString());
-            stmt.executeUpdate();
-        } catch (SQLException e) {
-            plugin.getLogger().severe("Erreur removePlayerRole : " + e.getMessage());
-        }
+        setPlayerRole(uuid, PlayerRank.NONE);
     }
-
 }

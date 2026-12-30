@@ -90,6 +90,23 @@ public final class SanctionRelay {
         if (reason != null && !reason.isBlank()) {
             body.append(" : ").append(reason);
         }
+        var bot = plugin.getDiscordBot();
+        if (bot != null && target.matches("[a-zA-Z0-9_.$-]{1,32}") && !action.toLowerCase(java.util.Locale.ROOT).contains("ip")) {
+            bot.store().write("historique Minecraft", db -> {
+                try (var stmt = db.prepareStatement("SELECT discord_id FROM discord_links l JOIN players p ON p.uuid=l.uuid WHERE LOWER(p.username)=LOWER(?) LIMIT 2")) {
+                    stmt.setString(1,target);
+                    String discord;
+                    try (var rs = stmt.executeQuery()) {
+                        if (!rs.next()) return false;
+                        discord = rs.getString(1);
+                        if (rs.next()) return false;
+                    }
+                    return new fr.cantale.plugin.discord.SupportHistory.Entry(java.util.UUID.randomUUID().toString(),
+                            Long.toString(bot.getConfig().getGuildId()),discord,"MINECRAFT",actor == null ? "serveur" : actor,
+                            action + (duration == null ? "" : " " + duration),reason,"Relais jeu",System.currentTimeMillis()).append(db);
+                }
+            });
+        }
         plugin.getDiscordRelay().sanctions(action, body.toString());
     }
 
