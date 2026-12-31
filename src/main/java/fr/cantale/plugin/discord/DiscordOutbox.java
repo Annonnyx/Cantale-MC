@@ -36,6 +36,17 @@ public final class DiscordOutbox {
         long ttl = kind.equals("wanted") ? 300000 : 43200000;
         String signature = guild + "/" + channel + "/" + kind + "/" + title + "/" + body + "/" + now/60000;
         String id = UUID.nameUUIDFromBytes(signature.getBytes(StandardCharsets.UTF_8)).toString();
+        return enqueueOnce(c,guild,channel,kind,color,title,body,now,id,ttl);
+    }
+
+    static boolean enqueueCommit(Connection c,long guild,long channel,String sha,String title,String body,long now)
+            throws SQLException {
+        String id = UUID.nameUUIDFromBytes((guild + "/github/" + sha).getBytes(StandardCharsets.UTF_8)).toString();
+        return enqueueOnce(c,guild,channel,"github",0x238636,title,body,now,id,30L*86400000);
+    }
+
+    private static boolean enqueueOnce(Connection c,long guild,long channel,String kind,int color,String title,
+                                       String body,long now,String id,long ttl) throws SQLException {
         try {
             return update(c,"""
                     INSERT INTO bot_outbox(notice_id,guild_id,channel_id,kind,color_value,title,body,created_ms,expires_ms,next_try)

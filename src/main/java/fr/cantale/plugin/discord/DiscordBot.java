@@ -184,6 +184,7 @@ public class DiscordBot {
                     slashCommandManager.setVerificationListener(verificationListener);
                     startLiveStatsUpdater();
                     plugin.runTimerAsync(legendary()::resumePending, 400, 6000);
+                    if (!plugin.embedded()) plugin.runTimerAsync(new GitChangelog(plugin), 100, 1200);
                     var outbox = new DiscordOutbox(this, plugin.getLogger());
                     plugin.runTimerAsync(outbox::pump, 60, 100);
 
