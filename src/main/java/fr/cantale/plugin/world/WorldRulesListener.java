@@ -78,7 +78,11 @@ public final class WorldRulesListener implements Listener {
         if (WorldRules.pvpForced(worldName)) {
             return;
         }
-        if (isStaff(attacker) || isCombattant(attacker) || isCombattant(victim)) {
+        if (isCombattant(attacker) || isCombattant(victim)) {
+            if (!plugin.getCombattantManager().allowed(attacker,victim)) event.setCancelled(true);
+            return;
+        }
+        if (isStaff(attacker)) {
             return;
         }
         if (WorldRules.isHub(worldName)) {

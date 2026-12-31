@@ -21,10 +21,14 @@ import net.kyori.adventure.text.Component;
 public final class WarpPvpListener implements Listener {
     private final WarpManager warps;
 
-    public WarpPvpListener(WarpManager warps) { this.warps = warps; }
+    private final fr.cantale.plugin.combattant.CombattantManager fighters;
+    public WarpPvpListener(WarpManager warps, fr.cantale.plugin.combattant.CombattantManager fighters) {
+        this.warps = warps;
+        this.fighters = fighters;
+    }
 
     private boolean protectedPair(Player attacker, Player victim) {
-        return !victim.equals(attacker) && (warps.isPvpProtected(victim.getLocation())
+        return !victim.equals(attacker) && !fighters.allowed(attacker,victim) && (warps.isPvpProtected(victim.getLocation())
                 || warps.isPvpProtected(attacker.getLocation()));
     }
 
@@ -39,7 +43,7 @@ public final class WarpPvpListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void launch(ProjectileLaunchEvent event) {
-        if (!(event.getEntity().getShooter() instanceof Player shooter) || !warps.isPvpProtected(shooter.getLocation())) return;
+        if (!(event.getEntity().getShooter() instanceof Player shooter) || fighters.fighting(shooter) || !warps.isPvpProtected(shooter.getLocation())) return;
         if (event.getEntity() instanceof ThrownPotion potion && potion.getEffects().stream()
                 .anyMatch(effect -> effect.getType().getEffectCategory() == PotionEffectType.Category.HARMFUL)) {
             event.setCancelled(true);
@@ -78,8 +82,9 @@ public final class WarpPvpListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void move(PlayerMoveEvent event) {
         if (event.getTo() == null || !event.hasChangedPosition()) return;
-        boolean inside = warps.isPvpProtected(event.getTo());
-        if (inside != warps.isPvpProtected(event.getFrom()))
+        if (fighters.isCombattant(event.getPlayer().getUniqueId())) return;
+        boolean inside = warps.isPvpProtected(event.getTo()) || fighters.protectedAt(event.getTo());
+        if (inside != (warps.isPvpProtected(event.getFrom()) || fighters.protectedAt(event.getFrom())))
             event.getPlayer().sendActionBar(Component.text(inside ? "Zone sans PvP" : "Sortie de la zone sans PvP"));
     }
 }

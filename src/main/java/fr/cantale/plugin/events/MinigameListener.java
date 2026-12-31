@@ -50,6 +50,7 @@ public final class MinigameListener implements Listener {
 
     @EventHandler
     public void onDeath(PlayerDeathEvent event) {
+        if (event.isCancelled()) return;
         MinigameManager manager = plugin.getMinigameManager();
         Player victim = event.getEntity();
         if (manager == null || !manager.isParticipant(victim.getUniqueId())) {

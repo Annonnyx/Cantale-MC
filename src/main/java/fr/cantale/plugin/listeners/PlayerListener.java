@@ -307,6 +307,7 @@ public class PlayerListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onPlayerDeath(PlayerDeathEvent event) {
+        if (event.isCancelled()) return;
         Player player = event.getEntity();
 
         // Snapshot inventaire AVANT toute mutation (vue staff /lastdeath) — ne force pas keepInventory

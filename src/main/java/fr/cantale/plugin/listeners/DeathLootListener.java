@@ -41,6 +41,7 @@ public final class DeathLootListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onDeath(PlayerDeathEvent event) {
+        if (event.isCancelled()) return;
         Player victim = event.getEntity();
         Player killer = victim.getKiller();
         DeathLootRules.Mode mode = decide(victim, killer);

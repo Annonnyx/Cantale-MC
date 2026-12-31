@@ -584,6 +584,7 @@ public class CantalePlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (combattantManager != null) combattantManager.shutdown();
         if (clientMapBridge != null) {
             // Désenregistre le canal cantale:map et oublie les clients du mod
             clientMapBridge.shutdown();
@@ -732,6 +733,8 @@ public class CantalePlugin extends JavaPlugin {
         fr.cantale.plugin.commands.CombattantCommand combattantCmd = new fr.cantale.plugin.commands.CombattantCommand(this);
         getCommand("combattant").setExecutor(combattantCmd);
         getCommand("combattant").setTabCompleter(combattantCmd);
+        getCommand("arene").setExecutor(combattantCmd);
+        getCommand("arene").setTabCompleter(combattantCmd);
 
         fr.cantale.plugin.commands.LockCommand lockCmd = new fr.cantale.plugin.commands.LockCommand(this);
         getCommand("lock").setExecutor(lockCmd);
@@ -862,7 +865,7 @@ public class CantalePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.world.WorldRulesListener(this), this);
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.skills.SkillEffectListener(this), this);
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.listeners.WarpProtectionListener(this), this);
-        getServer().getPluginManager().registerEvents(new fr.cantale.plugin.listeners.WarpPvpListener(warpManager), this);
+        getServer().getPluginManager().registerEvents(new fr.cantale.plugin.listeners.WarpPvpListener(warpManager, combattantManager), this);
         getServer().getPluginManager().registerEvents(new PlayerListener(this), this);
         getServer().getPluginManager().registerEvents(new ResourcePackStatusListener(this), this);
         getServer().getPluginManager().registerEvents(new ChatListener(this), this);
@@ -873,7 +876,7 @@ public class CantalePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.listeners.ConnectionPriorityListener(this), this);
         getServer().getPluginManager().registerEvents(new fr.cantale.plugin.listeners.GoatAuraListener(this), this);
         if (combattantManager != null) {
-            getServer().getPluginManager().registerEvents(combattantManager, this);
+            getServer().getPluginManager().registerEvents(new fr.cantale.plugin.combattant.ArenaListener(combattantManager), this);
         }
         if (playerLockManager != null) {
             getServer().getPluginManager().registerEvents(playerLockManager, this);

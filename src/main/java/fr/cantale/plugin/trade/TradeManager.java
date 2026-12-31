@@ -89,11 +89,11 @@ public class TradeManager {
             plugin.messages().send(requester, "trade.self");
             return;
         }
-        if (hasActiveTrade(requester.getUniqueId())) {
+        if (unavailable(requester.getUniqueId())) {
             plugin.messages().send(requester, "trade.busy-self");
             return;
         }
-        if (hasActiveTrade(target.getUniqueId())) {
+        if (unavailable(target.getUniqueId())) {
             plugin.messages().send(requester, "trade.busy-other", target.getName());
             return;
         }
@@ -135,7 +135,7 @@ public class TradeManager {
                 plugin.messages().send(player, "trade.offline", req.requesterName());
                 return;
             }
-            if (hasActiveTrade(requester.getUniqueId()) || hasActiveTrade(player.getUniqueId())) {
+            if (unavailable(requester.getUniqueId()) || unavailable(player.getUniqueId())) {
                 plugin.messages().send(player, "trade.cannot-start");
                 return;
             }
@@ -201,6 +201,10 @@ public class TradeManager {
 
     public TradeSession getSession(UUID uuid) {
         return activeTrades.get(uuid);
+    }
+
+    private boolean unavailable(UUID uuid) {
+        return hasActiveTrade(uuid) || (plugin.getCombattantManager()!=null && plugin.getCombattantManager().isCombattant(uuid));
     }
 
     public boolean hasActiveTrade(UUID uuid) {

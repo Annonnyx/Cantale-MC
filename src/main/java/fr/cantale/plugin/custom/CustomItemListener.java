@@ -423,6 +423,7 @@ public class CustomItemListener implements Listener {
     @EventHandler
     public void onPlayerInteract(PlayerInteractEvent event) {
         Player player = event.getPlayer();
+        if (plugin.getCombattantManager() != null && plugin.getCombattantManager().isCombattant(player.getUniqueId())) return;
         ItemStack item = player.getInventory().getItemInMainHand();
         
         if (item == null || !customItemManager.isCustomItem(item)) return;
@@ -588,6 +589,7 @@ public class CustomItemListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onPlayerDeath(PlayerDeathEvent event) {
+        if (event.isCancelled()) return;
         Player victim = event.getEntity();
         Player killer = victim.getKiller();
         

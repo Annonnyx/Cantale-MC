@@ -72,6 +72,9 @@ public final class WarpCommand implements TabExecutor {
         if (args.length < required || args.length > required + (create ? 1 : 0))
             return reply(player, "§e" + root + sub + " <nom>" + (sub.equals("pvp") ? " <rayon>" : create ? " [rayon]" : ""));
         String name = args[1];
+        if ((create || sub.equals("move") || sub.equals("setspawn"))
+                && plugin.getCombattantManager().inPit(player.getLocation()))
+            return reply(player, "§cPlace le point d’arrivée dans les tribunes, hors de la fosse.");
         Warp warp = warps.findWarp(name);
         int radius = 0;
         if (sub.equals("pvp") || (create && args.length > required)) {

@@ -248,9 +248,10 @@ public class ClaimListener implements Listener {
         Player attacker = resolvePlayerAttacker(event.getDamager());
         if (attacker == null || attacker.getUniqueId().equals(victim.getUniqueId())) return;
 
-        // Mode Combattant : PvP autorisé partout (warps, pasdic, claims)
+        // Seule une paire autorisée dans sa fosse bénéficie de l’exception de claim.
         var combattantMgr = plugin.getCombattantManager();
         if (combattantMgr != null && (combattantMgr.isCombattant(attacker.getUniqueId()) || combattantMgr.isCombattant(victim.getUniqueId()))) {
+            if (!combattantMgr.allowed(attacker,victim)) event.setCancelled(true);
             return;
         }
 

@@ -51,6 +51,7 @@ public class CombatTagListener implements Listener {
             return;
         }
 
+        if (plugin.getCombattantManager() != null && plugin.getCombattantManager().allowed(attacker,victim)) return;
         combatTagManager.tagCombat(attacker, victim);
     }
 
@@ -129,6 +130,7 @@ public class CombatTagListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onPlayerDeath(PlayerDeathEvent event) {
+        if (event.isCancelled()) return;
         Player victim = event.getEntity();
         combatTagManager.handleOpponentDeath(victim);
     }

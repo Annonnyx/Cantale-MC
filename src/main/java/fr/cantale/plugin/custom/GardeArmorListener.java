@@ -60,6 +60,7 @@ public class GardeArmorListener implements Listener {
 
     @EventHandler
     public void onDeath(PlayerDeathEvent event) {
+        if (event.isCancelled()) return;
         clearBonuses(event.getEntity());
     }
 

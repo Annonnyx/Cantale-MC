@@ -88,6 +88,10 @@ public class WarpProtectionListener implements Listener {
         if (event.getClickedBlock() == null) return;
         Player player = event.getPlayer();
         if (canBypass(player)) return;
+        if (plugin.getCombattantManager().isCombattant(player.getUniqueId())) {
+            event.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
+            return;
+        }
         if (isProtected(event.getClickedBlock().getLocation())) {
             event.setCancelled(true);
             deny(player);

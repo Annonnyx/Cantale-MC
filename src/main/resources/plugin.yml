@@ -133,9 +133,14 @@ commands:
     aliases: [ainv, seeinv]
     permission: cantale.moderator
     permission-message: "§cPermission refusée (cantale.admin / cantale.moderator)."
+  arene:
+    description: "Admin — délimiter une fosse, protéger les tribunes et choisir les départs"
+    usage: /arene [pos1|pos2|create|select|public|spawn|info|list|delete]
+    permission: cantale.admin
+    permission-message: "§cPermission refusée (cantale.admin)."
   combattant:
-    description: "Admin — basculer le mode combattant d'un joueur"
-    usage: /combattant <joueur>
+    description: "Admin — gérer les combattants, équipes, kits et manches de l’arène"
+    usage: /combattant [joueur|add|remove|team|friendlyfire|kit|heal|freeze|start|list|clear]
     aliases: [combatant]
     permission: cantale.admin
     permission-message: "§cPermission refusée (cantale.admin)."

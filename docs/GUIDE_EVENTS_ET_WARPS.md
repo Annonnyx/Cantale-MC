@@ -1,6 +1,8 @@
 # Warps, événements et animations Cantale
 
-## Organiser une arène en cinq étapes
+Pour choisir les combattants manuellement et protéger les tribunes, suivre le [guide du mode combattant](ARENE_COMBATTANT.md). Les mini-jeux ci-dessous acceptent les inscriptions libres et doivent avoir un départ distinct de la fosse manuelle.
+
+## Organiser un mini-jeu en cinq étapes
 
 1. Place-toi au point d’arrivée, en regardant vers l’arène. Vérifie le sol, le dégagement et les règles PvP du monde.
 2. Tape `/events create Colisee 12`. Le point ouvre immédiatement. Les 12 premiers blocs autour du centre forment une zone sans PvP. Pour préparer l’arène hors public, ferme le point avec `/events close Colisee`.
@@ -58,3 +60,11 @@ Le pot entier est partagé au prorata des mises gagnantes, avec les unités rest
 - Tester la session nommée en joueur et spectateur, le retour, le refus de modification pendant la partie, puis la fermeture du point.
 - Vérifier le quiz dans un chat modéré, les boutons privés Discord, les classements en direct et le tableau de bord avec et sans permission.
 - Vérifier sur des comptes de recette une annulation, un résultat et un versement hors ligne avant d’ouvrir les mises aux joueurs.
+
+## Changelog Discord
+
+Le bot autonome vérifie environ chaque minute les branches publiques du dépôt GitHub Cantale. Son premier démarrage enregistre les pointes des branches sans republier l’historique. Chaque nouveau commit publié sur une branche est annoncé une fois dans **#⟡changelog**, avec un lien, la branche, le titre, le résumé et un aperçu de cinq fichiers au maximum. Une fusion ne réannonce pas les commits déjà traités. Les mentions sont désactivées. Un commit local sans push ou une branche créée puis supprimée entre deux vérifications ne sont pas visibles du bot.
+
+Pour chaque commit, rédiger un titre court, puis un paragraphe décrivant ce qui change pour les joueurs ou le staff. Préciser quand une fonctionnalité nécessite encore une installation sur le serveur. Ces textes sont publics. En l’absence de paragraphe, le bot utilise la liste des fichiers modifiés.
+
+Le service nécessite Git, la lecture HTTPS du dépôt public et les droits Discord de lecture, d’historique, d’envoi et d’intégration dans le salon. La file d’annonces se contrôle via `/modconfig`. Le diagnostic `/bot-etat` indique les envois en attente. Un commit détecté sur plusieurs branches simultanément est annoncé sous la première branche rencontrée par ordre alphabétique.
