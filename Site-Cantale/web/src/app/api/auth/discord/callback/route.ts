@@ -88,5 +88,5 @@ export async function GET(request: Request) {
   if (!env.authSecret) {
     console.error("[auth/discord] AUTH_SECRET missing — session cookie not set");
   }
-  return Response.redirect(`${origin}/connexion`, 302);
+  return Response.redirect(origin + (state.startsWith("discord.") ? "/discord" : "/connexion"), 302);
 }

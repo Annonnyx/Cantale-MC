@@ -1,4 +1,3 @@
-import { Feather } from "lucide-react";
 import type { CatalogItem, ItemRarity } from "@/lib/items-data";
 import { Pixel } from "../wiki/illustrations";
 
@@ -13,6 +12,7 @@ const sprites: Record<string, string> = {
   "multi-cantool-diamant": "multicantool_diamond",
   "multi-cantool-netherite": "multicantool_netherite",
   cantalame: "cantalame",
+  "statio-lytras": "statio_lytras",
   "armure-du-garde": "garde_chestplate",
 };
 
@@ -28,9 +28,6 @@ export const armor = ["garde_helmet", "garde_chestplate", "garde_leggings", "gar
 export function ItemVisual({ item, size = 96 }: { item: CatalogItem; size?: number }) {
   const sprite = sprites[item.slug];
   if (sprite) return <Pixel name={sprite} size={size} />;
-  // Les Statio-Lytras n'ont pas de texture dans le pack 26.3.
-  if (item.slug === "statio-lytras")
-    return <Feather size={size} strokeWidth={1.5} color={rarityInk[item.rarity]} aria-hidden />;
   return (
     <span aria-hidden className="font-display text-3xl">
       {item.monogram}
@@ -64,9 +61,6 @@ export function ItemStage({ item, large = false }: { item: CatalogItem; large?: 
           <ItemVisual item={item} size={large ? 192 : 96} />
         )}
       </div>
-      {item.slug === "statio-lytras" && (
-        <span className="absolute bottom-2 text-xs text-steel">Pictogramme de vol</span>
-      )}
     </div>
   );
 }

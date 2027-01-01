@@ -204,7 +204,7 @@ export const CUSTOM_SHOP_CATALOG: readonly CustomShopItem[] = [
   {
     id: "statio",
     name: "Statio-Lytras",
-    tagline: "Consommable : vol libre 15 min. Très rare en Cadeau du Roi.",
+    tagline: "Consommable : 15 min de vol sur tes terres. Très rare en Cadeau du Roi.",
     priceLabel: "250 Couronnes",
   },
   {

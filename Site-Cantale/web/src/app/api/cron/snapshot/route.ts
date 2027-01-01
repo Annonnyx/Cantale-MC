@@ -14,13 +14,7 @@ export const dynamic = "force-dynamic";
  * Sécurité : header `Authorization: Bearer {CRON_SECRET}` obligatoire (401 sinon).
  * CRON_SECRET est une variable d'environnement du site — jamais exposée côté client.
  *
- * Déclenchement (au choix) :
- * - Vercel Cron — ajouter dans vercel.json :
- *     { "crons": [{ "path": "/api/cron/snapshot", "schedule": "0 4 * * *" }] }
- *   Vercel envoie automatiquement `Authorization: Bearer $CRON_SECRET`
- *   quand la variable CRON_SECRET existe dans le projet.
- * - Cron système / externe :
- *     curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://<hote>/api/cron/snapshot
+ * Le minuteur systemd cantale-web-snapshot.timer déclenche le relevé quotidien sur le VPS.
  *
  * Un appel entre minuit et 4 h du matin reste sans effet de bord : le relevé
  * du jour est simplement (ré)écrit à l'heure d'appel.

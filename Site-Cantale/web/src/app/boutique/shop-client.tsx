@@ -54,7 +54,7 @@ export function BoutiqueCouronnes() {
           Boutique Cantale
         </span>
         <h1 className="mt-4 max-w-3xl font-display text-4xl font-semibold leading-[1.05] text-bone sm:text-6xl">
-          Le confort se voit. Le combat reste égal.
+          La boutique de Cantale
         </h1>
         <div className="mt-6">
           <Stamp tone="gold" rotation={-2}>
@@ -63,7 +63,7 @@ export function BoutiqueCouronnes() {
         </div>
         <p className="mt-6 max-w-2xl text-base leading-relaxed text-steel">
           Trois abonnements, une roulette hebdomadaire, et la vitrine Couronnes.
-          Les Cantox ne se vendent jamais. Aucun article ne donne d&apos;avantage PvP.
+          Les Cantox se gagnent en jeu. Les abonnements ne modifient pas les dégâts en PvP.
         </p>
       </header>
 
@@ -151,7 +151,7 @@ export function BoutiqueCouronnes() {
           En jeu : <span className="text-bone">/shop custom</span> ou{" "}
           <span className="text-bone">/boutique custom</span>. Sans grade : 3 homes.
           Aventurier 5, VIP 8, GOAT 13. Les Couronnes viennent aussi des paliers de
-          prestige et des caisses épiques et plus.
+          prestige et de certaines récompenses de caisse.
         </p>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {CUSTOM_SHOP_CATALOG.map((item) => (

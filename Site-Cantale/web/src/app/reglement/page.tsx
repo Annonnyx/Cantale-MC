@@ -92,13 +92,13 @@ const SECTIONS: RuleSection[] = [
       {
         title: "Respawn libre",
         description:
-          "La Saison 1 n’a pas de vies limitées. Tu réapparais après chaque mort. Tu gardes ton inventaire au Hub et pendant les événements. En PvP, le butin revient au tueur hors claim dans le Monde Build ou dans un claim belligérant pendant un siège. Ailleurs, il tombe au sol.",
+          "La Saison 1 n’a pas de vies limitées. Tu réapparais après chaque mort. Tu gardes ton inventaire au Hub et pendant les mini-jeux. En PvP, le butin revient au tueur en Warzone ou dans un claim belligérant pendant un siège. Ailleurs, il tombe au sol.",
         severity: { tone: "steel", label: "Info" },
       },
       {
         title: "Le PvP suit le monde",
         description:
-          "Le PvP est interdit au Hub et dans le Monde Ressources. Dans le Monde Build, il est ouvert hors claim. En guerre, les claims ne sont vulnérables que pendant la fenêtre de siège de 18 h à 22 h. Le Monde Event accueille les arènes.",
+          "Le PvP est interdit au Hub et dans le Monde Ressources. En Warzone, il est ouvert 24 h/24. Dans le Monde Build, il faut un événement PvP global ou une guerre dans les territoires concernés entre 18 h et 22 h, heure de Paris.",
         severity: { tone: "steel", label: "Info" },
       },
       {
@@ -200,8 +200,8 @@ const SECTIONS: RuleSection[] = [
         description: (
           <>
             Utilise <Cmd>/pay</Cmd> pour payer un joueur et <Cmd>/balance</Cmd> pour consulter tes
-            soldes. Les Cantox restent la monnaie de jeu. Les Couronnes servent uniquement
-            aux cosmétiques et au confort.
+            soldes. Les Cantox restent la monnaie de jeu. Les Couronnes servent aux cosmétiques,
+            au confort et aux objets de <Cmd>/shop custom</Cmd>.
           </>
         ),
         severity: { tone: "steel", label: "Info" },
@@ -240,7 +240,7 @@ const SECTIONS: RuleSection[] = [
       {
         title: "Les Couronnes ne sont pas des Cantox",
         description:
-          "Un achat en argent réel crédite des Couronnes, jamais des Cantox. Les Couronnes n’achètent ni spawners, ni kit de siège, ni avantage PvP.",
+          "Les Couronnes ne se convertissent pas en Cantox. Les spawners et le matériel de siège se paient en Cantox. Consulte /shop custom pour les outils et la Cantalame.",
         severity: { tone: "steel", label: "Info" },
       },
       {
@@ -252,7 +252,7 @@ const SECTIONS: RuleSection[] = [
       {
         title: "Le confort F2P reste possible",
         description:
-          "Le prestige joueur P6 donne le même confort que l’abonnement Couronnes haut de gamme, dont le vol dans ses propres claims.",
+          "Le prestige joueur P6 permet de voler dans les claims de son royaume et de proposer jusqu’à 22 types d’objets à l’hôtel des ventes.",
         severity: { tone: "steel", label: "Info" },
       },
       {

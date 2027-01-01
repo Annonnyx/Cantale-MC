@@ -52,9 +52,11 @@ export const ALLIANCE_TYPES: AllianceTypeDefinition[] = [
 
 export const NAME_MAX_LENGTH = 80;
 export const DISCORD_MAX_LENGTH = 80;
+export const EMAIL_MAX_LENGTH = 254;
 export const PRESENCE_MAX_LENGTH = 200;
 export const MESSAGE_MIN_LENGTH = 40;
 export const MESSAGE_MAX_LENGTH = 2000;
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function getAllianceTypeById(id: string): AllianceTypeDefinition | undefined {
   return ALLIANCE_TYPES.find((type) => type.id === id);

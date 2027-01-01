@@ -20,7 +20,7 @@ export function Histoire() {
             joueurs à zéro.
           </p>
           <p>
-            Ici, on construit un royaume, on farme, on commerce, on se bat hors claim dans le Monde Build
+            Ici, on construit un royaume, on farme, on commerce, on se bat en Warzone
             et on siège le soir. On réapparaît librement après une mort. Les territoires
             protègent les bases hors guerre. Java vanilla, Bedrock et le mod Fabric optionnel partagent
             le même serveur.

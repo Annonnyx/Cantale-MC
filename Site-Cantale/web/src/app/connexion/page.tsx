@@ -9,9 +9,9 @@ import { SkinViewer } from "@/components/profile/skin-viewer";
 import { isFloodgateUuid } from "@/lib/bedrock";
 import { formatPlayerPrestige } from "@/lib/prestige";
 
-export const dynamic = "force-dynamic";
+import { DISCORD_URL } from "@/lib/site-seo";
 
-const DISCORD_INVITE = "https://discord.gg/eDTfYWtuYp";
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { tier } = await getSessionUser();
@@ -165,12 +165,12 @@ function UnlinkedView({ user }: { user: SessionUser }) {
             <p className="text-sm leading-relaxed text-steel">
               Rejoins le Discord (
               <a
-                href={DISCORD_INVITE}
+                href={DISCORD_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-steel-light underline decoration-iron-line underline-offset-4 transition-colors hover:text-bone"
               >
-                discord.gg/eDTfYWtuYp
+                Rejoindre le Discord Cantale
               </a>
               ) et utilise la commande{" "}
               <code className="border border-iron-line bg-ash-deep px-1.5 py-0.5 font-tech text-xs text-bone">

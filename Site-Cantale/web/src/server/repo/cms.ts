@@ -65,10 +65,12 @@ const CREATE_MEDIA = `
 `;
 
 export const CMS_CACHE_TAG = "cms-public";
+const MEDIA_QUERY_TIMEOUT_MS = 20_000;
+
 let tablesReady: Promise<void> | null = null;
 
-async function execute(sql: string, params: Record<string, SqlValue> = {}) {
-  return (await query<never>(sql, params)) as unknown as ResultSetHeader;
+async function execute(sql: string, params: Record<string, SqlValue> = {}, timeoutMs?: number) {
+  return (await query<never>(sql, params, timeoutMs)) as unknown as ResultSetHeader;
 }
 
 function ensureCmsTables(): Promise<void> {
@@ -414,14 +416,15 @@ export async function insertCmsMedia(input: {
   await ensureCmsTables();
   const result = await execute(
     `INSERT INTO web_cms_media (mime, filename, bytes, byte_size, created_at, created_by)
-     VALUES (:mime, :filename, FROM_BASE64(:bytes), :byteSize, UNIX_TIMESTAMP(), :createdBy)`,
+     VALUES (:mime, :filename, :bytes, :byteSize, UNIX_TIMESTAMP(), :createdBy)`,
     {
       mime: input.mime,
       filename: input.filename.slice(0, 180),
-      bytes: input.bytes.toString("base64"),
+      bytes: input.bytes,
       byteSize: input.bytes.length,
       createdBy: input.createdBy,
     },
+    MEDIA_QUERY_TIMEOUT_MS,
   );
   const id = Number(result.insertId);
   return { id, url: `/media/${id}`, mime: input.mime };
@@ -434,6 +437,7 @@ export async function getCmsMedia(
   const rows = await query<{ mime: string; filename: string; bytes: Buffer }>(
     `SELECT mime, filename, bytes FROM web_cms_media WHERE id = :id LIMIT 1`,
     { id },
+    MEDIA_QUERY_TIMEOUT_MS,
   );
   const row = rows[0];
   if (!row) return null;

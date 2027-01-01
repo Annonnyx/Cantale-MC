@@ -21,7 +21,8 @@ export async function GET(request: Request) {
 
   const origin = env.authUrl ?? new URL(request.url).origin;
   const redirectUri = `${origin}/api/auth/discord/callback`;
-  const state = generateOAuthState();
+  const community = new URL(request.url).searchParams.get("from") === "discord";
+  const state = (community ? "discord." : "") + generateOAuthState();
   await setOAuthStateCookie(state);
 
   const params = new URLSearchParams({

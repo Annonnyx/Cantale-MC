@@ -42,8 +42,7 @@ async function fetchStatus(): Promise<Status> {
 function headerLabel(status: Status | null): string {
   if (!status || status.state !== "open") return "hors ligne";
   if (typeof status.online === "number" && status.online > 0) return String(status.online);
-  if (status.online === 0) return "en ligne";
-  return "hors ligne";
+  return "en ligne";
 }
 
 export function LiveCounter() {

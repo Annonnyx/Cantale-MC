@@ -33,7 +33,8 @@ const FOOTER_LINKS = [
       { href: "/partenariats", label: "Partenariats" },
       { href: "/newsletter", label: "Newsletter" },
       { href: "/connexion", label: "Connexion" },
-      { href: DISCORD_URL, label: "Discord", external: true },
+      { href: "/discord", label: "Discord" },
+      { href: DISCORD_URL, label: "Rejoindre le Discord", external: true },
     ],
   },
   {

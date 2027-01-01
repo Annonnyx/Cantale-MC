@@ -98,6 +98,7 @@ export function RecruitmentForm({
   const [experience, setExperience] = useState("");
   const [motivation, setMotivation] = useState("");
   const [consent, setConsent] = useState(false);
+  const [newsletterOptIn, setNewsletterOptIn] = useState(false);
   const [honeypot, setHoneypot] = useState("");
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [stepError, setStepError] = useState<string | null>(null);
@@ -185,6 +186,9 @@ export function RecruitmentForm({
     }
     if (current === 3) {
       if (!consent) return "Coche la case de consentement pour transmettre ta candidature.";
+      if (newsletterOptIn && !EMAIL_PATTERN.test(links.email.trim())) {
+        return "Indique un e-mail pour t'inscrire à la newsletter.";
+      }
       if (TURNSTILE_SITE_KEY && !turnstileToken) {
         return "Vérification anti-robot en cours — patiente un instant.";
       }
@@ -227,6 +231,7 @@ export function RecruitmentForm({
           experience,
           motivation: motivation.trim(),
           consent,
+          newsletterOptIn,
           website: honeypot,
           turnstileToken: turnstileToken ?? "",
         }),
@@ -427,7 +432,7 @@ export function RecruitmentForm({
 
             <div className="flex flex-col gap-4">
               <span className="font-tech text-[10px] uppercase tracking-[0.24em] text-steel">
-                Liens utiles — tous optionnels
+                Liens utiles — e-mail recommandé pour l&apos;accusé de réception
               </span>
               <div className="grid gap-4 sm:grid-cols-2">
                 {LINK_FIELDS.map((link) => (
@@ -569,6 +574,20 @@ export function RecruitmentForm({
                 J&apos;accepte que ces informations soient transmises à l&apos;équipe CANTALE.
                 Elles seront visibles par la direction dans un salon privé du Discord, et
                 utilisées uniquement pour traiter ma candidature.
+              </span>
+            </label>
+
+            <label className="flex cursor-pointer items-start gap-3 border border-iron-line bg-ash p-4">
+              <input
+                type="checkbox"
+                checked={newsletterOptIn}
+                onChange={(event) => setNewsletterOptIn(event.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer appearance-none border border-iron-line bg-ash transition-colors checked:border-ember checked:bg-ember"
+              />
+              <span className="text-sm leading-relaxed text-steel">
+                J&apos;accepte de recevoir la newsletter CANTALE. Un e-mail de confirmation
+                sera envoyé si une adresse est indiquée — l&apos;inscription n&apos;est pas
+                automatique.
               </span>
             </label>
 

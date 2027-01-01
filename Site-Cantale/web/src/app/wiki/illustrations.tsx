@@ -61,7 +61,7 @@ export function GuideHero({
 const categories: Record<string, [string, string]> = {
   saison: ["compass", "Choisir un monde et comprendre les classements."],
   commandes: ["write", "Se téléporter, poser un home et retrouver une commande."],
-  royaumes: ["shield", "Créer un royaume à deux et protéger sa base."],
+  royaumes: ["shield", "Créer un royaume et protéger sa base."],
   economie: ["coin", "Gagner des Cantox, vendre et échanger."],
   combat: ["cantalame", "Comprendre le butin, les guerres et les sièges."],
   evenements: ["crate_epic", "Participer aux épreuves et suivre ses quêtes."],

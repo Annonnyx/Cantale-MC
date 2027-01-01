@@ -3,7 +3,7 @@
 import SplitFlapText from "@/components/kokonutui/split-flap-text";
 import { useLightExperience } from "@/lib/experience";
 
-const WORDS = ["PLAY.CANTALE.WORLD", "SAISON 1", "ROYAUMES", "BUILD PVP FARM", "MONDE EVENT", "COURONNES"];
+const WORDS = ["PLAY.CANTALE.WORLD", "SAISON 1", "ROYAUMES", "BUILD PVP FARM", "WARZONE", "COURONNES"];
 
 export function RegistreStrip() {
   const light = useLightExperience();

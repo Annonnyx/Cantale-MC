@@ -16,6 +16,8 @@ import {
   LINK_MAX_LENGTH,
   MINECRAFT_PSEUDO_PATTERN,
 } from "@/app/recrutement/roles";
+import { maybeStartNewsletterOptIn, sendApplicationMails } from "@/server/newsletter-mail";
+import { isValidEmail, normalizeEmail } from "@/lib/newsletter";
 
 export const dynamic = "force-dynamic";
 
@@ -88,6 +90,7 @@ type RawPayload = {
   experience?: unknown;
   motivation?: unknown;
   consent?: unknown;
+  newsletterOptIn?: unknown;
   website?: unknown;
   turnstileToken?: unknown;
 };
@@ -142,8 +145,13 @@ function validatePayload(body: RawPayload): { error: string } | { data: Validate
     return { error: "Le consentement est requis pour transmettre la candidature." };
   }
 
+  const newsletterOptIn = body.newsletterOptIn === true;
+  if (newsletterOptIn && !links.email) {
+    return { error: "Indique un e-mail pour t'inscrire à la newsletter." };
+  }
+
   return {
-    data: { role, fields, experience, motivation, minecraftPseudo, links },
+    data: { role, fields, experience, motivation, minecraftPseudo, links, newsletterOptIn },
   };
 }
 
@@ -154,6 +162,7 @@ type ValidatedApplication = {
   motivation: string;
   minecraftPseudo: string;
   links: Partial<Record<LinkKey, string>>;
+  newsletterOptIn: boolean;
 };
 
 const LINK_LABELS: Record<LinkKey, string> = {
@@ -187,6 +196,11 @@ function buildTicketFields(
     fields.push({ name: "Liens utiles", value: linkLines.join("\n"), inline: false });
   }
   fields.push({ name: "Motivation", value: app.motivation, inline: false });
+  fields.push({
+    name: "Newsletter",
+    value: app.newsletterOptIn ? "Opt-in demandé" : "Non",
+    inline: true,
+  });
   return fields;
 }
 
@@ -249,6 +263,34 @@ export async function POST(request: Request) {
       { error: `Le ticket Discord n'a pas pu être créé. ${result.error}` },
       { status: 503 },
     );
+  }
+
+  const applicantEmail = validated.data.links.email
+    ? normalizeEmail(validated.data.links.email)
+    : null;
+  try {
+    await sendApplicationMails({
+      kind: "recrutement",
+      applicantEmail: applicantEmail && isValidEmail(applicantEmail) ? applicantEmail : null,
+      applicantName: validated.data.minecraftPseudo || applicantName,
+      ticketChannel: result.channelName,
+      summaryLines: [
+        `Poste : ${validated.data.role.title}`,
+        `Pseudo Minecraft : ${validated.data.minecraftPseudo || "Non renseigné"}`,
+        `Discord : ${discordAccount}`,
+        applicantEmail ? `E-mail : ${applicantEmail}` : "E-mail : non renseigné",
+        `Newsletter : ${validated.data.newsletterOptIn ? "opt-in demandé" : "non"}`,
+        "",
+        validated.data.motivation,
+      ],
+    });
+    await maybeStartNewsletterOptIn(
+      applicantEmail && isValidEmail(applicantEmail) ? applicantEmail : null,
+      "recrutement",
+      validated.data.newsletterOptIn,
+    );
+  } catch (error) {
+    console.error("[recrutement] mail", error);
   }
 
   return Response.json({ ok: true, channel: result.channelName });

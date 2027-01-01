@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { DISCORD_URL } from "@/lib/site-seo";
 import { AuthEntry } from "./auth-entry";
 import { DesktopMoreMenu } from "./desktop-more-menu";
 import { HeaderJoin } from "./header-join";
@@ -29,7 +28,7 @@ const EXTRA_LINKS = [
   { href: "/newsletter", label: "Newsletter" },
 ];
 
-const DISCORD_LINK = { href: DISCORD_URL, label: "Discord", external: true as const };
+const DISCORD_LINK = { href: "/discord", label: "Discord" };
 
 export function SiteHeader() {
   return (
@@ -53,14 +52,12 @@ export function SiteHeader() {
               {link.label}
             </Link>
           ))}
-          <a
-            href={DISCORD_URL}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href={DISCORD_LINK.href}
             className="nav-link font-tech text-[11px] uppercase tracking-[0.22em] text-steel-light hover:text-bone"
           >
             Discord
-          </a>
+          </Link>
           <DesktopMoreMenu links={EXTRA_LINKS} />
         </nav>
 

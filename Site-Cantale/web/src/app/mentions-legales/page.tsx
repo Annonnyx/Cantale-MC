@@ -51,23 +51,14 @@ const SECTIONS: LegalSection[] = [
     title: "Hébergement",
     body: (
       <>
-        <p>Le site web est hébergé par :</p>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>
-            <strong className="text-bone">Vercel Inc.</strong>
-          </li>
-          <li>440 N Barranca Ave #4133, Covina, CA 91723, États-Unis</li>
-          <li>
-            Site :{" "}
-            <LegalLink href="https://vercel.com" external>
-              vercel.com
-            </LegalLink>
-          </li>
-        </ul>
+        <p>Le site web public www.cantale.world est hébergé sur le VPS du projet
+          (service <code className="text-ember-glow">cantale-web</code>, reverse-proxy nginx,
+          HTTPS). Les e-mails transactionnels et la newsletter partent via Resend depuis
+          contact@cantale.world.</p>
         <p>
           Les données de jeu (profils Minecraft, royaumes, etc.) sont stockées sur l&apos;infrastructure
           serveur du projet (base MySQL liée au serveur de jeu). Le serveur Minecraft n&apos;est pas
-          hébergé par Vercel.
+          hébergé sur le même processus que le site.
         </p>
       </>
     ),

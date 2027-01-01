@@ -5,6 +5,8 @@ import { Stamp } from "@/components/ui/stamp";
 import {
   ALLIANCE_TYPES,
   DISCORD_MAX_LENGTH,
+  EMAIL_MAX_LENGTH,
+  EMAIL_PATTERN,
   MESSAGE_MAX_LENGTH,
   MESSAGE_MIN_LENGTH,
   NAME_MAX_LENGTH,
@@ -68,8 +70,10 @@ export function PartnershipForm({ discordName }: { discordName: string | null })
   const [allianceType, setAllianceType] = useState<AllianceTypeId | "">("");
   const [name, setName] = useState("");
   const [discord, setDiscord] = useState(discordName ?? "");
+  const [email, setEmail] = useState("");
   const [presence, setPresence] = useState("");
   const [message, setMessage] = useState("");
+  const [newsletterOptIn, setNewsletterOptIn] = useState(false);
   const [honeypot, setHoneypot] = useState("");
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [status, setStatus] = useState<SubmitStatus>("idle");
@@ -123,6 +127,7 @@ export function PartnershipForm({ discordName }: { discordName: string | null })
     if (!selectedType) return "Choisis un type d'alliance.";
     if (name.trim().length < 2) return "Indique ton nom ou pseudo (au moins 2 caractères).";
     if (discord.trim().length < 2) return "Indique ton Discord (tag ou ID) — requis.";
+    if (!EMAIL_PATTERN.test(email.trim())) return "Indique une adresse e-mail valide.";
     if (selectedType.presenceRequired && !presence.trim()) {
       return "Indique ton site, réseau ou serveur — requis pour ce type d'alliance.";
     }
@@ -152,8 +157,10 @@ export function PartnershipForm({ discordName }: { discordName: string | null })
           allianceType,
           name: name.trim(),
           discord: discord.trim(),
+          email: email.trim(),
           presence: presence.trim(),
           message: message.trim(),
+          newsletterOptIn,
           website: honeypot,
           turnstileToken: turnstileToken ?? "",
         }),
@@ -271,6 +278,23 @@ export function PartnershipForm({ discordName }: { discordName: string | null })
       </div>
 
       <div className="flex flex-col gap-2">
+        <FieldLabel htmlFor="partner-email" label="E-mail" required />
+        <input
+          id="partner-email"
+          type="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          placeholder="toi@exemple.fr"
+          maxLength={EMAIL_MAX_LENGTH}
+          className={inputClasses}
+          autoComplete="email"
+        />
+        <span className="text-xs text-steel">
+          Accusé de réception automatique. Le suivi se fait ensuite sur Discord.
+        </span>
+      </div>
+
+      <div className="flex flex-col gap-2">
         <FieldLabel
           htmlFor="partner-presence"
           label="Site / réseau / serveur"
@@ -311,6 +335,19 @@ export function PartnershipForm({ discordName }: { discordName: string | null })
           {message.trim().length}/{MESSAGE_MAX_LENGTH} — minimum {MESSAGE_MIN_LENGTH} caractères
         </span>
       </div>
+
+      <label className="flex cursor-pointer items-start gap-3 border border-iron-line bg-ash p-4">
+        <input
+          type="checkbox"
+          checked={newsletterOptIn}
+          onChange={(event) => setNewsletterOptIn(event.target.checked)}
+          className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer appearance-none border border-iron-line bg-ash transition-colors checked:border-ember checked:bg-ember"
+        />
+        <span className="text-sm leading-relaxed text-steel">
+          J&apos;accepte de recevoir la newsletter CANTALE. Un e-mail de confirmation sera
+          envoyé — l&apos;inscription n&apos;est pas automatique.
+        </span>
+      </label>
 
       {/* Honeypot : invisible pour les humains */}
       <div aria-hidden="true" className="absolute -left-[9999px] top-auto h-px w-px overflow-hidden">

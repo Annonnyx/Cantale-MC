@@ -171,7 +171,7 @@ export default async function KingdomsPage({
           <p className="max-w-xl text-sm leading-relaxed text-steel">
             Aucun royaume ne peut être lu — les archives ne répondent pas, ou aucun
             camp n&apos;a encore été fondé. La Saison 1 part d&apos;une page blanche :
-            le premier royaume s&apos;écrit à deux joueurs.
+            tu peux fonder ton royaume en solo ou avec tes amis.
           </p>
         </div>
       )}

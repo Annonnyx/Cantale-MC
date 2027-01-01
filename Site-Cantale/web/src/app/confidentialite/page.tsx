@@ -9,7 +9,7 @@ export const metadata: Metadata = publicPageMetadata({
   path: "/confidentialite",
 });
 
-const UPDATED = "12 août 2026";
+const UPDATED = "28 décembre 2026";
 const DISCORD = "https://discord.gg/65a9upGPHx";
 
 const SECTIONS: LegalSection[] = [
@@ -57,6 +57,14 @@ const SECTIONS: LegalSection[] = [
             demandons pas l&apos;accès à vos messages Discord ni à votre e-mail Discord.
           </li>
           <li>
+            <strong className="text-bone">Activité Discord.</strong> Le bot associe à votre identifiant des
+            compteurs journaliers de messages acceptés, de temps en vocal et de réponses aux quiz.
+            Les statistiques excluent les salons privés, les tickets et le vocal AFK.
+            Elles ne conservent ni texte, ni audio, ni réponses individuelles.
+            Les classements publics masquent les pseudos. Seuls les membres du Discord connectés
+            au site voient les profils, les rôles publics et les classements nominatifs.
+          </li>
+          <li>
             <strong className="text-bone">Liaison Minecraft</strong> : UUID et pseudo Minecraft
             associés à votre Discord lorsque vous utilisez la commande de liaison in-game / Discord.
           </li>
@@ -67,8 +75,14 @@ const SECTIONS: LegalSection[] = [
           </li>
           <li>
             <strong className="text-bone">Formulaires</strong> : recrutement, partenariats,
-            candidatures de royaume (texte libre, Discord déclaré, etc.) transmis au staff via
-            tickets Discord.
+            candidatures de royaume (texte libre, Discord déclaré, e-mail le cas échéant) transmis
+            au staff via tickets Discord. Un accusé de réception peut être envoyé par e-mail.
+          </li>
+          <li>
+            <strong className="text-bone">Newsletter</strong> : adresse e-mail, date de
+            consentement, statut (en attente, confirmé, désinscrit) et source d&apos;inscription.
+            L&apos;inscription n&apos;est active qu&apos;après confirmation. Chaque envoi contient
+            un lien de désinscription.
           </li>
           <li>
             <strong className="text-bone">Données techniques</strong> : adresse IP (rate-limit,
@@ -110,6 +124,10 @@ const SECTIONS: LegalSection[] = [
             mesures précontractuelles / intérêt légitime (art. 6.1.b / 6.1.f).
           </li>
           <li>
+            <strong className="text-bone">Newsletter</strong> — consentement (art. 6.1.a),
+            retirable à tout moment via le lien de désinscription.
+          </li>
+          <li>
             <strong className="text-bone">Obligations légales</strong> éventuelles (ex. facturation
             si boutique active) — art. 6.1.c.
           </li>
@@ -133,8 +151,12 @@ const SECTIONS: LegalSection[] = [
             création de tickets (soumis aux conditions Discord).
           </li>
           <li>
-            <strong className="text-bone">Vercel Inc.</strong> — hébergement du site (logs
-            techniques).
+            <strong className="text-bone">Hébergeur VPS</strong> — le site public
+            www.cantale.world est servi depuis le VPS du projet (logs techniques nginx / Node).
+          </li>
+          <li>
+            <strong className="text-bone">Resend</strong> — envoi des e-mails transactionnels
+            et de la newsletter depuis contact@cantale.world. La réception Resend est désactivée.
           </li>
           <li>
             <strong className="text-bone">Cloudflare, Inc.</strong> — si Turnstile est actif sur un
@@ -163,12 +185,22 @@ const SECTIONS: LegalSection[] = [
             est actif ; suppression sur demande ou après déliaison / ban durable selon cas.
           </li>
           <li>
+            <strong className="text-bone">Statistiques Discord.</strong> Les compteurs individuels
+            couvrent les 90 derniers jours. Les membres qui quittent le serveur disparaissent des
+            classements à la prochaine actualisation de la liste.
+          </li>
+          <li>
             <strong className="text-bone">Données de jeu</strong> : conservées pour le
             fonctionnement du serveur (stats, royaumes, historique pertinent à la modération).
           </li>
           <li>
             <strong className="text-bone">Formulaires / tickets</strong> : le temps du traitement
             puis archivage raisonnable pour suivi et litiges éventuels.
+          </li>
+          <li>
+            <strong className="text-bone">Newsletter</strong> : tant que l&apos;inscription est
+            active ; après désinscription, l&apos;adresse est conservée pour ne pas réinscrire
+            sans nouveau consentement, puis peut être effacée sur demande.
           </li>
           <li>
             <strong className="text-bone">Logs techniques / IP</strong> : durée courte, limitée à
@@ -221,11 +253,11 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          L&apos;hébergeur du site (Vercel) et Discord / Cloudflare sont des prestataires pouvant
-          traiter des données aux États-Unis ou dans d&apos;autres pays. Ces transferts reposent
-          sur les mécanismes prévus par ces prestataires (clauses contractuelles types,
-          certifications, etc.). En vous connectant via Discord ou en utilisant le site, vous
-          acceptez ce fonctionnement inhérent aux outils utilisés.
+          Discord, Cloudflare et Resend sont des prestataires pouvant traiter des données aux
+          États-Unis ou dans d&apos;autres pays. Ces transferts reposent sur les mécanismes prévus
+          par ces prestataires (clauses contractuelles types, certifications, etc.). En vous
+          connectant via Discord ou en utilisant le site, vous acceptez ce fonctionnement
+          inhérent aux outils utilisés.
         </p>
       </>
     ),

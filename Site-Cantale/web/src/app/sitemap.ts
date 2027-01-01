@@ -24,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry("/royaumes", "daily", 0.8),
     entry("/classements", "daily", 0.7),
     entry("/stats", "hourly", 0.7),
+    entry("/discord", "hourly", 0.7),
     entry("/carte", "hourly", 0.7),
     entry("/chat", "hourly", 0.7),
     entry("/vote", "weekly", 0.7),

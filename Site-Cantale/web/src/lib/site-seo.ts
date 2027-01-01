@@ -37,17 +37,17 @@ export const PUBLIC_FAQ = [
   {
     question: "Qu’est-ce qu’un royaume sur CANTALE ?",
     answer:
-      "Un royaume est le groupe de joueurs. C’est le nom public partout. On le crée à deux, on claim le monde Build, et on grimpe quatre classements : PvP, Build, Économie et Events.",
+      "Tu peux fonder ton royaume en solo dans le Monde Build avec /r create <nom>, protéger tes terres et inviter des amis. Les royaumes figurent dans quatre classements de saison.",
   },
   {
     question: "Vend-on la monnaie Cantox ?",
     answer:
-      "Non. La Cantox se gagne uniquement en jeu. La boutique vend des Couronnes pour des cosmétiques et du confort, jamais un avantage PvP, et jamais de Cantox.",
+      "Non. La Cantox se gagne uniquement en jeu. Les Couronnes servent aux cosmétiques, au confort et au catalogue /shop custom. Elles ne se convertissent pas en Cantox.",
   },
   {
     question: "Quels sont les quatre mondes ?",
     answer:
-      "Hub (sanctuaire), Monde Build (PvP ouvert hors claim), Monde Ressources (farm, PvP interdit) et Monde Event (arènes).",
+      "Hub (sanctuaire), Monde Build (royaumes et territoires), Monde Ressources (récolte sans PvP) et Warzone (PvP 24 h/24).",
   },
 ] as const;
 
@@ -103,7 +103,12 @@ export function organizationJsonLd() {
     "@id": `${SITE_URL}/#organization`,
     name: SITE_NAME,
     url: SITE_URL,
-    logo: `${SITE_URL}/icon.svg`,
+    logo: {
+      "@type": "ImageObject",
+      url: `${SITE_URL}/icons/cantale-512.png`,
+      width: 512,
+      height: 512,
+    },
     email: CONTACT_EMAIL,
     sameAs: [DISCORD_URL],
   };
@@ -188,15 +193,15 @@ English: CANTALE is a French Minecraft kingdom survival server. Chill-competitiv
 - Port Bedrock : ${BEDROCK_PORT}
 - Site : ${SITE_URL}
 - Discord : ${DISCORD_URL}
-- Saison : Saison 1, durée 3 mois, soft reset (cosmétiques et Couronnes conservés)
+- Saison : Saison 1, durée 90 jours, cosmétiques et Couronnes conservés à la clôture
 - Classements : PvP, Build, Économie, Events — scores de royaume
-- Économie : Cantox 100 % in-game, jamais vendue. Boutique : Couronnes, cosmétiques et confort uniquement
+- Économie : Cantox 100 % in-game, jamais vendue. Boutique : Couronnes, cosmétiques, confort et objets personnalisés
 - Contact : ${CONTACT_EMAIL}
 
 ## Règles de la saison
 
 - Respawn libre, sans limite de morts
-- PvP ouvert hors claim dans le Monde Build
+- PvP permanent en Warzone
 - Le nom public n’est pas « faction » : on dit royaume
 - La Cantox n’est jamais vendue contre de l’argent réel
 
@@ -208,7 +213,7 @@ English: CANTALE is a French Minecraft kingdom survival server. Chill-competitiv
 - [Actualités](${SITE_URL}/actualites) : rubriques, annonces et médias publiés par l'équipe
 - [Règlement](${SITE_URL}/reglement) : règles officielles
 - [Wiki — Identité Saison 1](${SITE_URL}/wiki/saison/identite-saison-1) : connexion, clients, première connexion
-- [Discord](${DISCORD_URL}) : communauté et support
+- [Discord](${SITE_URL}/discord) : membres, rôles, classements et invitation
 
 ## Pages utiles
 
@@ -237,15 +242,15 @@ export function buildLlmsFullTxt(): string {
 ## Mondes
 
 - Hub : sanctuaire, spawn, shops, PNJ, tutoriel. Pas de PvP, pas de faim.
-- Monde Build : bases, villages, claims de royaume. PvP ouvert hors claim. Dans les claims, le PvP est réservé aux fenêtres de siège en guerre et aux événements PvP globaux.
+- Monde Build : bases, villages, claims de royaume. PvP limité aux événements PvP globaux et aux territoires en guerre pendant la fenêtre de siège.
 - Monde Ressources : mine et récolte. Aucun claim. PvP interdit. Reset périodique annoncé.
-- Monde Event : arènes (/arene 1, /arene 2) et événements (/event). Aucun claim.
+- Warzone : PvP 24 h/24 sur 528 × 528 blocs, sans claim ni home. Accès par /mondes warzone.
 
-Commandes utiles : \`/spawn\` (Hub), \`/mondes\`, \`/rtp\` (Build ou Ressources), \`/arene <n>\`, \`/event\`, \`/guide\`, \`/r\` (royaume), \`/faq\`.
+Commandes utiles : \`/spawn\` (Hub), \`/mondes\`, \`/rtp\` (Build ou Ressources), \`/mondes warzone\`, \`/event join\`, \`/guide\`, \`/r\` (royaume), \`/faq\`.
 
 ## Gameplay Saison 1
 
-- Création de royaume à deux joueurs.
+- Création de royaume gratuite dès un joueur.
 - Claims dans le Monde Build uniquement. Les protections concernent les parcelles revendiquées.
 - Guerre déclarée par les joueurs. Fenêtre de siège : 18h–22h.
 - Claim renforcé : protection accrue, tombe au kit de siège pendant la fenêtre.
@@ -264,7 +269,7 @@ Commandes utiles : \`/spawn\` (Hub), \`/mondes\`, \`/rtp\` (Build ou Ressources)
 
 - Un seul solde de Couronnes.
 - Commun 10, Rare 45, Épique 250, Mythique 1 000. Légendaire via ticket d’or.
-- Cosmétiques et confort uniquement. Aucun avantage PvP ou d’event.
+- Cosmétiques, confort et objets personnalisés via /shop custom.
 - Jamais de Cantox vendue. Jamais de conversion Couronnes vers Cantox.
 - Les prix en euros ne sont pas publiés tant qu’ils ne sont pas tranchés.
 - Page : ${SITE_URL}/boutique

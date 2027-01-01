@@ -109,8 +109,8 @@ const SECTIONS: LegalSection[] = [
             marketing de notre part.
           </li>
           <li>
-            <strong className="text-bone">Vercel</strong> — infrastructure d&apos;hébergement ;
-            éventuels logs techniques côté plateforme.
+            <strong className="text-bone">VPS du projet</strong> — hébergement du site
+            www.cantale.world ; éventuels logs techniques nginx / Node.
           </li>
         </ul>
       </>

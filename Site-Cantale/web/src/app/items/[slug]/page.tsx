@@ -46,11 +46,7 @@ export default async function ItemDetailPage({ params }: { params: Promise<Param
       : [];
   const guide = blade || guard ? item.slug : "items-forges";
   const ink = rarityInk[item.rarity];
-  const description = blade
-    ? "Chaque adversaire différent vaincu avec cette épée en netherite compte une fois, jusqu’à 100. Si tu meurs avec la lame dans ton inventaire, tu perds une élimination. Elle est interdite en événement."
-    : guard
-      ? "Réunis les quatre pièces de netherite pour profiter du bonus de l’ensemble. Les avantages de combat sont désactivés hors claim, en guerre et pendant les événements."
-      : item.description;
+  const description = item.description;
   return (
     <main className="mx-auto w-full max-w-6xl px-5 pb-24 pt-28 sm:px-8 sm:pt-32">
       <nav

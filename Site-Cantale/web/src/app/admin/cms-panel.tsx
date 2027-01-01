@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   CMS_BLOCK_TYPES,
   cmsBlockTypeLabel,
@@ -215,13 +215,10 @@ function SectionCard({
   onMove: (dir: -1 | 1) => void;
   onRun: (fn: () => Promise<void>) => Promise<void>;
 }) {
-  const [title, setTitle] = useState(section.title);
+  const [titleDraft, setTitleDraft] = useState<string | null>(null);
+  const title = titleDraft ?? section.title;
   const [addType, setAddType] = useState<CmsBlockType>("video");
   const [draft, setDraft] = useState<Draft>(emptyDraft("video"));
-
-  useEffect(() => {
-    setTitle(section.title);
-  }, [section.title]);
 
   const moveBlock = (blockIndex: number, dir: -1 | 1) => {
     const next = [...section.blocks];
@@ -269,7 +266,8 @@ function SectionCard({
           <div className="flex flex-col gap-3 sm:flex-row">
             <input
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              disabled={busy}
+              onChange={(e) => setTitleDraft(e.target.value)}
               className={FIELD}
               aria-label="Titre de la rubrique"
             />
@@ -285,6 +283,7 @@ function SectionCard({
                     body: JSON.stringify({ title: title.trim() }),
                   });
                   if (!res.ok) throw new Error(await readError(res));
+                  setTitleDraft(null);
                 })
               }
             >
@@ -349,6 +348,7 @@ function SectionCard({
             {section.blocks.map((block, blockIndex) => (
               <li key={block.id}>
                 <BlockEditor
+                  key={JSON.stringify(block.payload)}
                   block={block}
                   busy={busy}
                   canUp={blockIndex > 0}
@@ -422,12 +422,7 @@ function BlockEditor({
   onMove: (dir: -1 | 1) => void;
   onRun: (fn: () => Promise<void>) => Promise<void>;
 }) {
-  const [draft, setDraft] = useState<Draft>(draftFromBlock(block));
-  const payloadKey = useMemo(() => JSON.stringify(block.payload), [block.payload]);
-
-  useEffect(() => {
-    setDraft(draftFromBlock(block));
-  }, [block, payloadKey]);
+  const [draft, setDraft] = useState<Draft>(() => draftFromBlock(block));
 
   return (
     <div className="border border-iron-line/50 p-3">

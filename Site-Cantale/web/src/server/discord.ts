@@ -15,6 +15,7 @@ export type DiscordUser = {
 };
 
 type DiscordApiUser = {
+  bot?: boolean;
   id: string;
   username: string;
   global_name?: string | null;
@@ -151,6 +152,8 @@ export function mapDiscordCapabilities(roles: readonly string[]): DiscordCapabil
 }
 
 export type GuildMemberSnapshot = {
+  bot?: boolean;
+  joinedAt?: string | null;
   id: string;
   username: string;
   globalName: string | null;
@@ -159,6 +162,7 @@ export type GuildMemberSnapshot = {
 };
 
 type GuildMemberApi = {
+  joined_at?: string;
   user?: DiscordApiUser;
   nick?: string | null;
   roles?: string[];
@@ -167,13 +171,13 @@ type GuildMemberApi = {
 type GuildMembersCache = { members: GuildMemberSnapshot[]; expiresAt: number };
 
 let guildMembersCache: GuildMembersCache | null = null;
-const GUILD_MEMBERS_TTL_MS = 5 * 60_000;
+const GUILD_MEMBERS_TTL_MS = 60_000;
 const GUILD_MEMBERS_PAGE = 1000;
 const GUILD_MEMBERS_MAX_PAGES = 10;
 
 /**
  * Liste paginée des membres de la guilde (intent Privileged Server Members requis).
- * Cache 5 min ; échec / intent manquant → [] sans throw.
+ * Cache 1 min. Un échec ou une liste incomplète ne doit pas produire un faux classement.
  */
 export async function listGuildMembers(): Promise<GuildMemberSnapshot[]> {
   if (guildMembersCache && guildMembersCache.expiresAt > Date.now()) {
@@ -210,6 +214,8 @@ export async function listGuildMembers(): Promise<GuildMemberSnapshot[]> {
         const user = entry.user;
         if (!user?.id || !user.username) continue;
         members.push({
+          bot: user.bot === true,
+          joinedAt: entry.joined_at ?? null,
           id: user.id,
           username: user.username,
           globalName: entry.nick ?? user.global_name ?? null,
@@ -220,6 +226,7 @@ export async function listGuildMembers(): Promise<GuildMemberSnapshot[]> {
       }
 
       if (batch.length < GUILD_MEMBERS_PAGE) break;
+      if (page === GUILD_MEMBERS_MAX_PAGES - 1) return [];
     }
   } catch {
     guildMembersCache = { members: [], expiresAt: Date.now() + GUILD_MEMBERS_TTL_MS };

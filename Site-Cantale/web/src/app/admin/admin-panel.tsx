@@ -70,7 +70,7 @@ export function AdminPanel() {
           }
           if (res.status === 404) {
             message =
-              "Route /api/admin/players absente du déploiement — redeploy le site (repo Vercel = code web à jour).";
+              "La liste des joueurs est indisponible. Vérifie la version du site déployée sur le VPS.";
           }
           setListError(message);
           setPlayers([]);

@@ -3,7 +3,7 @@ import { resolveDatabaseConfig } from "./env";
 
 let pool: mysql.Pool | null = null;
 
-/** Timeout par requête : une MySQL distante muette ne doit pas geler le SSR Vercel. */
+/** Timeout par requête : une MySQL distante muette ne doit pas geler le rendu serveur. */
 const QUERY_TIMEOUT_MS = 8_000;
 
 function getPool(): mysql.Pool {
@@ -42,15 +42,22 @@ function getPool(): mysql.Pool {
   return pool;
 }
 
-export type SqlValue = string | number | bigint | boolean | Date | null;
+export type SqlValue = string | number | bigint | boolean | Date | Buffer | null;
 
 /**
  * Accès partagé aux tables du plugin et aux files du site.
  * Règle d'or /f secret : une faction secrète reste visible (nom, page,
  * membres, stats) ; seuls ses CLAIMS sont exclus de la carte — au niveau SQL
  * (`secret_until > UNIX_TIMESTAMP()` dans repo/map.ts), jamais côté client.
+ *
+ * `timeoutMs` : les écritures média (BLOB) peuvent dépasser le timeout SSR
+ * par défaut ; les lectures publiques gardent 8 s.
  */
-export async function query<T>(sql: string, params: Record<string, SqlValue> = {}): Promise<T[]> {
+export async function query<T>(
+  sql: string,
+  params: Record<string, SqlValue> = {},
+  timeoutMs: number = QUERY_TIMEOUT_MS,
+): Promise<T[]> {
   const pool = getPool();
   let expired = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -58,13 +65,13 @@ export async function query<T>(sql: string, params: Record<string, SqlValue> = {
     timer = setTimeout(() => {
       expired = true;
       reject(new Error("MySQL query timeout"));
-    }, QUERY_TIMEOUT_MS);
+    }, timeoutMs);
   });
   const work = pool.getConnection().then(async (connection) => {
     try {
       // Une écriture restée dans la file après expiration ne doit plus partir.
       if (expired) throw new Error("MySQL queue timeout");
-      const [rows] = await connection.execute({ sql, timeout: QUERY_TIMEOUT_MS }, params);
+      const [rows] = await connection.execute({ sql, timeout: timeoutMs }, params);
       return rows as T[];
     } finally {
       connection.release();

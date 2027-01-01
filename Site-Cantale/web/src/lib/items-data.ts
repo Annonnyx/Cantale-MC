@@ -6,7 +6,7 @@
  * `CantalameManager.java` (paliers), `CrateRewardTable.java` (obtentions).
  *
  * Choix de raretés — cohérents avec la puissance réelle en jeu :
- * - Cantalame = légendaire : épée évolutive unique, 100 kills uniques au sommet.
+ * - Cantalame = légendaire : épée évolutive unique, 100 éliminations au sommet.
  * - Armure du Garde = mythique : set netherite sur-enchanté + bonus d'attributs,
  *   distribué uniquement par le staff.
  * - Vie = mythique : fiche conservée, retirée du gameplay Saison 1.
@@ -20,7 +20,7 @@
  * son listener est enregistré (CantalePlugin.java) — la ligne TODO.md
  * « suppression » correspond à l'ancienne version, remplacée par la refonte
  * « 1 rune = 1 chunk ». Les Statio-Lytras sont un consommable : clic droit,
- * vol libre 15 min, très rare en Cadeau du Roi et vendu au shop Items custom.
+ * 15 min de vol sur les terres de son royaume, très rare en Cadeau du Roi et vendu au shop Items custom.
  */
 
 export type ItemCategory = "arme" | "outil" | "consommable" | "armure";
@@ -329,11 +329,11 @@ export const ITEMS: CatalogItem[] = [
     name: "Cantalame",
     category: "arme",
     rarity: "legendaire",
-    tagline: "L'épée qui grandit avec chaque victime — 100 kills uniques au sommet.",
+    tagline: "Une épée évolutive qui progresse jusqu’à 100 éliminations.",
     description:
-      "La Cantalame est une épée en netherite évolutive : chaque joueur unique qu'elle terrasse la renforce définitivement. De « Débutant » à « Surpuissant », ses paliers empilent Tranchant, Pillage, Aura de feu, Balayage et Solidité jusqu'à une lame sans équivalent. Chaque kill dépose la tête du vaincu au sol — le registre se souvient, et la lame aussi.",
+      "La Cantalame est une épée en netherite évolutive : elle comptabilise jusqu’à trois éliminations du même adversaire par jour et par épée. Elle est interdite en événement. De « Débutant » à « Surpuissant », ses paliers empilent Tranchant, Pillage, Aura de feu, Balayage et Solidité jusqu'à une lame sans équivalent. Chaque kill dépose la tête du vaincu au sol — le registre se souvient, et la lame aussi.",
     stats: [
-      { label: "Progression", value: "1 palier par kill unique, 100 maximum" },
+      { label: "Progression", value: "100 éliminations, 3 par adversaire et par jour" },
       { label: "Dès 5 kills", value: "Tranchant I — la lame s'éveille" },
       { label: "25 kills", value: "Tranchant V · Pillage III · Aura de feu I" },
       { label: "75 kills", value: "Tranchant X · Recul II" },
@@ -355,9 +355,9 @@ export const ITEMS: CatalogItem[] = [
     name: "Statio-Lytras",
     category: "consommable",
     rarity: "epique",
-    tagline: "Vol libre pendant 15 minutes. Non équipable.",
+    tagline: "15 minutes de vol sur les terres de ton royaume.",
     description:
-      "La Statio-Lytras n'est pas une élytra à porter. Clic droit : le joueur vole comme en créatif pendant 15 minutes. Un second usage ajoute 15 minutes. Le vol se coupe en combat. Très rare dans le Cadeau du Roi, aussi vendue au shop Items custom.",
+      "La Statio-Lytras n'est pas une élytra à porter. Clic droit : tu gagnes 15 minutes de vol sur les terres de ton royaume. Un second usage ajoute 15 minutes. Le vol se coupe en combat et en quittant tes terres. Très rare dans le Cadeau du Roi, aussi vendue au shop Items custom.",
     stats: [
       { label: "Durée", value: "15 minutes, cumulables" },
       { label: "Usage", value: "Clic droit, consommable" },

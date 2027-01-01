@@ -41,13 +41,6 @@ const menus: Record<string, [string, number, string, string, string]> = {
     "Hôtel des ventes",
     "Les annonces sont en haut. Tes objets sont dans l’inventaire en dessous. Vérifie le prix avant de confirmer.",
   ],
-  mondes: [
-    "ui-21",
-    672,
-    "/mondes",
-    "Sélection du monde",
-    "De gauche à droite, la boussole mène au Hub, le bloc d’herbe au Monde Build, la pioche au Monde Ressources et l’étoile au Monde Event.",
-  ],
   "quetes-collections": [
     "ui-28",
     744,
@@ -66,6 +59,19 @@ const menus: Record<string, [string, number, string, string, string]> = {
 
 export function GameMenu({ slug }: { slug: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  if (slug === "mondes") {
+    return (
+      <nav aria-label="Destinations de /mondes" className="grid grid-cols-2 gap-px border border-iron-line bg-iron-line md:grid-cols-4">
+        {[["hub","compass","Hub"],["build","grass","Build"],["ressources","pickantaxe_iron","Ressources"],["warzone","sword","Warzone"]].map(([id, icon, name]) => (
+          <a key={id} href={`#${id}`} className="flex flex-col items-center gap-2 bg-iron p-4 hover:bg-iron-light">
+            <Image alt="" width={40} height={40} src={`/guide/${icon}.png`} unoptimized className="[image-rendering:pixelated]" />
+            <strong>{name}</strong>
+            <code className="text-xs text-gold">/mondes {id}</code>
+          </a>
+        ))}
+      </nav>
+    );
+  }
   const menu = menus[slug];
   if (!menu) return null;
   const [file, height, command, title, description] = menu;

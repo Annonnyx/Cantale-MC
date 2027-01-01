@@ -37,7 +37,7 @@ const worlds = [
     icon: "grass",
     name: "Monde Build",
     action: "Installer sa base",
-    text: "Protège tes terres avec ton royaume. Hors claim, le Monde Build est une warzone où le PvP est ouvert.",
+    text: "Fonde ton royaume et protège tes terres. Hors des territoires, le PvP est désactivé sauf événement PvP global.",
   },
   {
     slug: "ressources",
@@ -47,11 +47,11 @@ const worlds = [
     text: "Mine et récolte sans PvP. Aucun claim possible. Les réinitialisations sont annoncées à l’avance.",
   },
   {
-    slug: "event",
-    icon: "star",
-    name: "Monde Event",
-    action: "Rejoindre une arène",
-    text: "Entre dans une arène avec /arene 1 ou /arene 2. Utilise /event pour rejoindre l’événement en cours.",
+    slug: "warzone",
+    icon: "cantalame",
+    name: "Warzone",
+    action: "Entrer en combat",
+    text: "Accède à la zone PvP avec /mondes warzone. Sur ces 528 × 528 blocs, les combats sont ouverts 24 h/24, sans claim.",
   },
 ];
 
@@ -59,7 +59,7 @@ const activities = [
   {
     icon: "shield",
     name: "Fonder un royaume",
-    text: "Dans le monde Build, réunis deux joueurs sans royaume à moins de 32 blocs l’un de l’autre. Créez votre royaume gratuitement avec /r create <nom>.",
+    text: "Dans le monde Build, choisis une parcelle libre puis tape /r create <nom>. Tu peux fonder ton royaume seul et inviter tes amis ensuite. La création est gratuite.",
     href: "/wiki/royaumes/creer-gerer-royaume",
     link: "Protéger ma base",
   },
@@ -72,15 +72,16 @@ const activities = [
   },
   {
     icon: "cantalame",
-    name: "Combattre hors claim",
-    text: "Dans le Monde Build, le PvP est ouvert en dehors des claims. Si un autre joueur t’y élimine, il récupère ton butin.",
-    href: "/wiki/saison/mondes#build",
+    name: "Combattre en Warzone",
+    text: "En Warzone, le vainqueur récupère le butin de son adversaire. Pour les mini-jeux avec inventaire conservé, utilise /event join.",
+    href: "/wiki/saison/mondes#warzone",
     link: "Voir les règles du PvP",
   },
 ];
 
 const links = [
   ["Wiki", "/wiki"],
+  ["Discord", "/discord"],
   ["Saison 1", "/saison"],
   ["Royaumes", "/royaumes"],
   ["Classements", "/classements"],
@@ -135,7 +136,7 @@ export default function AboutPage() {
               Respawn libre, sans limite de morts
             </h3>
             <p className="leading-relaxed text-steel-light">
-              Tu peux réapparaître après chaque mort. Au Hub et pendant les événements, tu gardes
+              Tu peux réapparaître après chaque mort. Au Hub et pendant les mini-jeux, tu gardes
               ton inventaire. Ailleurs, ton butin dépend du lieu et des circonstances de ta mort.
             </p>
             <Link className="mt-auto text-gold hover:underline" href="/wiki/combat/mort-respawn">
@@ -144,12 +145,12 @@ export default function AboutPage() {
           </div>
           <div className="flex flex-col items-start gap-3 border-l-2 border-gold bg-gold/5 p-6">
             <h3 id="pas-title" className="scroll-mt-24 font-display text-xl font-semibold">
-              Une saison de trois mois
+              Une saison de 90 jours
             </h3>
             <p className="leading-relaxed text-steel-light">
               Ton royaume progresse dans quatre classements, PvP, Build, Économie et Events. À la
-              fin de la saison, les soldes en Cantox et les prestiges repartent à zéro. Tu gardes
-              tes cosmétiques et tes Couronnes.
+              clôture, ton solde revient à 10 000 Cantox et les prestiges repartent à zéro.
+              Tu gardes tes cosmétiques et tes Couronnes.
             </p>
             <Link
               className="mt-auto text-gold hover:underline"
@@ -204,6 +205,7 @@ export default function AboutPage() {
           {worlds.map((world) => (
             <Link
               key={world.slug}
+              id={world.slug}
               href={`/wiki/saison/mondes#${world.slug}`}
               className="group border border-iron-line/20 bg-iron p-5 hover:border-gold"
             >
@@ -234,7 +236,7 @@ export default function AboutPage() {
             [
               "gold",
               "Couronnes",
-              "La boutique propose des cosmétiques et des objets de confort. Les Couronnes ne se convertissent pas en Cantox et ne donnent aucun avantage en PvP ou en événement.",
+              "Les Couronnes servent aux cosmétiques, aux options de confort et aux objets de /shop custom. Elles ne se convertissent pas en Cantox.",
               "couronnes-boutique",
             ],
           ].map(([icon, name, text, slug]) => (

@@ -1,7 +1,6 @@
 /**
  * Contenu du wiki CANTALE — source de vérité typée.
- * Aligné sur le cahier des charges Saison 1 (docs/CAHIER_DES_CHARGES_REFONTE.md v1.1),
- * pas sur le plugin live actuel. Les pages du wiki rendent ces données de façon générique.
+ * Les règles de jeu suivent le plugin Saison 1 et les retours de jeu S1.
  */
 
 export interface WikiCommand {
@@ -99,7 +98,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             ],
             list: [
               "Build — bases, villages, claims, patrimoine.",
-              "PvP — combat hors claim dans le Monde Build, guerres, sièges, primes, events.",
+              "PvP — Warzone, guerres, sièges, primes et événements.",
               "Farm — ressources, spawners, shop, HDV, collections.",
             ],
           },
@@ -112,7 +111,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
                 rows: [
                   ["Royaume", "Groupe de joueurs. Nom officiel partout. /r est la commande principale, /f un alias."],
                   ["Cantox", "Monnaie 100 % in-game. Jamais vendue contre de l'argent réel."],
-                  ["Couronnes", "Points boutique. Cosmétiques et confort uniquement. Un seul solde."],
+                  ["Couronnes", "Solde commun aux cosmétiques, au confort et aux objets de /shop custom."],
                   ["Prestige joueur", "Progression individuelle. Débloque du confort, jamais un avantage PvP."],
                   ["Prestige royaume", "Progression collective. Fixe claims, homes, warps, shops et claims renforcés."],
                   ["Claim renforcé", "Claim à protection accrue. Tombe uniquement au kit de siège, pendant une fenêtre."],
@@ -154,7 +153,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "mondes",
         title: "Les quatre mondes",
         summary:
-          "Hub, Monde Build, Monde Ressources, Monde Event. Hors claim, le Monde Build est une warzone où le PvP est ouvert. /spawn ramène au Hub et /rtp fonctionne uniquement dans les mondes Build et Ressources.",
+          "Le Hub, le Monde Build, le Monde Ressources et la Warzone sont accessibles avec /mondes. La Warzone est le seul monde où le PvP est ouvert en permanence.",
         featured: true,
         related: ["identite-saison-1", "teleportation", "claims-territoire", "guerre-siege"],
         sections: [
@@ -166,15 +165,15 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
                 headers: ["Monde", "Rôle", "PvP", "Claims", "Faim"],
                 rows: [
                   ["Hub", "Sanctuaire, spawn, shops, PNJ, tutoriel, warps, caisses", "Interdit", "Aucun", "Désactivée"],
-                  ["Monde Build", "Bases, villages, claims de royaume", "Ouvert hors claim. Dans un claim, uniquement pendant une fenêtre de siège en guerre ou un événement PvP global.", "Oui, royaumes uniquement", "Activée"],
+                  ["Monde Build", "Bases, villages et royaumes", "Événement PvP global ou territoire en guerre pendant la fenêtre de siège", "Oui, royaumes uniquement", "Activée"],
                   ["Monde Ressources", "Mine, récolte, exploration", "Interdit", "Aucun", "Activée"],
-                  ["Monde Event", "Arènes, mini-jeux et tournois", "Forcé", "Aucun", "Activée"],
+                  ["Warzone", "Combats et chasse aux primes", "Ouvert 24 h/24", "Aucun", "Activée"],
                 ],
               },
             ],
             paragraphs: [
-              "Nether et End s'ouvrent depuis le Monde Build et le Monde Ressources, sans claims. Le Hub et le Monde Event n’ouvrent pas de portail.",
-              "Les mini-jeux et les tournois ont lieu dans le Monde Event. Rejoins une arène avec /arene 1 ou /arene 2, ou l’événement en cours avec /event.",
+              "Les portails sont désactivés au Hub. Le Nether et l’End ne permettent pas les claims.",
+              "Les mini-jeux et tournois ont leurs propres règles. Utilise /event join pour participer ou /event spectate pour les regarder.",
             ],
           },
           {
@@ -183,7 +182,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             list: [
               "Pas de PvP, pas de faim. Construction joueur interdite hors zones staff.",
               "/spawn ramène ici.",
-              "PNJ : shop, quêtes, collections, guide, HDV, events, primes, caisses, info Couronnes.",
+              "Les huit PNJ proposent le guide, les quêtes, les collections, le commerce, les enchères, les événements, les primes et le change.",
             ],
           },
           {
@@ -192,7 +191,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             list: [
               "Claims par chunk, uniquement dans ce monde.",
               "Un étranger ne pose pas, ne casse pas, n'ouvre pas les conteneurs d'un claim.",
-              "Hors claim, le PvP est ouvert. Si tu élimines un autre joueur, tu récupères son butin et tu peux déclencher un casus belli.",
+              "Hors claim, le PvP est désactivé sauf pendant un événement PvP global. La bordure du monde s’agrandit avec le nombre de joueurs.",
               "Dans un claim, le PvP est limité aux fenêtres de siège en guerre et aux événements PvP globaux.",
               "/rtp autorisé hors claims.",
             ],
@@ -202,18 +201,18 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             title: "Monde Ressources",
             list: [
               "PvP interdit. Pas de claims ni de homes personnels.",
-              "Farm et mine. Reset périodique annoncé, timer visible dans /mondes.",
+              "Mine et récolte sur 528 × 528 blocs. Les coffres de farm sont autorisés. Les filons se renouvellent toutes les 6 heures. Consulte le décompte dans /mondes.",
               "Pas de Cœur, pas de siège.",
             ],
           },
           {
-            id: "event",
-            title: "Monde Event",
+            id: "warzone",
+            title: "Warzone",
             list: [
-              "Choisis une arène avec /arene 1, /arene 2 ou le numéro de ton choix.",
-              "Utilise /event pour rejoindre l’événement en cours. Tu peux aussi passer par /events join.",
-              "Pas de claims ni de homes. Les joueurs ne peuvent pas construire dans ce monde.",
-              "Le KOTH n'existe que pendant un event annoncé.",
+              "Entre avec /mondes warzone. La zone mesure 528 × 528 blocs, sans claim ni home personnel. Les gisements rares se renouvellent toutes les 12 heures.",
+              "Le PvP est ouvert 24 h/24, même en dehors des heures de siège. Lors d’une élimination PvP ordinaire, le vainqueur récupère le butin.",
+              "Un combat entre deux royaumes peut déclencher un casus belli. Les règles des zones protégées et des sessions encadrées restent prioritaires.",
+              "La chasse aux primes se consulte avec /wanted. Le KOTH est réservé aux événements annoncés.",
             ],
           },
           {
@@ -232,7 +231,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               {
                 syntax: "/rtp",
                 description: "Téléportation aléatoire dans le Monde Build ou le Monde Ressources.",
-                note: "Aucune destination au Hub ou dans le Monde Event.",
+                note: "Aucune destination au Hub ou en Warzone.",
               },
             ],
           },
@@ -272,9 +271,21 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "joueur",
             title: "Prestige joueur",
             paragraphs: [
-              "Sources : temps de jeu, quêtes solo, collections, votes (faible), events, succès. Les seuils ci-dessous sont indicatifs et recalibrables en bêta.",
+              "Une quête solo rapporte 40 points et /daily en donne 25. Pour monter de rang, réunis les points, les quêtes rares et les collections demandées puis confirme le paiement avec /prestige. Les points supplémentaires sont conservés.",
             ],
             tables: [
+              {
+                caption: "Conditions de promotion personnelle",
+                headers: ["Rang", "Points", "Cantox", "Quêtes rares", "Collections"],
+                rows: [
+                  ["P1", "500", "5 000", "1", "1 catégorie au palier 1"],
+                  ["P2", "1 500", "15 000", "3", "2 catégories au palier 1"],
+                  ["P3", "3 500", "40 000", "6", "3 catégories au palier 2"],
+                  ["P4", "7 000", "90 000", "12", "4 catégories au palier 2"],
+                  ["P5", "12 000", "175 000", "20", "5 catégories au palier 3"],
+                  ["P6", "20 000", "350 000", "32", "6 catégories au palier 4"],
+                ],
+              },
               {
                 caption: "Paliers P0–P6",
                 headers: ["Palier", "Prestige (indicatif)", "Déblocage"],
@@ -290,7 +301,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               },
             ],
             list: [
-              "P6 est volontairement long. Un joueur F2P peut atteindre le même confort que l'abonnement payant.",
+              "Au rang P6, tu débloques le vol sur les terres de ton royaume.",
               "Un joueur payant n'obtient aucun avantage PvP.",
               "Les plafonds de vente quotidienne au shop scalent avec le prestige joueur.",
             ],
@@ -299,9 +310,20 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "royaume",
             title: "Prestige royaume",
             paragraphs: [
-              "Sources : quêtes de royaume, paliers de banque (plafonnés), events de royaume, contribution des membres (plafonnée par membre).",
+              "Chaque quête de royaume remportée vaut 50 points. Les victoires longues concernent les quêtes hebdomadaires, mensuelles et saisonnières. Le chef confirme le paiement depuis la banque dans /r prestige.",
             ],
             tables: [
+              {
+                caption: "Conditions de promotion du royaume",
+                headers: ["Rang", "Points", "Chunks détenus", "Victoires longues", "Cantox"],
+                rows: [
+                  ["R1", "200", "2", "0", "25 000"],
+                  ["R2", "600", "4", "1", "75 000"],
+                  ["R3", "1 400", "8", "2", "175 000"],
+                  ["R4", "2 800", "12", "4", "350 000"],
+                  ["R5", "5 000", "16", "8", "750 000"],
+                ],
+              },
               {
                 caption: "Paliers R0–R5",
                 headers: ["Palier", "Effet"],
@@ -327,7 +349,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "classements-saison",
         title: "Classements et saison",
         summary:
-          "Quatre tableaux de royaume : PvP, Build, Économie, Events. Saison de 3 mois. Soft reset : cosmétiques et Couronnes conservés.",
+          "Pendant 90 jours, ton royaume progresse dans quatre classements, PvP, Build, Économie et Events. Tu gardes tes cosmétiques et tes Couronnes à la clôture.",
         related: ["prestige", "events-royaume", "cantox", "identite-saison-1"],
         sections: [
           {
@@ -340,7 +362,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               {
                 headers: ["Classement", "Score", "Votes"],
                 rows: [
-                  ["PvP", "Kills hors claim dans le Monde Build, victoires de siège, primes, victoires tournois PvP", "Bonus d'ambiance, plafonné à 5 %"],
+                  ["PvP", "Éliminations en Warzone, victoires de siège, primes, victoires tournois PvP", "Bonus d'ambiance, plafonné à 5 %"],
                   ["Build", "Grille staff : originalité, technique, taille, finition (chacun /25, total /100)", "Bonus d'ambiance, plafonné à 5 %"],
                   ["Économie", "Cantox cumulés banque + membres, anti-transferts fictifs", "Bonus d'ambiance, plafonné à 5 %"],
                   ["Events", "Mini-jeux du soir, events aléatoires, tournois week-end", "Bonus d'ambiance, plafonné à 5 %"],
@@ -358,7 +380,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               },
               {
                 syntax: "/day",
-                description: "Affiche le jour de saison. L'heure Minecraft peut rester en lore.",
+                description: "Affiche le jour de saison ainsi que le jour et l’heure du monde Minecraft.",
               },
             ],
           },
@@ -366,20 +388,18 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "duree",
             title: "Durée",
             paragraphs: [
-              "Une saison dure 3 mois. À l'ouverture, les joueurs partent à zéro : nouveaux mondes, économie et prestige remis à plat.",
+              "Une saison dure 90 jours. Utilise /saison pour consulter le jour de saison et la date de fin, à l’heure de Paris. La remise à zéro a lieu quand l’équipe clôture la saison.",
             ],
           },
           {
             id: "soft-reset",
-            title: "Soft reset",
+            title: "Que devient ta progression à la clôture ?",
             list: [
-              "Claims et builds du Monde Build archivés.",
-              "Économie Cantox reset : soldes, banques, HDV.",
-              "Prestiges joueur et royaume reset.",
-              "Cosmétiques conservés : pass, titres, capes.",
-              "Couronnes conservées.",
-              "Nouveaux mondes pour la saison suivante.",
-              "Quêtes et collections de saison reset. Tout reset sauf cosmétiques.",
+              "Tu gardes tes Couronnes et tes cosmétiques.",
+              "Ton solde revient à 10 000 Cantox. Les banques des royaumes et l’hôtel des ventes sont vidés.",
+              "Les prestiges des joueurs et des royaumes, les quêtes et les classements des royaumes repartent à zéro.",
+              "La progression des collections et l’historique des paliers réclamés sont réinitialisés. Certains compteurs sont ensuite recalculés à partir de tes statistiques de jeu.",
+              "Le serveur archive les mondes avant la remise à zéro.",
             ],
           },
           {
@@ -497,11 +517,11 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
                 note: "Alias : /wild",
               },
               {
-                syntax: "/arene <n>",
-                description: "Rejoint une arène du Monde Event. Remplace <n> par le numéro de l’arène.",
+                syntax: "/mondes warzone",
+                description: "Rejoint le point d’arrivée de la Warzone, avec PvP permanent.",
               },
               {
-                syntax: "/event",
+                syntax: "/event join",
                 description: "Rejoint l’événement en cours.",
               },
               {
@@ -626,8 +646,16 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
                 description: "Restaure la faim. Débloqué à P3, cooldown 10 min, hors combat.",
               },
               {
+                syntax: "/cook",
+                description: "VIP et GOAT peuvent cuire la pile ordinaire en main principale, sans expérience ni progression de quête. Indisponible en combat, en événement et pendant un échange.",
+              },
+              {
+                syntax: "/fly temps",
+                description: "Consulte le temps de vol restant des Statio-Lytras.",
+              },
+              {
                 syntax: "/fly",
-                description: "Vol dans les claims de son propre royaume, si débloqué (P6 ou abonnement Couronnes).",
+                description: "Vol dans les claims de ton royaume si tu y as accès. Quitter tes terres coupe le vol. Le temps des Statio-Lytras continue de défiler.",
               },
             ],
           },
@@ -689,10 +717,10 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
                 headers: ["Commande", "Destination", "Notes"],
                 rows: [
                   ["/spawn", "Hub", "Toujours"],
-                  ["/rtp", "Monde Build ou Monde Ressources", "Jamais au Hub ni dans le Monde Event"],
+                  ["/rtp", "Monde Build ou Monde Ressources", "Jamais au Hub ni en Warzone"],
                   ["/mondes", "Hub, Build, Ressources, Event", "GUI ou argument"],
-                  ["/arene <n>", "Arène du Monde Event", "Exemples : /arene 1, /arene 2"],
-                  ["/event", "Événement en cours", "Sinon /events"],
+                  ["/mondes warzone", "Warzone", "PvP 24 h/24, sans claim"],
+                  ["/event join", "Événement en cours", "/event spectate pour observer"],
                   ["/home", "Homes perso", "3 / 5 / 8 / 13 selon le grade"],
                   ["/r home", "Homes de royaume", "Claim du royaume, Monde Build"],
                   ["/rw", "Warps de royaume", "Publics si le warp l'est"],
@@ -705,8 +733,8 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "tpa",
             title: "/tpa",
             list: [
-              "Demande valable 60 s. /tpaccept (alias /tpyes) et /tpdeny (alias /tpno).",
-              "Le Monde Event se rejoint avec /arene ou /event, pas avec /rtp.",
+              "L’invitation dure 60 secondes. Clique dans le chat ou utilise /trade accept ou /trade decline. /tpaccept (alias /tpyes) et /tpdeny (alias /tpno).",
+              "Rejoins la Warzone avec /mondes warzone. La téléportation aléatoire y est désactivée.",
               "Interdit pendant un siège si l'un des deux est dans un claim belligérant.",
             ],
             commands: [
@@ -805,13 +833,13 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
     name: "Royaumes",
     tagline: "Le fer seul, la bannière ensemble",
     description:
-      "Création à deux, claims, claims renforcés, banque, homes, /rw, /rshop et permissions. /r est la commande principale ; /f reste un alias.",
+      "Création en solo ou entre amis, claims, claims renforcés, banque, homes, /rw, /rshop et permissions. /r est la commande principale ; /f reste un alias.",
     articles: [
       {
         slug: "creer-gerer-royaume",
         title: "Créer et gérer son royaume",
         summary:
-          "Créer à deux joueurs, grades, permissions configurables, diplomatie. /r create, /r perms, /r ally. Claims R0 = 40.",
+          "Création gratuite dès un joueur, grades, permissions configurables, diplomatie. /r create, /r perms, /r ally. Claims R0 = 40.",
         featured: true,
         related: ["claims-territoire", "vie-de-royaume", "prestige", "guerre-siege"],
         sections: [
@@ -819,7 +847,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "creation",
             title: "Création",
             list: [
-              "Minimum 2 joueurs sans royaume dans un rayon de 32 blocs.",
+              "Un seul joueur sans royaume suffit. Choisis une parcelle libre dans le Monde Build.",
               "Nom : 3 à 16 caractères, lettres, chiffres, _ et -.",
               "Coût : 0 Cantox. Le premier claim du chunk courant est posé s'il est libre, dans le Monde Build uniquement.",
               "Commande : /r create <nom>.",
@@ -971,7 +999,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "claims-territoire",
         title: "Claims et territoire",
         summary:
-          "Claims uniquement dans le Monde Build. Quota selon le prestige royaume, R0 = 40. Claim renforcé, patrimoine et PvP ouvert hors claim.",
+          "Claims uniquement dans le Monde Build. Quota selon le prestige royaume, R0 = 40. Claim renforcé, patrimoine et règles de siège.",
         related: ["creer-gerer-royaume", "guerre-siege", "prestige", "spawners"],
         sections: [
           {
@@ -981,7 +1009,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               "Uniquement dans le Monde Build.",
               "Protection par défaut : pas de vol, pas de grief, pas d'ouverture de conteneurs par un étranger.",
               "Dans un claim, le PvP est limité aux fenêtres de siège en guerre et aux événements PvP globaux.",
-              "Hors claim, dans le Monde Build, le PvP est ouvert.",
+              "En dehors des claims, seuls les événements PvP globaux ouvrent le combat dans le Monde Build.",
               "Nombre max de claims = prestige royaume. R0 = 40.",
               "Taxe de territoire prélevée sur la banque, réduite par les Négociants.",
             ],
@@ -1159,7 +1187,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
     name: "Économie",
     tagline: "Cantox en jeu, Couronnes en boutique",
     description:
-      "Cantox jamais vendue. Shop, /sell, HDV, trade, daily 1 000. Boutique Couronnes distincte, sans avantage PvP.",
+      "Cantox jamais vendue. Shop, /sell, HDV, trade, daily 1 000. Les Couronnes ne sont pas convertibles en Cantox.",
     articles: [
       {
         slug: "cantox",
@@ -1322,8 +1350,8 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "trade",
             title: "Trade",
             list: [
-              "Demande valable 60 s.",
-              "GUI d'échange, Cantox possibles, double confirmation, compte à rebours.",
+              "L’invitation dure 60 secondes. Clique dans le chat ou utilise /trade accept ou /trade decline.",
+              "Ajoute tes objets et fixe ta contribution en Cantox avec /trade money 250. Les deux joueurs doivent confirmer.",
               "Restitution hors ligne si l'échange est interrompu.",
             ],
             commands: [
@@ -1347,7 +1375,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "principe",
             title: "Principe",
             paragraphs: [
-              "Les Couronnes s'achètent sur la boutique web, et se gagnent via votes, caisses épiques et plus, events, et paliers de prestige joueur. Elles servent aux cosmétiques, au confort, et à la catégorie Items custom. Le joueur a un seul solde, affiché en Couronnes.",
+              "Les paliers de prestige personnel, les événements et certaines caisses rapportent des Couronnes. Consulte la boutique pour connaître les offres disponibles. Elles servent aux cosmétiques, au confort, et à la catégorie Items custom. Le joueur a un seul solde, affiché en Couronnes.",
               "Les packs de Couronnes n'ont pas encore de tarif euro. Les abonnements affichent 2,99 €, 5,99 € et 13,99 € par mois ; le paiement reste fermé.",
             ],
             list: [
@@ -1451,7 +1479,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
   {
     slug: "combat",
     name: "Combat",
-    tagline: "PvP hors claim, guerres, sièges",
+    tagline: "Warzone, guerres et sièges",
     description:
       "Respawn libre, loot selon le lieu, guerres déclarées par les joueurs, fenêtre 18h–22h, kit de siège et Cœur.",
     articles: [
@@ -1459,7 +1487,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "mort-respawn",
         title: "Mort, respawn et loot",
         summary:
-          "Respawn infini. Combat-tag 20 s. Keep inventory au Hub et en event. Transfert au tueur hors claim dans le Monde Build et en guerre pendant la fenêtre de siège.",
+          "Réapparitions illimitées. Marquage de combat de 20 s. Inventaire conservé au Hub et en mini-jeu. En Warzone et pendant un siège, le vainqueur récupère le butin PvP.",
         featured: true,
         related: ["mondes", "guerre-siege", "primes-wanted", "claims-territoire"],
         sections: [
@@ -1498,7 +1526,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
                 rows: [
                   ["Event PvP (mini-jeu, tournoi, event global annoncé)", "Keep inventory"],
                   ["Hub", "Keep inventory"],
-                  ["Monde Build hors claim, kill PvP", "Transfert au tueur"],
+                  ["Warzone, élimination PvP", "Transfert au tueur"],
                   ["Guerre, kill PvP dans un claim d'un belligérant, pendant une fenêtre de siège", "Transfert au tueur"],
                   ["Monde Build, claim hors guerre", "Drop au sol. Propriétaire tout de suite ; les autres après 5 min"],
                   ["Monde Ressources", "Drop au sol, protection 5 min"],
@@ -1508,7 +1536,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             ],
             paragraphs: [
               "Transfert au tueur : inventaire du tueur, puis PC, puis EC, puis surplus au sol. Si le tueur est un mob ou l'environnement, drop au sol.",
-              "Tu conserves ton inventaire pendant les événements du Monde Event.",
+              "Les participants aux mini-jeux et les combattants enregistrés conservent leur inventaire.",
             ],
           },
         ],
@@ -1549,7 +1577,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               "Nouveau : moins de 7 jours depuis la première connexion Saison 1, ou prestige joueur P0. Établi : ni l'un ni l'autre. Les grades internes et les Couronnes ne comptent pas.",
             ],
             list: [
-              "Hors claim dans le Monde Build, en dehors des événements, un casus s'ouvre si un joueur Établi tue un joueur Nouveau d'un autre royaume.",
+              "En Warzone, en dehors des événements, un casus s'ouvre si un joueur Établi tue un joueur Nouveau d'un autre royaume.",
               "Il s'ouvre aussi si le même royaume tueur totalise 5 kills sur le même royaume victime en 24 h, victimes Établies comprises.",
               "Un kill Nouveau contre Nouveau, ou Établi contre Établi isolé, n'ouvre pas de casus.",
               "Le royaume victime a 24 h pour répondre.",
@@ -1570,7 +1598,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             title: "Pendant la guerre",
             list: [
               "Les claims des deux belligérants deviennent vulnérables uniquement pendant la fenêtre 18h00–22h00 Europe/Paris.",
-              "Hors fenêtre : claims de nouveau protégés, PvP de claim coupé. Hors claim, le PvP reste ouvert 24 h/24 dans le Monde Build.",
+              "Hors de cette fenêtre, les territoires sont protégés. La Warzone reste ouverte 24 h/24.",
               "Casse à la main interdite sur les blocs de claim ennemi.",
               "Pose de TNT vanilla, cristaux, wither, seaux pour grief : interdite.",
               "Destruction uniquement par le kit de siège.",
@@ -1588,15 +1616,15 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               {
                 headers: ["Item", "Coût indicatif", "Effet", "Contre"],
                 rows: [
-                  ["TNT sismique", "15 000 Cantox", "Explosion efficace contre pierre, obsidienne, eau. N'ouvre pas les coffres.", "Claim renforcé : 2 TNT sismiques pour le même volume qu'1 TNT sur claim normal"],
-                  ["TNT thermique", "25 000 Cantox", "Affaiblit armures / résistance dans la zone 8 s. Pas un one-shot.", "S'éloigner. Claim renforcé : durée 4 s"],
-                  ["Bélier de siège", "80 000 Cantox, réutilisable, 3 charges", "Canalisation 30 s sur un mur. Brèche 3×3. Destructible pendant la canalisation.", "Tuer le porteur. Claim renforcé : 45 s"],
-                  ["Cœur de royaume", "100 000 Cantox à poser", "Bloc unique dans un claim du défenseur. 200 PV. Visible. Un seul Cœur actif par royaume.", "Le défendre"],
+                  ["TNT sismique", "250 000 Cantox", "Endommage les blocs et inflige 40 PV au Cœur proche", "Renforcer les terres"],
+                  ["TNT thermique", "300 000 Cantox", "Faiblesse et lenteur dans un rayon de six blocs pendant 8 s", "Sortir de la zone"],
+                  ["Bélier de siège", "750 000 Cantox, 3 charges", "Canalisation 30 s sur un mur. Brèche 3×3. Destructible pendant la canalisation.", "Tuer le porteur. Claim renforcé : 45 s"],
+                  ["Cœur de royaume", "200 000 Cantox", "Bloc unique dans un claim du défenseur. 200 PV. Visible. Un seul Cœur actif par royaume.", "Le défendre"],
                 ],
               },
             ],
             paragraphs: [
-              "Achat : /shop catégorie Siège. Jamais en boutique Couronnes. Les Architectes ajoutent des PV au Cœur et des points de structure aux blocs de claim.",
+              "Ouvre /shop siege pour acheter le matériel. Chaque Architecte apporte 20 PV au Cœur, jusqu’à cinq Architectes.",
             ],
           },
           {
@@ -1604,10 +1632,10 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             title: "Déroulement d'un siège",
             list: [
               "Guerre active et fenêtre ouverte.",
-              "L'attaquant entre dans un claim ennemi.",
+              "Un chef ou un officier récupère une bannière avec /r banniere et la pose sur un territoire ennemi non renforcé. Le siège dure 20 minutes.",
               "Il endommage le Cœur avec le kit. Le Cœur n'est pas cassable à la main.",
               "Cœur à 0 : brèche. Pendant 15 min, les coffres posés de ce claim et des claims adjacents du même royaume deviennent lootables. Les blocs restent soumis au kit.",
-              "Un Cœur détruit se repose après 30 min, pour 50 000 Cantox banque.",
+              "Après destruction, attends 30 min puis pose un nouveau Cœur avec 50 000 Cantox en banque.",
               "Un siège actif par couple attaquant / défenseur.",
               "Victoire de guerre : Cœurs détruits, capitulation adverse, ou paix.",
             ],
@@ -1617,8 +1645,8 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             title: "Fin de guerre",
             list: [
               "/r peace : mutuelle, 15 min.",
-              "/r surrender : unilatérale, réparations banque vers banque, 50 000 Cantox par défaut.",
-              "Après la guerre, les builds non protégés restent détruits. Le défenseur reconstruit. Pas de rollback automatique des claims ordinaires.",
+              "La restauration progressive des blocs enregistrés pendant le siège commence 30 minutes après sa fin.",
+              "/r surrender : capitulation unilatérale, réparations de 50 000 Cantox par défaut.",
               "Les chunks Patrimoine ne sont pas détruits.",
             ],
             commands: [
@@ -1728,7 +1756,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "soir",
             title: "Mini-jeux du soir",
             paragraphs: [
-              "Créneau cible : 20h30–22h30 Europe/Paris, au moins 3 soirs par semaine. Types : arène PvP, parkour, dropper, KOTH d'event.",
+              "Les mini-jeux sont programmés le mercredi, le vendredi et le dimanche entre 20 h 30 et 22 h 30, heure de Paris. Consulte /event status pour connaître la session en cours.",
             ],
           },
           {
@@ -1833,16 +1861,16 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "quetes-collections",
         title: "Quêtes et collections",
         summary:
-          "Quêtes journalières, hebdomadaires, mensuelles, plus saisonnières optionnelles. Solo et royaume. Collections : agriculture, minage, mobs, distance, temps de jeu, commerce.",
+          "100 objectifs de quête en solo et en royaume. Les collections progressent au fil de la saison.",
         related: ["prestige", "events-royaume", "metiers", "vie-de-royaume"],
         sections: [
           {
             id: "quetes",
             title: "Quêtes",
             list: [
-              "Journalières, hebdomadaires, mensuelles. Saisonnières conservées en plus, optionnelles.",
-              "Solo et royaume.",
-              "Récompenses : Cantox, clés, prestige. Pas d'item PvP exclusif.",
+              "Les objectifs se renouvellent chaque jour, chaque semaine, chaque mois ou à chaque saison.",
+              "Choisis une quête personnelle par période. Tu peux l’abandonner après confirmation, sans nouveau tirage. Les épreuves de royaume se jouent en équipe.",
+              "Une étoile bleue indique une quête rare. L’objectif augmente de 25 % et tu gagnes 750 Cantox de plus. Chaque quête solo terminée rapporte 40 points de prestige.",
             ],
             commands: [
               {
@@ -1859,7 +1887,10 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "collections",
             title: "Collections",
             paragraphs: [
-              "Catégories : agriculture, minage, mobs, distance, temps de jeu, commerce. Paliers réclamables. Prestige joueur et clés.",
+              "Dans /collections, choisis une catégorie, ouvre une entrée puis clique sur un palier atteint pour récupérer tes Cantox, tes clés ou tes spawners.",
+              "Chaque ouverture de caisse fait progresser le total et l’une des cinq collections de clés. Chacune a 12 paliers. Le premier demande 10 ouvertures de vote, 5 rares, 3 épiques, 2 mythiques ou 1 légendaire. Le total a son propre premier palier à 15 ouvertures.",
+              "Pour /prestige, une catégorie compte dès qu’une de ses entrées atteint le palier requis, même si tu n’as pas encore réclamé le gain. Le blé et les carottes comptent pour une seule catégorie. Le diamant en ajoute une deuxième.",
+              "À la clôture de la saison, la progression et les paliers réclamés sont remis à zéro. Les votes, le temps de jeu, le record de Cantox, les réactions du chat et les monstres tués peuvent réapparaître dans le menu, car ces compteurs proviennent de tes statistiques de jeu.",
             ],
             commands: [
               {
@@ -1903,7 +1934,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
                 rows: [
                   ["Architecte", "Siège : le Cœur gagne +20 PV par Architecte (max +100). Blocs de claim : +1 coup de kit requis par Architecte, max +3. Hors siège : aucun bonus."],
                   ["Négociant", "−4 % par Négociant, max −20 %, sur : taxe de territoire, coût de claim renforcé, taxe HDV des membres. Aucune création de monnaie."],
-                  ["Chevalier", "Monde Build hors claim et Monde Event. +3 % dégâts / −2 % dégâts reçus par Chevalier, max +15 % / −10 %. Jamais dans un claim, jamais vendu, jamais lié aux Couronnes."],
+                  ["Chevalier", "Warzone. +3 % dégâts / −2 % dégâts reçus par Chevalier, max +15 % / −10 %. Jamais dans un claim, jamais vendu, jamais lié aux Couronnes."],
                 ],
               },
             ],
@@ -1937,9 +1968,9 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
                   ["Cantaxe Fer / Diamant / Netherite", "Coupe un arbre entier, bois, melons, pastèques"],
                   ["Pickantaxe 1x1 / 3x3 / 5x5 / 7x7, trois matériaux", "Shift + clic droit change le mode. One-shot pierre et blocs de pioche hors minerais"],
                   ["Multi-Cantool", "Outil polyvalent, bascule visuelle"],
-                  ["Armure du Garde", "Set 4 pièces, confort et lisibilité. Bonus de combat éventuels désactivés hors claim, en guerre et pendant les événements s'ils donnent un avantage PvP"],
+                  ["Armure du Garde", "Chaque pièce apporte un quart du bonus. Ensemble complet : 6 cœurs supplémentaires, +30 % de vitesse et +25 % de saut."],
                   ["Cantalame", "Voir l'article dédié"],
-                  ["Statio-Lytras", "Consommable : clic droit, vol libre 15 min. Non équipable. Très rare en Cadeau du Roi, aussi au /shop custom"],
+                  ["Statio-Lytras", "Consommable : clic droit, 15 min de vol sur les terres de ton royaume. Non équipable. Très rare en Cadeau du Roi, aussi au /shop custom"],
                 ],
               },
             ],
@@ -1953,7 +1984,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "cantalame",
         title: "Cantalame",
         summary:
-          "Kills de joueurs uniques, jusqu'à 100. −1 kill si le porteur meurt avec la lame. Interdite dans tous les events. Autorisée hors claim dans le Monde Build et en guerre, hors événements.",
+          "Cette épée progresse jusqu’à 100 éliminations, avec un maximum de trois par adversaire et par jour pour une même lame. Elle est interdite en événement.",
         related: ["items-forges", "events-royaume", "mort-respawn"],
         sections: [
           {
@@ -1961,10 +1992,10 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             title: "Règles Saison 1",
             list: [
               "Chaque UUID victime compte une seule fois sur toute la durée de vie de la lame. Récidive sur la même victime : aucun incrément.",
-              "Monte jusqu'à 100 kills uniques, paliers d'enchants.",
-              "Si le porteur meurt avec la Cantalame dans l'inventaire : −1 kill.",
+              "Tranchant I à 5 éliminations, Tranchant V à 25 et Tranchant X à 75.",
+              "Au-delà de trois éliminations du même joueur dans une journée, le compteur de cette épée ne progresse plus contre lui.",
               "Interdite dans tous les events : mini-jeux, tournois, events PvP, KOTH d'event. Confiscation temporaire à l'entrée, rendue à la sortie.",
-              "Autorisée hors claim dans le Monde Build et en guerre, hors événements.",
+              "Autorisée en Warzone et en guerre, hors événements.",
               "Vendue au shop Items custom pour 1 000 Couronnes (`/shop custom`).",
             ],
           },
@@ -1974,14 +2005,14 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "armure-du-garde",
         title: "Armure du Garde",
         summary:
-          "Set 4 pièces. Effets de confort et de lisibilité. Tout bonus qui donnerait un avantage PvP est désactivé hors claim, en guerre et pendant les événements.",
+          "Chaque pièce portée apporte un quart du bonus de l’ensemble.",
         related: ["items-forges", "guerre-siege", "events-royaume"],
         sections: [
           {
             id: "regle",
             title: "Règle Saison 1",
             paragraphs: [
-              "L'Armure du Garde reste un set 4 pièces. Les effets visent le confort et la lisibilité. Si un bonus augmente les dégâts ou un autre avantage de combat, il est retiré hors claim, en guerre et pendant les événements.",
+              "La panoplie complète donne 6 cœurs supplémentaires, 30 % de vitesse et 25 % de saut en plus. Elle ne multiplie pas les dégâts infligés. Le bonus de Chevalier s’applique séparément en Warzone.",
             ],
           },
         ],
@@ -1990,14 +2021,14 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "spawners",
         title: "Spawners Cantale",
         summary:
-          "Palier N spawn N mobs toutes les 8 secondes. T8 = 8 mobs / 8 s = 1 mob par seconde. Silk Touch récupère le stack. Explosion : destruction sans drop.",
+          "Le palier fixe le nombre maximal de créatures par cycle, jusqu’à huit au T8. Silk Touch récupère le stack. Explosion : destruction sans drop.",
         related: ["claims-territoire", "cantox", "caisses-cles", "items-forges"],
         sections: [
           {
             id: "cadence",
             title: "Cadence",
             paragraphs: [
-              "Formule Saison 1 : palier N spawn N mobs toutes les 8 secondes. T8 atteint 1 mob par seconde.",
+              "Chaque palier ajoute une créature par cycle de 8 secondes. Le cycle des golems de fer dure 16 secondes. La charge du serveur peut ralentir la cadence.",
             ],
             tables: [
               {
@@ -2071,11 +2102,11 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "stations",
             title: "Stations au Hub",
             list: [
-              "Cadeau du Roi : clic droit sur la boîte aux lettres en tenant le courrier.",
-              "Trésor Public : clic droit sur le coffre du Hub avec la clef.",
-              "Médaille du Tournoi : clic droit sur l'autel.",
-              "Pièce Mythique : jeter la pièce dans l'eau de la fontaine.",
-              "Ticket Légendaire : clic droit, sans station.",
+              "Cadeau du Roi — utilise ton courrier sur le tonneau ou le métier à tisser prévu au Hub.",
+              "Trésor Public — utilise la clé rare sur le coffre de la station.",
+              "Médaille du Tournoi — clic droit sur la balise ou la table d’enchantement.",
+              "Pièce Mythique — jette une pièce à la fois dans la fontaine ou dans le chaudron d’eau de la station.",
+              "Ticket Légendaire — clic droit pour enregistrer ta demande, puis poursuis avec le staff sur Discord.",
             ],
           },
           {
@@ -2084,14 +2115,14 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             list: [
               "Cantox, items vanilla, spawners à faibles chances, cosmétiques.",
               "Le Cadeau du Roi peut donner une Statio-Lytras, très rarement.",
-              "À partir de l'Épique, une caisse crédite des Couronnes sur le solde unique : Rare 1, Épique 2, Mythique 3, Légendaire 5. Elle ne donne pas de jetons de rareté Couronne.",
+              "Le montant de Couronnes dépend de la récompense tirée. Les Couronnes reçues vont directement sur ton solde.",
             ],
           },
           {
             id: "legendaire",
             title: "Caisse Légendaire",
             paragraphs: [
-              "La caisse Légendaire conserve le ticket Discord. Ce ticket n'est pas un achat boutique. La récompense suit les tables de caisses autorisées, jamais un avantage PvP ou d'event. Un article boutique Légendaire passe par le ticket d'or.",
+              "Le ticket Légendaire des caisses ouvre une demande distincte du ticket d’or de la boutique. Conserve son numéro pour suivre ton dossier.",
             ],
             commands: [
               {
@@ -2173,7 +2204,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             title: "Clear-lag",
             list: [
               "Clear-lag : 180 s.",
-              "Les objets tombés au sol à la mort sont protégés 5 min. En PvP hors claim dans le Monde Build ou pendant un siège, le butin est transféré au tueur.",
+              "Les objets tombés au sol à la mort sont protégés 5 min. En PvP en Warzone ou pendant un siège, le butin est transféré au tueur.",
               "Gouverneur TPS conservé.",
             ],
           },
@@ -2218,10 +2249,10 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "site",
             title: "Site cantale.world",
             list: [
-              "Connexion Discord sur /connexion.",
-              "Classements des 4 tableaux de royaumes.",
+              "Connecte-toi sur /discord pour consulter ton rang en vocal, en messages, au quiz et en assiduité. La liaison Minecraft est facultative pour ces classements.",
+              "Lance /quiz dans Discord. Le classement tient compte des bonnes réponses. Les classements des royaumes restent sur /classements.",
               "Fiches royaume : prestige, claims, diplomatie.",
-              "Boutique Couronnes : cosmétiques et confort, raretés Commun à Mythique, Légendaire via ticket d'or.",
+              "Consulte /boutique pour les cosmétiques et le confort, et /shop custom pour les objets personnalisés.",
               "Votes, wiki, règlement.",
               "Bedrock supporté. Minimap officielle : Java uniquement.",
             ],
@@ -2272,7 +2303,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             title: "Bossbar et actionbar",
             list: [
               "Bossbar : combat-tag, event, guerre, KOTH, VoteParty.",
-              "Actionbar : entrée / sortie de claim, claim renforcé, zone PvP hors claim.",
+              "Actionbar : entrée / sortie de claim, claim renforcé, Warzone.",
             ],
           },
         ],

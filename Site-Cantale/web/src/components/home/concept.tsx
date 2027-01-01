@@ -25,12 +25,12 @@ export function Concept() {
             <Link href="/boutique" className="text-steel-light underline decoration-iron-line underline-offset-4 hover:text-bone">
               Couronnes
             </Link>{" "}
-            de la boutique restent du cosmétique et du confort, jamais la monnaie Cantox.
+            servent aux cosmétiques, au confort et aux objets personnalisés. Les Cantox se gagnent en jeu.
           </p>
           <div className="grid gap-3 sm:grid-cols-3">
             {[
               { title: "Build", text: "Bases, villages, territoires, patrimoine." },
-              { title: "PvP", text: "Warzone hors claim, guerres, sièges, primes, events." },
+              { title: "PvP", text: "Warzone 24 h/24, guerres, sièges, primes, events." },
               { title: "Farm", text: "Ressources, spawners, boutique du serveur, hôtel des ventes, collections." },
             ].map((pillar) => (
               <div key={pillar.title} className="card-soft border border-iron-line bg-iron p-4">
@@ -45,12 +45,12 @@ export function Concept() {
           {[
             {
               title: "Royaumes et territoires",
-              text: "Crée ton royaume à deux, protège tes terres dans le monde Build. Hors guerre, le territoire reste protégé.",
+              text: "Crée ton royaume seul ou avec tes amis dans le monde Build. Hors guerre, le territoire reste protégé.",
               href: "/wiki/royaumes/creer-gerer-royaume",
             },
             {
               title: "Quatre mondes",
-              text: "Hub, Monde Build, Monde Ressources, Monde Event. Chacun a ses règles de PvP, de territoires et de farm.",
+              text: "Hub, Monde Build, Monde Ressources, Warzone. Chacun a ses règles de PvP, de territoires et de farm.",
               href: "/wiki",
             },
             {
