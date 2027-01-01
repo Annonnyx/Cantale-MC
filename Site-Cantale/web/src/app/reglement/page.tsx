@@ -6,7 +6,7 @@ import { publicPageMetadata } from "@/lib/site-seo";
 export const metadata: Metadata = publicPageMetadata({
   title: "Règlement",
   description:
-    "Le règlement officiel de CANTALE Saison 1 : respect, royaumes, quatre mondes, économie, Couronnes et modération. En jouant, tu l'acceptes dans son intégralité.",
+    "Consulte les règles de Cantale sur le chat, les royaumes, le PvP et les échanges. Tu peux aussi y retrouver les sanctions et la procédure de signalement.",
   path: "/reglement",
 });
 
@@ -77,7 +77,7 @@ const SECTIONS: RuleSection[] = [
       {
         title: "Langue française",
         description:
-          "Cantale est un serveur francophone : le français est exigé dans le chat public.",
+          "Les messages du chat public doivent être en français.",
         severity: { tone: "gold", label: "Avertissement" },
       },
     ],
@@ -92,19 +92,19 @@ const SECTIONS: RuleSection[] = [
       {
         title: "Respawn libre",
         description:
-          "La Saison 1 n’a pas de vies limitées. Tu réapparais après chaque mort. Tu gardes ton inventaire au Hub et pendant les mini-jeux. En PvP, le butin revient au tueur en Warzone ou dans un claim belligérant pendant un siège. Ailleurs, il tombe au sol.",
+          "Tu peux réapparaître autant de fois que tu veux. Tu gardes ton inventaire au Hub et pendant les mini-jeux. En PvP, le butin revient au tueur en Warzone ou dans un claim belligérant pendant un siège. Ailleurs, il tombe au sol.",
         severity: { tone: "steel", label: "Info" },
       },
       {
-        title: "Le PvP suit le monde",
+        title: "Où le PvP est-il autorisé ?",
         description:
           "Le PvP est interdit au Hub et dans le Monde Ressources. En Warzone, il est ouvert 24 h/24. Dans le Monde Build, il faut un événement PvP global ou une guerre dans les territoires concernés entre 18 h et 22 h, heure de Paris.",
         severity: { tone: "steel", label: "Info" },
       },
       {
-        title: "Bedrock est supporté",
+        title: "Jouer sur Bedrock",
         description:
-          "Les joueurs Bedrock rejoignent dès la Saison 1. La minimap officielle Fabric reste Java uniquement. Les claims se lisent via /r map et les messages d’entrée.",
+          "Sur Bedrock, utilise /r map pour repérer les territoires. Tu reçois aussi un message à l’entrée d’un claim. La mini-carte du mod Fabric est réservée à Java.",
         severity: { tone: "steel", label: "Info" },
       },
       {
@@ -114,11 +114,12 @@ const SECTIONS: RuleSection[] = [
         severity: { tone: "gold", label: "Sanction" },
       },
       {
-        title: "Items custom non craftables",
+        title: "Fabrication des objets personnalisés",
         description: (
           <>
-            Les items forgés s’obtiennent uniquement via <Cmd>/ah</Cmd>, les échanges{" "}
-            <Cmd>/trade</Cmd>, les caisses ou les événements. Aucun craft possible.
+            Tu ne peux pas fabriquer ces objets. Selon l’objet, tu peux l’obtenir dans une caisse,
+            pendant un événement ou avec <Cmd>/shop custom</Cmd>. Tu peux aussi passer par{" "}
+            <Cmd>/ah</Cmd> ou <Cmd>/trade</Cmd>.
           </>
         ),
         severity: { tone: "steel", label: "Info" },
@@ -126,13 +127,13 @@ const SECTIONS: RuleSection[] = [
       {
         title: "Falsification d’items interdite",
         description:
-          "Renommer un item pour imiter un custom item est passible de sanction immédiate.",
+          "Si tu renommes un objet pour le faire passer pour un objet personnalisé, tu risques une sanction immédiate.",
         severity: { tone: "gold", label: "Sanction immédiate" },
       },
       {
         title: "Le système /wanted est légal",
         description:
-          "Mettre une prime sur la tête d’un joueur fait partie intégrante du gameplay. Les chasses à l’homme sont encouragées.",
+          "Tu peux mettre une prime sur la tête d’un joueur ou te lancer à sa recherche pour toucher la récompense.",
         severity: { tone: "steel", label: "Info" },
       },
     ],
@@ -147,15 +148,15 @@ const SECTIONS: RuleSection[] = [
       {
         title: "Noms de royaume appropriés",
         description:
-          "Pas de noms offensants, racistes ou à connotation illégale. La sanction tombe sans avertissement.",
+          "Le staff dissout sans avertissement les royaumes dont le nom est offensant, raciste ou à connotation illégale.",
         severity: { tone: "gold", label: "Dissolution de royaume" },
       },
       {
         title: "Les claims protègent le monde Build",
         description: (
           <>
-            Utilise <Cmd>/r claim</Cmd> (<Cmd>/f claim</Cmd> reste un alias). Hors guerre, un
-            étranger ne pose pas, ne casse pas, n’ouvre pas les coffres.
+            Protège ton terrain avec <Cmd>/r claim</Cmd> ou <Cmd>/f claim</Cmd>. Hors guerre,
+            les joueurs extérieurs au royaume ne peuvent ni poser de blocs, ni en casser, ni ouvrir tes coffres.
           </>
         ),
         severity: { tone: "steel", label: "Info" },
@@ -164,8 +165,9 @@ const SECTIONS: RuleSection[] = [
         title: "Claim renforcé",
         description: (
           <>
-            Un claim peut être renforcé via <Cmd>/r reinforce</Cmd>. En guerre, il ne cède
-            qu’au kit de siège, pendant la fenêtre. Le patrimoine staff reste indestructible.
+            Renforce ton terrain avec <Cmd>/r reinforce</Cmd>. En guerre, il faut un kit de siège
+            pour y casser des blocs, entre 18 h et 22 h. Les constructions classées au patrimoine
+            par le staff restent indestructibles.
           </>
         ),
         severity: { tone: "steel", label: "Info" },
@@ -183,7 +185,7 @@ const SECTIONS: RuleSection[] = [
       {
         title: "Guerre déclarée par les joueurs",
         description:
-          "Un officier déclare, l’autre royaume accepte. Le staff arbitre les litiges, il ne valide pas chaque guerre.",
+          "Un officier déclare la guerre et l’autre royaume accepte. Le staff intervient en cas de litige. Tu n’as pas besoin de son accord préalable.",
         severity: { tone: "steel", label: "Info" },
       },
     ],
@@ -209,7 +211,7 @@ const SECTIONS: RuleSection[] = [
       {
         title: "L’hôtel des ventes est régulé",
         description:
-          "Pas de listings abusifs ou trompeurs. Les admins se réservent le droit de retirer des annonces sans préavis.",
+          "Les annonces abusives ou trompeuses sont interdites. Les administrateurs peuvent retirer des annonces sans préavis.",
         severity: { tone: "steel", label: "Info" },
       },
       {
@@ -238,7 +240,7 @@ const SECTIONS: RuleSection[] = [
     nav: "Couronnes",
     rules: [
       {
-        title: "Les Couronnes ne sont pas des Cantox",
+        title: "Utiliser ses Couronnes et ses Cantox",
         description:
           "Les Couronnes ne se convertissent pas en Cantox. Les spawners et le matériel de siège se paient en Cantox. Consulte /shop custom pour les outils et la Cantalame.",
         severity: { tone: "steel", label: "Info" },
@@ -246,11 +248,11 @@ const SECTIONS: RuleSection[] = [
       {
         title: "Paliers boutique",
         description:
-          "Commun 10, Rare 45, Épique 250, Mythique 1 000 Couronnes. Un article Légendaire passe par un ticket d’or staff / Discord.",
+          "Le prix dépend de la rareté. Compte 10 Couronnes pour un article commun, 45 pour un rare, 250 pour un épique et 1 000 pour un mythique. Pour un article légendaire, contacte le staff sur Discord avec ton ticket d’or.",
         severity: { tone: "steel", label: "Info" },
       },
       {
-        title: "Le confort F2P reste possible",
+        title: "Avantages du prestige P6",
         description:
           "Le prestige joueur P6 permet de voler dans les claims de son royaume et de proposer jusqu’à 22 types d’objets à l’hôtel des ventes.",
         severity: { tone: "steel", label: "Info" },
@@ -273,7 +275,7 @@ const SECTIONS: RuleSection[] = [
       {
         title: "Les décisions du staff sont finales",
         description:
-          "Les contestations se font uniquement via le Discord, jamais en jeu. Une fois tranchée, une décision est définitive.",
+          "Tu peux contester une sanction uniquement sur Discord. Une fois ta demande examinée, la décision du staff est définitive.",
         severity: { tone: "steel", label: "Info" },
       },
       {
@@ -286,8 +288,8 @@ const SECTIONS: RuleSection[] = [
         title: "Signalements via /moderation",
         description: (
           <>
-            Signale un joueur via <Cmd>/moderation</Cmd> ou sur le Discord. Fournis impérativement
-            des preuves — screenshots, vidéo. Sans preuve, pas de traitement.
+            Signale un joueur avec <Cmd>/moderation</Cmd> ou sur Discord. Pour que le staff puisse
+            traiter ton signalement, joins une preuve, par exemple une capture d’écran ou une vidéo.
           </>
         ),
         severity: { tone: "gold", label: "Preuves requises" },
@@ -329,15 +331,15 @@ export default function ReglementPage() {
       {/* ——— En-tête ——— */}
       <header className="flex flex-col gap-5 pb-12">
         <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow">
-          Le registre — loi du serveur
+          Cantale
         </span>
         <h1 className="font-display text-4xl font-semibold leading-[1.05] text-bone sm:text-5xl">
           Règlement
         </h1>
         <p className="max-w-2xl text-base leading-relaxed text-steel">
-          Le non-respect de ces règles entraîne des sanctions allant du mute au bannissement
-          définitif. Aucune exception. En jouant sur Cantale, tu acceptes ce règlement dans son
-          intégralité.
+          En jouant sur Cantale, tu acceptes l’ensemble de ce règlement. Les règles s’appliquent
+          à tous les joueurs. Selon la gravité de l’infraction, la sanction peut aller du mute
+          au bannissement définitif.
         </p>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-iron-line/60 pt-5">
           <span className="font-tech text-[10px] uppercase tracking-[0.24em] text-steel">

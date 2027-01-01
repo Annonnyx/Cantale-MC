@@ -1,7 +1,7 @@
 /** Squelette de page data — affiché pendant le fetch MySQL (loading.tsx). */
 export function RegistreLoading({
-  kicker = "Registre",
-  label = "Le registre se charge…",
+  kicker = "Cantale",
+  label = "Chargement…",
 }: {
   kicker?: string;
   label?: string;

@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = publicPageMetadata({
   title: "Recrutement",
   description:
-    "Équipe CANTALE (staff en jeu) et candidatures : modération, réseaux, graphisme, build/3D, développement, animation. Ticket privé avec la direction.",
+    "Consulte les postes ouverts sur Cantale et envoie ta candidature à l’équipe. Tu recevras une réponse sur Discord.",
   path: "/recrutement",
 });
 
@@ -20,17 +20,17 @@ const PROCESS_STEPS = [
   {
     num: "01",
     title: "Tu postules",
-    text: "Quatre étapes, cinq minutes. Dis-nous qui tu es, ce que tu sais faire, et ce que tu veux apporter au serveur.",
+    text: "Présente-toi et explique ce que tu aimerais faire sur Cantale. Si tu as déjà travaillé sur un projet similaire, montre-nous un exemple.",
   },
   {
     num: "02",
     title: "Un ticket s'ouvre",
-    text: "Ta candidature crée un salon privé sur le Discord, visible uniquement par la direction — et par toi si tu es connecté.",
+    text: "À l’envoi, un salon privé s’ouvre sur le Discord de Cantale. Si tu es connecté avec Discord, tu y as accès avec la direction.",
   },
   {
     num: "03",
     title: "La direction répond",
-    text: "Chaque candidature est lue. La réponse arrive dans le ticket, généralement sous sept jours, avec un échange si besoin.",
+    text: "La direction te répond dans ce salon, en général sous sept jours. Elle peut aussi te poser quelques questions sur ta candidature.",
   },
 ] as const;
 
@@ -85,15 +85,15 @@ export default async function RecrutementPage() {
       {/* ——— En-tête ——— */}
       <header className="flex flex-col gap-5 pb-12">
         <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow">
-          Registre — Recrutement
+          Recrutement
         </span>
         <h1 className="max-w-3xl font-display text-4xl font-semibold leading-[1.05] text-bone sm:text-5xl">
-          L&apos;équipe se construit comme le serveur : par l&apos;effort.
+          Rejoindre l’équipe de Cantale
         </h1>
         <p className="max-w-2xl text-base leading-relaxed text-steel">
-          Cantale cherche des membres d&apos;équipe qui tiennent leurs promesses. Pas de
-          CV pompeux ni de formulaire à l&apos;ancienne : une candidature claire, lue par
-          la direction, qui débouche sur un vrai échange.
+          On cherche des modérateurs, des builders et des développeurs. Tu peux aussi
+          nous aider à préparer les événements, à créer les visuels du serveur ou à
+          publier des vidéos sur les réseaux.
         </p>
         <p className="font-tech text-[10px] uppercase tracking-[0.22em] text-steel">
           <a href="#equipe" className="text-ember-glow hover:text-bone">
@@ -120,9 +120,9 @@ export default async function RecrutementPage() {
           <SectionHeading
             id="equipe-title"
             num="01"
-            kicker="En place"
+            kicker="Minecraft et Discord"
             title="L'équipe"
-            intro="Grades Minecraft et rôles Discord staff réels (direction, développeur, admin, support, builder, monteur, graphiste). Aucun nom inventé — partenaires et creators sont sur /partenariats."
+            intro="Les membres de l’équipe sont regroupés par grade en jeu et par rôle sur Discord."
           />
           <div className="reveal pt-8">
             <EquipeRoster groups={equipeGroups} />
@@ -134,9 +134,9 @@ export default async function RecrutementPage() {
           <SectionHeading
             id="postes-title"
             num="02"
-            kicker="Les postes"
-            title="Six portes d'entrée"
-            intro="Chaque poste compte. Choisis celui où tu seras réellement utile — une candidature précise vaut dix candidatures larges."
+            kicker="Recrutement"
+            title="Postes ouverts"
+            intro="Choisis le poste qui t’intéresse. Les questions du formulaire dépendent de ton choix."
           />
           <div className="reveal reveal-stagger grid gap-4 pt-8 md:grid-cols-2 lg:grid-cols-3">
             {RECRUITMENT_ROLES.map((role) => (
@@ -168,9 +168,9 @@ export default async function RecrutementPage() {
           <SectionHeading
             id="deroule-title"
             num="03"
-            kicker="Le déroulé"
-            title="Ce qui se passe après l'envoi"
-            intro="Pas de boîte noire : ta candidature atterrit dans un ticket privé, et tu sais exactement qui la lit."
+            kicker="Candidature"
+            title="Comment postuler"
+            intro="On utilise Discord pour échanger avec toi en privé et te donner notre réponse."
           />
           <ol className="reveal reveal-stagger grid gap-4 pt-8 md:grid-cols-3">
             {PROCESS_STEPS.map((item) => (
@@ -200,8 +200,8 @@ export default async function RecrutementPage() {
             title="Déposer ta candidature"
             intro={
               discordName
-                ? `Connecté en tant que ${discordName} — le ticket Discord te sera accessible directement.`
-                : "Connecte-toi avec Discord avant d'envoyer pour suivre ton ticket en direct — sinon, la direction te répondra dans le salon."
+                ? `Tu auras accès au ticket avec ton compte Discord ${discordName}.`
+                : "Pour accéder à ton ticket, connecte-toi avec Discord avant d’envoyer ta candidature."
             }
           />
           <div className="pt-8">

@@ -139,9 +139,7 @@ export function ClassementsClient({ metric, period, result, viewerUuid }: Props)
 
       {fallback && period !== "total" && (
         <p className="border border-iron-line bg-iron px-5 py-3.5 text-sm leading-relaxed text-steel">
-          L&apos;historique de cette période n&apos;est pas encore alimenté — le relevé
-          quotidien du registre vient seulement de commencer. Le classement général est
-          affiché à la place.
+          On affiche le classement général en attendant les premiers relevés de cette période.
         </p>
       )}
 
@@ -180,19 +178,17 @@ export function ClassementsClient({ metric, period, result, viewerUuid }: Props)
         </aside>
       ) : viewer === null ? (
         <p className="border border-iron-line bg-iron px-5 py-3.5 text-sm leading-relaxed text-steel">
-          Ton nom n&apos;est pas encore inscrit dans le registre — rejoins le serveur pour
-          ouvrir ta page.
+          Connecte-toi au serveur Minecraft pour créer ton profil.
         </p>
       ) : null}
 
       {entries.length === 0 ? (
         <div className="border border-iron-line bg-iron p-8">
           <p className="font-display text-xl font-semibold text-bone">
-            Aucun nom n&apos;est classé pour l&apos;instant.
+            Personne n’est encore classé.
           </p>
           <p className="mt-2 text-sm leading-relaxed text-steel">
-            Le registre n&apos;a encore rien mesuré sur cette métrique — les premiers chiffres
-            arrivent avec les premiers combats.
+            Les premiers résultats apparaîtront ici.
           </p>
         </div>
       ) : (
@@ -271,7 +267,7 @@ export function ClassementsClient({ metric, period, result, viewerUuid }: Props)
 
           {period !== "total" && !fallback && (
             <p className="font-tech text-[10px] uppercase tracking-[0.24em] text-steel">
-              Progression mesurée à partir des relevés quotidiens du registre.
+              La progression est calculée à partir des relevés quotidiens.
             </p>
           )}
         </>

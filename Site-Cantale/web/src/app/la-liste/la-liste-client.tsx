@@ -92,7 +92,7 @@ export function LaListeClient({ players }: { players: DeadPlayer[] }) {
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 font-tech text-[10px] uppercase tracking-[0.24em] text-steel">
-            Ordre du registre
+            Trier par
           </legend>
           <div className="flex gap-2">
             {(
@@ -130,7 +130,7 @@ export function LaListeClient({ players }: { players: DeadPlayer[] }) {
         <div className="border border-iron-line bg-iron p-8">
           <p className="font-display text-xl font-semibold text-bone">Aucun nom ne répond.</p>
           <p className="mt-2 text-sm leading-relaxed text-steel">
-            Ce pseudo n&apos;est pas gravé dans le registre — tant mieux pour lui.
+            Aucun joueur ne correspond à ce pseudo.
           </p>
         </div>
       ) : (
@@ -201,7 +201,7 @@ export function LaListeClient({ players }: { players: DeadPlayer[] }) {
 
       {pageCount > 1 && (
         <nav
-          aria-label="Pagination du registre"
+          aria-label="Pages de la liste"
           className="flex items-center justify-between gap-4"
         >
           <button
@@ -289,8 +289,7 @@ function MemorialPanel({ player, onClose }: { player: DeadPlayer; onClose: () =>
             </div>
             <LifeNotches lives={0} />
             <p className="text-sm leading-relaxed text-steel">
-              Mort définitive le {formatDeathDate(player.lastDeath)}. Trois encoches brisées —
-              le registre garde le nom, le serveur garde le silence.
+              Dernière vie perdue le {formatDeathDate(player.lastDeath)}.
             </p>
             <Link
               href={playerProfilePath(player.uuid)}

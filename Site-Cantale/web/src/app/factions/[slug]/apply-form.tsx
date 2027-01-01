@@ -50,12 +50,11 @@ export function ApplyForm({ slug, factionName }: { slug: string; factionName: st
       <div className="flex flex-col items-start gap-4 border border-ember/60 bg-iron p-6 sm:p-8">
         <Stamp tone="gold">Transmise</Stamp>
         <p className="font-display text-xl font-semibold text-bone">
-          Candidature déposée dans le registre.
+          Candidature envoyée
         </p>
         <p className="max-w-xl text-sm leading-relaxed text-steel">
-          Le chef de <span className="text-bone">{factionName}</span> la verra dans son
-          panneau. S&apos;il t&apos;accepte, tu rejoins le royaume en jeu dans la minute —
-          connecte-toi pour le savoir.
+          Le chef de <span className="text-bone">{factionName}</span> peut maintenant lire
+          ta candidature. S’il l’accepte, tu rejoindras le royaume en jeu dans la minute.
         </p>
       </div>
     );
@@ -86,8 +85,7 @@ export function ApplyForm({ slug, factionName }: { slug: string; factionName: st
           Candidature — {factionName}
         </span>
         <p className="text-sm leading-relaxed text-steel">
-          Quelques lignes suffisent : qui tu es, ce que tu sais faire, ce que tu viens
-          chercher. Une seule candidature en attente à la fois.
+          Présente-toi en quelques lignes. Tu ne peux avoir qu’une candidature en attente à la fois.
         </p>
       </div>
 

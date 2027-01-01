@@ -15,29 +15,29 @@ const STEPS: Record<Edition, { title: string; text: string }[]> = {
   java: [
     {
       title: "Ouvre Minecraft Java",
-      text: `Version ${JAVA_VERSION}. Les clients 1.21 et suivants passent aussi.`,
+      text: `On te conseille ${JAVA_VERSION}. Tu peux aussi jouer à partir de la version 1.21.`,
     },
     {
       title: "Ajoute le serveur",
-      text: `Multijoueur → Ajouter un serveur. Adresse ${SERVER_IP}, port ${JAVA_PORT}.`,
+      text: `Dans « Multijoueur », clique sur « Ajouter un serveur » et saisis ${SERVER_IP}:${JAVA_PORT}.`,
     },
     {
       title: "Connecte-toi",
-      text: "Le hub, le tutoriel et le kit t'accueillent dès la première connexion.",
+      text: "À ta première connexion, tu reçois ton kit au Hub. Tape /guide pour commencer.",
     },
   ],
   bedrock: [
     {
       title: "Ouvre Minecraft Bedrock",
-      text: `Version ${BEDROCK_VERSION}, mise à jour depuis le store de ta plateforme.`,
+      text: `Vérifie ta version avant de jouer. Cantale accepte ${BEDROCK_VERSION}.`,
     },
     {
       title: "Ajoute le serveur",
-      text: `Jouer → Serveurs → Ajouter. Adresse ${SERVER_IP}, port ${BEDROCK_PORT}.`,
+      text: `Dans « Jouer », puis « Serveurs », ajoute ${SERVER_IP} et indique le port ${BEDROCK_PORT}.`,
     },
     {
       title: "Connecte-toi",
-      text: "Même monde que Java. Pas de minimap Fabric : les territoires restent lisibles en jeu.",
+      text: "Tu retrouves les joueurs Java sur le même serveur. Tape /r map pour voir les territoires.",
     },
   ],
 };

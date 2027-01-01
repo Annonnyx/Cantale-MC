@@ -22,7 +22,7 @@ export async function CmsHome() {
               id="cms-home-title"
               className="font-display text-4xl font-semibold leading-[1.05] text-bone sm:text-5xl"
             >
-              Le registre public.
+              Les annonces de l’équipe
             </h2>
             <Link
               href="/actualites"

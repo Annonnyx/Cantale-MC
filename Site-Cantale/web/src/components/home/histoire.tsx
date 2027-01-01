@@ -6,28 +6,26 @@ export function Histoire() {
       <div className="mx-auto grid w-full max-w-7xl gap-12 px-5 py-24 sm:px-8 sm:py-32 lg:grid-cols-[1fr_1.6fr]">
         <div className="reveal flex flex-col gap-4">
           <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow">
-            Le registre
+            Cantale
           </span>
           <h2 id="histoire-title" className="font-display text-4xl font-semibold leading-[1.05] text-bone sm:text-5xl">
-            Forgé, pas codé.
+            À propos
           </h2>
         </div>
 
         <div className="reveal flex flex-col gap-6 text-base leading-relaxed text-steel">
           <p>
-            CANTALE est né d&apos;un plugin entièrement développé pour le serveur. La
-            Saison 1 ouvre une page blanche : nouveaux mondes, nouvelle identité,
-            joueurs à zéro.
+            Cantale est un serveur Minecraft de survie francophone. On a développé notre
+            propre plugin pour gérer les royaumes, les quêtes et les guerres.
           </p>
           <p>
-            Ici, on construit un royaume, on farme, on commerce, on se bat en Warzone
-            et on siège le soir. On réapparaît librement après une mort. Les territoires
-            protègent les bases hors guerre. Java vanilla, Bedrock et le mod Fabric optionnel partagent
-            le même serveur.
+            La première saison dure 90 jours. Tu peux passer la soirée à construire
+            avec tes amis pendant que les autres se battent en Warzone. Si ton
+            royaume entre en guerre, les sièges ont lieu entre 18 h et 22 h, heure de Paris.
           </p>
           <p>
-            Le registre consigne les royaumes, les classements et les saisons. Le
-            reste appartient à ceux qui entrent dans la forge.
+            Les joueurs Java et Bedrock peuvent rejoindre le même royaume. Aucun mod
+            n’est obligatoire. Sur Java, le mod Fabric de Cantale ajoute une mini-carte.
           </p>
           <div className="flex flex-wrap gap-4 pt-2">
             <SlideTextButton

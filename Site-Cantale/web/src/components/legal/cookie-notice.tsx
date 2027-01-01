@@ -42,8 +42,8 @@ export function CookieNotice() {
     >
       <div className="mx-auto flex max-w-7xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
         <p className="max-w-3xl text-sm leading-relaxed text-steel-light">
-          Cookies techniques uniquement (connexion Discord / sécurité OAuth). Pas
-          d&apos;analytics ni de pubs.{" "}
+          Cantale utilise uniquement les cookies nécessaires pour te connecter avec Discord
+          et sécuriser ta session.{" "}
           <Link
             href="/cookies"
             className="text-bone underline decoration-iron-line underline-offset-4 hover:text-ember-glow"

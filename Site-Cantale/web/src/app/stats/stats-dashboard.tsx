@@ -172,13 +172,13 @@ export function StatsDashboard({ data }: { data: StatsPayload }) {
         </div>
         <div className="relative flex flex-col gap-5">
           <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow">
-            Observatoire — Saison 1
+            Saison 1
           </span>
           <h1 className="font-display text-4xl font-semibold leading-[1.05] text-bone sm:text-5xl">
             Statistiques
           </h1>
           <SplitText
-            text="Le registre compte. Les courbes s'ouvriront avec les relevés."
+            text="Suis la fréquentation du serveur et les progrès des royaumes pendant la saison."
             tag="p"
             trigger="load"
             effect="fade"
@@ -187,15 +187,14 @@ export function StatsDashboard({ data }: { data: StatsPayload }) {
           />
           <SplitFlapText text={flapText} length={14} className="text-bone" tileClassName="bg-ash text-bone" />
           <p className="max-w-2xl text-sm leading-relaxed text-steel">
-            Respawn libre en Saison 1. Les Couronnes restent distinctes des Cantox, et ne sont
-            jamais vendues comme monnaie de jeu. Les tableaux ci-dessous lisent le registre
-            réel ; une case à zéro veut dire « pas encore de relevé », pas un score inventé.
+            Choisis une période pour voir comment évoluent le temps de jeu, les votes et les Cantox
+            en circulation. Certains compteurs affichent zéro avant le premier relevé.
           </p>
         </div>
       </header>
 
       <div className="mt-8 flex flex-col gap-4 border border-iron-line bg-iron p-5">
-        <span className="font-tech text-[10px] uppercase tracking-[0.24em] text-steel">Filtres du registre</span>
+        <span className="font-tech text-[10px] uppercase tracking-[0.24em] text-steel">Filtres</span>
         <div className="flex flex-wrap gap-2">
           {PERIODS.map((entry) => (
             <FilterChip key={entry.id} active={period === entry.id} onClick={() => setPeriod(entry.id)}>
@@ -235,14 +234,14 @@ export function StatsDashboard({ data }: { data: StatsPayload }) {
         </div>
         {period !== "total" && !data.snapshots.available ? (
           <p className="text-sm text-steel">
-            Les périodes jour / semaine / mois s&apos;appuient sur les snapshots quotidiens.
-            En attendant, les cumuls de saison restent affichés, et les courbes restent à zéro.
+            On n’a pas encore de relevés quotidiens pour cette période. Les totaux couvrent
+            toute la saison.
           </p>
         ) : null}
       </div>
 
       <div className="pt-14">
-        <Section kicker="01 — Temps réel" title="Le pouls du serveur">
+        <Section kicker="01 — Temps réel" title="État du serveur">
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <StatsKpi
               label="Joueurs en ligne"
@@ -275,7 +274,7 @@ export function StatsDashboard({ data }: { data: StatsPayload }) {
             <StatsKpi
               label="Couronnes"
               value={data.economy.couronnes}
-              emptyNote="Solde boutique — bientôt"
+              emptyNote="Solde indisponible"
             />
           </div>
         </Section>
@@ -289,7 +288,7 @@ export function StatsDashboard({ data }: { data: StatsPayload }) {
               max={data.live.max ?? 100}
               name="En ligne"
               empty={occupancyEmpty}
-              emptyLabel="Serveur muet — la jauge attend le prochain statut."
+              emptyLabel="Impossible de récupérer le nombre de joueurs en ligne."
             />
             <GaugeCard
               kicker="Mondes S1"
@@ -302,22 +301,22 @@ export function StatsDashboard({ data }: { data: StatsPayload }) {
             />
             <GaugeCard
               kicker="Sessions"
-              title="Sessions consignées"
+              title="Sessions de jeu"
               value={data.sessions.count ?? 0}
               max={Math.max(1, data.players.unique)}
               name="Sessions"
               empty
-              emptyLabel="Aucun journal de sessions — compteur prêt."
+              emptyLabel="Aucune session enregistrée."
             />
           </div>
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             <LineCard
-              kicker="Snapshots"
+              kicker="Relevés quotidiens"
               title="Temps de jeu cumulé"
               labels={playtimeSeries.dates.map(shortDate)}
               series={[{ name: "Secondes", values: playtimeSeries.values, area: true }]}
               empty={snapshotsEmpty}
-              emptyLabel="Série vide — les snapshots quotidiens rempliront cette courbe."
+              emptyLabel="Aucun relevé du temps de jeu pour cette période."
             />
             <RadarCard
               kicker="Quatre mondes"
@@ -385,22 +384,22 @@ export function StatsDashboard({ data }: { data: StatsPayload }) {
             <StatsKpi
               label="Taxe HDV 5 %"
               value={null}
-              emptyNote="Cumul de taxe pas encore consigné"
+              emptyNote="Total des taxes indisponible"
             />
             <StatsKpi
               label="Boutique Couronnes"
               value={null}
-              emptyNote="Checkout bientôt — jamais de Cantox"
+              emptyNote="Paiements en euros indisponibles"
             />
           </div>
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             <LineCard
-              kicker="Snapshots"
+              kicker="Relevés quotidiens"
               title="Cantox en circulation"
               labels={cantoxSeries.dates.map(shortDate)}
               series={[{ name: "Cantox", values: cantoxSeries.values, area: true }]}
               empty={!data.snapshots.available || data.snapshots.cantox.empty}
-              emptyLabel="Série vide — aucun snapshot Cantox pour cette période."
+              emptyLabel="Aucun relevé de Cantox pour cette période."
             />
             <DonutCard
               kicker="Répartition"
@@ -433,7 +432,7 @@ export function StatsDashboard({ data }: { data: StatsPayload }) {
                 { source: "Circulation", target: "HDV affiché", value: data.economy.hdvListedValue },
               ]}
               empty={data.economy.kingdomBanks + data.economy.hdvListedValue <= 0}
-              emptyLabel="Aucun flux Cantox consigné — le sankey attend banques et HDV."
+              emptyLabel="Aucun mouvement de Cantox enregistré."
             />
           </div>
         </Section>
@@ -537,7 +536,7 @@ export function StatsDashboard({ data }: { data: StatsPayload }) {
           </div>
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             <LineCard
-              kicker="Snapshots"
+              kicker="Relevés quotidiens"
               title="Kills et morts"
               labels={killsSeries.dates.map(shortDate)}
               series={[
@@ -545,7 +544,7 @@ export function StatsDashboard({ data }: { data: StatsPayload }) {
                 { name: "Morts", values: deathsSeries.values, area: true },
               ]}
               empty={!data.snapshots.available || (data.snapshots.kills.empty && data.snapshots.deaths.empty)}
-              emptyLabel="Série vide — kills et morts s'écriront avec les snapshots."
+              emptyLabel="Aucune donnée sur les éliminations et les morts pour cette période."
             />
             <DonutCard
               kicker="Dernière mort"
@@ -589,7 +588,7 @@ export function StatsDashboard({ data }: { data: StatsPayload }) {
               empty={data.votes.total <= 0}
             />
             <LineCard
-              kicker="Snapshots"
+              kicker="Relevés quotidiens"
               title="Votes cumulés"
               labels={votesSeries.dates.map(shortDate)}
               series={[{ name: "Votes", values: votesSeries.values, area: true }]}
@@ -624,7 +623,7 @@ export function StatsDashboard({ data }: { data: StatsPayload }) {
                 { source: "Joueurs uniques", target: "En royaume", value: data.kingdoms.members },
               ]}
               empty={sankeyPlayerEmpty}
-              emptyLabel="Aucun joueur consigné — le sankey attend le registre."
+              emptyLabel="Aucune donnée sur les joueurs pour le moment."
             />
             <HeatmapCard
               kicker="28 derniers jours"
@@ -696,12 +695,11 @@ export function StatsDashboard({ data }: { data: StatsPayload }) {
             />
           </div>
           <p className="mt-4 text-sm text-steel">
-            Les quatre tableaux de royaume restent à zéro tant que `/top` S1 n&apos;écrit pas
-            les scores. Aucun classement n&apos;est inventé ici.
+            Tu peux aussi consulter les quatre classements des royaumes en jeu avec <code>/top</code>.
           </p>
         </Section>
 
-        <Section kicker="10 — Records" title="Les limites du registre">
+        <Section kicker="10 — Records" title="Records de la saison">
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="card-soft flex flex-col gap-2 border border-gold bg-iron p-6">
               <span className="font-tech text-[10px] uppercase tracking-[0.24em] text-gold">

@@ -5,7 +5,7 @@ import { publicPageMetadata } from "@/lib/site-seo";
 export const metadata: Metadata = publicPageMetadata({
   title: "Saison 1",
   description:
-    "Saison 1 de CANTALE : survie et royaumes, respawn libre, quatre mondes, quatre classements. Plus de vies limitées.",
+    "Découvre les mondes, les règles de réapparition et les classements des royaumes pour la première saison de Cantale.",
   path: "/saison",
 });
 
@@ -32,7 +32,7 @@ export default function SaisonPage() {
         {[
           { title: "Respawn libre", text: "Tu réapparais sans limite. En Warzone, le vainqueur récupère le butin. En mini-jeu, tu conserves ton inventaire." },
           { title: "Quatre mondes", text: "Le Hub accueille les joueurs. Le Monde Build abrite les royaumes, le Monde Ressources permet de récolter sans PvP et la Warzone reste ouverte 24 h/24." },
-          { title: "Quatre tableaux", text: "Chaque royaume progresse dans les classements PvP, Build, Économie et Événements." },
+          { title: "Classements des royaumes", text: "Chaque royaume progresse dans les classements PvP, Build, Économie et Événements." },
         ].map((card) => (
           <article key={card.title} className="border border-iron-line bg-iron p-6">
             <h2 className="font-display text-xl font-semibold text-bone">{card.title}</h2>

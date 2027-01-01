@@ -503,7 +503,7 @@ export function MapExplorer({
           >
             {!claimsReady && (
               <p className="pointer-events-none absolute left-3 top-3 z-[1000] font-tech text-[10px] uppercase tracking-[0.22em] text-steel">
-                Territoires en cours de lecture…
+                Chargement des territoires…
               </p>
             )}
           <div className="absolute right-3 top-3 z-[1000] flex flex-wrap justify-end gap-2">

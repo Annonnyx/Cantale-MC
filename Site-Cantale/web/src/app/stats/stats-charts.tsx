@@ -35,7 +35,7 @@ export function ChartShell({
   kicker,
   title,
   empty,
-  emptyLabel = "Aucun relevé pour l'instant — les axes restent prêts.",
+  emptyLabel = "Aucun relevé pour cette période.",
   children,
   className = "",
 }: {
@@ -78,7 +78,7 @@ export function RankingCard({
       kicker={`Top 10 — ${title}`}
       title={title}
       empty={empty}
-      emptyLabel={rows === null ? "Données indisponibles." : "Aucun classement mesuré pour l'instant."}
+      emptyLabel={rows === null ? "Données indisponibles." : "Aucun résultat pour cette période."}
     >
       <CantaleChart
         option={rankingBarOption(labels, values, series)}
@@ -231,7 +231,7 @@ export function HeatmapCard({
       kicker={kicker}
       title={title}
       empty={empty}
-      emptyLabel="Aucun message consigné — la grille horaire reste vide."
+      emptyLabel="Aucun message enregistré."
       className="lg:col-span-2"
     >
       <CantaleChart option={heatmapOption(hours, days, cells)} label={title} className="h-80 w-full" />
@@ -295,7 +295,7 @@ export function SankeyCard({
               </span>
             ))}
           </div>
-          <p className="text-sm text-steel">Les flux se dessineront dès qu&apos;un volume réel sera consigné.</p>
+          <p className="text-sm text-steel">Il n’y a pas encore assez de données pour afficher ce graphique.</p>
         </div>
       )}
     </ChartShell>

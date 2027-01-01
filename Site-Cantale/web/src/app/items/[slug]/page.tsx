@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   if (!item || isDeprecatedItem(slug)) return { title: "Item introuvable" };
   return publicPageMetadata({
     title: item.name,
-    description: `${item.tagline} — ${RARITY_LABELS[item.rarity]}, ${CATEGORY_LABELS[item.category].toLowerCase()} forgé sur CANTALE.`,
+    description: `${item.tagline} Voici comment obtenir cet objet sur Cantale et t’en servir en jeu.`,
     path: `/items/${item.slug}`,
   });
 }

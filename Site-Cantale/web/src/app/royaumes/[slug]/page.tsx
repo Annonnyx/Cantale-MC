@@ -187,11 +187,10 @@ export default async function KingdomPage({ params }: FactionPageProps) {
       <main className="mx-auto w-full max-w-7xl px-5 pb-24 pt-28 sm:px-8 sm:pt-32">
         <div className="flex flex-col items-start gap-4 border border-iron-line bg-iron p-8 sm:p-10">
           <p className="font-display text-xl font-semibold text-bone">
-            Les archives ne répondent pas.
+            Impossible de charger ce royaume pour le moment.
           </p>
           <p className="max-w-xl text-sm leading-relaxed text-steel">
-            Le registre des royaumes est injoignable pour l&apos;instant. Recharge la
-            page dans un instant — rien n&apos;est perdu, seulement indisponible.
+            Impossible de charger ce royaume. Réessaie dans un instant.
           </p>
         </div>
       </main>
@@ -231,14 +230,14 @@ export default async function KingdomPage({ params }: FactionPageProps) {
   const description =
     settings.customDescription?.trim() ||
     faction.description?.trim() ||
-    "Ce royaume n'a pas encore dicté sa parole au registre.";
+    "Ce royaume n’a pas encore de description.";
 
   const slugParam = encodeURIComponent(faction.name.toLowerCase().replace(/\s+/g, "-"));
   const prestigeValue =
     faction.prestige === null ? "—" : formatKingdomPrestige(faction.prestige);
   const prestigeNote =
     faction.prestige === null
-      ? "Le prestige de ce royaume n'est pas encore lisible dans le registre."
+      ? "Le niveau de prestige est indisponible."
       : kingdomPrestigeTier(faction.prestige) >= 5
         ? `Palier maximal R5. Claims autorisés : ${kingdomMaxClaims(faction.prestige)}.`
         : `Prochain palier à ${NUMBER_FORMATTER.format(nextKingdomPrestigeThreshold(faction.prestige))} points. Claims autorisés : ${kingdomMaxClaims(faction.prestige)}.`;
@@ -298,7 +297,7 @@ export default async function KingdomPage({ params }: FactionPageProps) {
         <h2 className="mt-3 font-display text-3xl font-semibold text-bone">Alliances et guerres</h2>
         {!diplomacy.available ? (
           <p className="mt-6 border border-iron-line bg-iron p-6 text-sm leading-relaxed text-steel">
-            La diplomatie n&apos;est pas encore lisible dans le registre.
+            Impossible de charger les alliances et les guerres de ce royaume.
           </p>
         ) : (
           <div className="mt-6 grid gap-4 md:grid-cols-2">
@@ -343,7 +342,7 @@ export default async function KingdomPage({ params }: FactionPageProps) {
           </ul>
         ) : (
           <p className="mt-8 border border-iron-line bg-iron p-6 text-sm leading-relaxed text-steel">
-            Aucun membre lisible pour l&apos;instant — les archives ne répondent peut-être plus.
+            La liste des membres est indisponible pour le moment.
           </p>
         )}
       </section>

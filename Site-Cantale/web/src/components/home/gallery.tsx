@@ -45,7 +45,7 @@ export function Gallery() {
             id="galerie-title"
             className="font-display text-4xl font-semibold leading-[1.05] text-bone sm:text-5xl"
           >
-            Cantale en images.
+            Cantale en images
           </h2>
         </div>
         <GalleryLightbox images={images} />

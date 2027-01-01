@@ -16,8 +16,8 @@ export function ZonePreview({ zones, pickaxe }: { zones: number[]; pickaxe: bool
         </h2>
         <p className="mt-2 text-steel-light">
           {pickaxe
-            ? "En jeu, maintiens Maj et fais un clic droit pour changer de mode."
-            : "Compare la variante de précision et l’outil standard."}
+            ? "Choisis une taille pour voir la zone que chaque modèle peut creuser en un coup."
+            : "Le Multi-Cantool casse uniquement le bloc que tu vises."}
         </p>
         <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Dimensions de la zone">
           {zones.map((n) => (

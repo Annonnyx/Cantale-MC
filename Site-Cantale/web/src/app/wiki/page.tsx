@@ -8,7 +8,7 @@ import { WikiSearch } from "./wiki-search";
 export const metadata: Metadata = publicPageMetadata({
   title: "Wiki",
   description:
-    "Le guide illustré de CANTALE. Retrouve les commandes, les royaumes, les quatre mondes, l’économie, les événements et les items forgés.",
+    "Comment créer ton royaume, protéger ta base ou dépenser tes Cantox ? Le wiki de Cantale regroupe les commandes et les règles de la saison 1.",
   path: "/wiki",
 });
 

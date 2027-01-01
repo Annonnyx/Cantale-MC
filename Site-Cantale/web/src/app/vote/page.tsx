@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = publicPageMetadata({
   title: "Vote",
   description:
-    "Vote pour CANTALE sur les sites partenaires : Cantox modéré, clé Vote, parfois quelques Couronnes. Les votes ne décident pas les classements de royaume.",
+    "Vote pour Cantale sur les sites partenaires et récupère tes récompenses en jeu avec /vote claim.",
   path: "/vote",
 });
 
@@ -50,7 +50,7 @@ function PersonalStats({ stats, username }: { stats: VoteStats; username: string
     >
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h2 id="vote-stats" className="font-display text-2xl font-semibold text-bone">
-          Ton registre de vote
+          Tes votes
         </h2>
         <span className="font-tech text-[10px] uppercase tracking-[0.24em] text-steel">
           {username}
@@ -77,12 +77,12 @@ function GlobalRewards() {
       aria-labelledby="vote-recompenses"
       className="border-t border-iron-line/60 pt-14"
     >
-      <Kicker>Au-delà du vote</Kicker>
+      Votes du serveur
       <h2
         id="vote-recompenses"
         className="mt-3 font-display text-3xl font-semibold text-bone"
       >
-        Récompenses du registre
+        Les récompenses de vote
       </h2>
       <div className="mt-8 grid gap-4 lg:grid-cols-3">
         <div className="flex flex-col gap-3 border border-iron-line bg-iron p-6">
@@ -91,9 +91,7 @@ function GlobalRewards() {
           </span>
           <p className="text-sm leading-relaxed text-steel">
             Quand le serveur atteint{" "}
-            <span className="text-bone">50 votes dans la journée</span>, une VoteParty
-            s&apos;ouvre. Chaque vote rapproche tout le monde du compteur. La récompense
-            reste du confort et de l&apos;économie, jamais un avantage PvP.
+            <span className="text-bone">50 votes dans la journée</span>, la Vote Party commence.
           </p>
         </div>
         <div className="flex flex-col gap-3 border border-iron-line bg-iron p-6">
@@ -101,9 +99,8 @@ function GlobalRewards() {
             Paliers individuels
           </span>
           <p className="text-sm leading-relaxed text-steel">
-            Les paliers individuels restent des récompenses de vote : Cantox, clés
-            et éventuellement quelques Couronnes. Aucun palier ne donne de dégâts,
-            d&apos;armure ou d&apos;avantage d&apos;event.
+            En cumulant les votes, tu peux gagner des Cantox, des clés
+            et parfois des Couronnes.
           </p>
         </div>
         <div className="flex flex-col gap-3 border border-iron-line bg-iron p-6">
@@ -111,9 +108,7 @@ function GlobalRewards() {
             Classement mensuel
           </span>
           <p className="text-sm leading-relaxed text-steel">
-            Le compteur mensuel encourage le vote régulier. Les récompenses de tête
-            restent dans le cadre Saison 1 : économie, clés, cosmétiques. Elles ne
-            pèsent pas sur les quatre classements de royaume.
+            Tape /vote top en jeu pour consulter le classement du mois. Les meilleurs votants peuvent gagner des Cantox, des clés ou des cosmétiques.
           </p>
         </div>
       </div>
@@ -156,14 +151,13 @@ export default async function VotePage() {
   return (
     <main className="mx-auto w-full max-w-7xl px-5 pb-24 pt-28 sm:px-8 sm:pt-32">
       <header className="flex flex-col gap-4 pb-14">
-        <Kicker>Registre — Soutien</Kicker>
+        <Kicker>Soutenir Cantale</Kicker>
         <h1 className="font-display text-4xl font-semibold leading-[1.05] text-bone sm:text-5xl">
           Vote
         </h1>
         <p className="max-w-2xl text-base leading-relaxed text-steel">
-          Trois sites, trois liens. Chaque vote donne un Cantox modéré, une clé Vote,
-          et parfois quelques Couronnes. Les votes ne décident pas les classements de
-          royaume : ils restent un bonus d&apos;ambiance, plafonné à 5 %.
+          Choisis un site partenaire et vote avec ton pseudo Minecraft. De retour en jeu,
+          tape /vote claim pour récupérer tes récompenses.
         </p>
       </header>
 

@@ -4,22 +4,22 @@ const WORLDS = [
   {
     name: "Hub",
     role: "Sanctuaire",
-    text: "Apparition, boutiques, personnages, tutoriel. Pas de combat, pas de faim.",
+    text: "Tu arrives ici avec ton kit de départ. Tape /guide pour suivre le tutoriel ou va voir les boutiques. Au Hub, ta barre de faim reste pleine et le PvP est désactivé.",
   },
   {
     name: "Monde Build",
     role: "Royaumes",
-    text: "Bâtis ta base et protège tes terres. Le PvP y est limité aux guerres et aux événements prévus.",
+    text: "C’est ici que tu peux poser tes homes et protéger ta base. Le PvP est limité aux guerres et aux événements prévus.",
   },
   {
     name: "Monde Ressources",
     role: "Farm",
-    text: "Mine et récolte. Aucun territoire protégé. PvP interdit. Remise à zéro annoncée.",
+    text: "Tu peux miner ici sans risquer de te faire attaquer par un joueur. Les filons se renouvellent toutes les 6 h. Tu ne peux pas y réserver de terrain.",
   },
   {
     name: "Warzone",
     role: "PvP",
-    text: "PvP 24 h/24 sur 528 × 528 blocs. Aucun claim. Entre avec /mondes warzone.",
+    text: "Tape /mondes warzone pour rejoindre cette zone de 528 × 528 blocs. Le PvP y est ouvert 24 h sur 24. Si un joueur te tue, il récupère ton équipement.",
   },
 ] as const;
 
@@ -32,13 +32,12 @@ export function Mondes() {
             Quatre mondes
           </span>
           <h2 id="mondes-title" className="font-display text-4xl font-semibold leading-[1.05] text-bone sm:text-5xl">
-            Chaque monde a sa loi.
+            Où construire, miner ou combattre ?
           </h2>
           <p className="max-w-2xl text-base leading-relaxed text-steel">
-            Java vanilla, Bedrock et le mod Fabric optionnel partagent le même serveur.
-            La minimap officielle reste Java uniquement.{" "}
+            Tu peux changer de monde avec /mondes. Pour revenir au Hub, tape /spawn.{" "}
             <Link href="/wiki/saison/mondes" className="text-steel-light underline decoration-iron-line underline-offset-4 hover:text-bone">
-              Détail des quatre mondes
+              Consulter les règles de chaque monde
             </Link>
             .
           </p>

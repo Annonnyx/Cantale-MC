@@ -88,9 +88,9 @@ export function RoulettePanel() {
       <div className="flex flex-col gap-4">
         <h2 className="font-display text-3xl font-semibold text-bone">Roulette de la semaine</h2>
         <p className="max-w-xl text-sm leading-relaxed text-steel">
-          Un lancer gratuit chaque lundi, plus les bonus d&apos;abonnement. Les chances
-          sont les mêmes pour tout le monde. Lots : Couronnes, cosmétiques, Cadeau du
-          Roi, grades temporaires. Jamais de Cantox.
+          Chaque lundi, tu reçois un lancer gratuit. Ton abonnement peut t’en donner d’autres.
+          Tout le monde a les mêmes chances de gagner des Couronnes, un cosmétique, un Cadeau du
+          Roi ou un grade temporaire. La roulette ne distribue pas de Cantox.
         </p>
         {!state?.loggedIn ? (
           <Link

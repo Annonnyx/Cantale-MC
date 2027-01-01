@@ -40,7 +40,7 @@ function ItemCard({ item }: { item: CouronneItem }) {
           : formatCouronnes(item.priceCouronnes)}
       </p>
       <span className="font-tech text-[10px] uppercase tracking-[0.2em] text-steel">
-        {legendary ? "Demande staff / Discord" : "Paiement bientôt"}
+        {legendary ? "À demander sur Discord" : "En Couronnes"}
       </span>
     </article>
   );
@@ -58,12 +58,12 @@ export function BoutiqueCouronnes() {
         </h1>
         <div className="mt-6">
           <Stamp tone="gold" rotation={-2}>
-            Paiement bientôt
+            Paiement désactivé
           </Stamp>
         </div>
         <p className="mt-6 max-w-2xl text-base leading-relaxed text-steel">
-          Trois abonnements, une roulette hebdomadaire, et la vitrine Couronnes.
-          Les Cantox se gagnent en jeu. Les abonnements ne modifient pas les dégâts en PvP.
+          Compare les trois abonnements et consulte les prix des objets en Couronnes.
+          Les Cantox se gagnent en jeu. Aucun abonnement ne modifie les dégâts en PvP.
         </p>
       </header>
 
@@ -108,7 +108,7 @@ export function BoutiqueCouronnes() {
                   ))}
                 </ul>
                 <span className="mt-auto font-tech text-[10px] uppercase tracking-[0.2em] text-steel">
-                  Paiement bientôt
+                  Paiements en euros indisponibles
                 </span>
               </article>
             );
@@ -148,10 +148,9 @@ export function BoutiqueCouronnes() {
       <section className="mt-14">
         <h2 className="font-display text-2xl font-semibold text-bone">Items custom</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-steel">
-          En jeu : <span className="text-bone">/shop custom</span> ou{" "}
-          <span className="text-bone">/boutique custom</span>. Sans grade : 3 homes.
-          Aventurier 5, VIP 8, GOAT 13. Les Couronnes viennent aussi des paliers de
-          prestige et de certaines récompenses de caisse.
+          En jeu, ouvre la boutique avec <span className="text-bone">/shop custom</span> ou{" "}
+          <span className="text-bone">/boutique custom</span>. Tu peux gagner des Couronnes
+          en passant des paliers de prestige ou en ouvrant certaines caisses.
         </p>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {CUSTOM_SHOP_CATALOG.map((item) => (
@@ -165,11 +164,11 @@ export function BoutiqueCouronnes() {
       </section>
 
       <section className="mt-14 flex flex-col gap-4 border border-iron-line bg-iron p-6 sm:p-8">
-        <h2 className="font-display text-2xl font-semibold text-bone">Couronnes, jamais Cantox</h2>
+        <h2 className="font-display text-2xl font-semibold text-bone">Abonnement en Couronnes</h2>
         <p className="max-w-2xl text-sm leading-relaxed text-steel">
-          L&apos;abonnement QoL Couronnes (250 / 30 jours) donne le stockage Aventurier
-          et le vol en claims, sans grade chat ni Couronnes hebdo. Un joueur F2P peut
-          rattraper le même confort par le prestige. Paiement euros encore fermé.
+          Pour 250 Couronnes, tu profites pendant 30 jours du stockage du grade Aventurier et
+          du vol sur les terres de ton royaume. Cet abonnement ne donne ni grade dans le chat
+          ni Couronnes chaque semaine. Tu peux aussi obtenir le même espace de stockage grâce au prestige.
         </p>
         <Link
           href="/vote"
@@ -190,8 +189,8 @@ function GradeCompareTable() {
         Comparer les trois grades
       </h2>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-steel">
-        Aventurier en bleu, VIP en rouge, GOAT en doré. Même confort de base, puis
-        les paliers s&apos;empilent. Aucun grade ne donne d&apos;avantage PvP.
+        Tu as 3 homes sans grade, 5 avec Aventurier, 8 avec VIP et 13 avec GOAT.
+        Chaque grade inclut les avantages du précédent.
       </p>
       <div className="mt-5 hidden overflow-x-auto md:block">
         <table className="w-full min-w-[40rem] border-collapse border border-iron-line text-left text-sm">

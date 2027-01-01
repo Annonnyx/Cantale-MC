@@ -55,9 +55,7 @@ export function AlliancesRoster({ groups }: { groups: AllianceGroup[] }) {
     return (
       <div className="border border-iron-line bg-iron px-5 py-8 sm:px-6">
         <p className="max-w-xl text-sm leading-relaxed text-steel">
-          Aucun partenaire ni creator listé pour l&apos;instant — seuls les détenteurs réels des
-          rôles Discord <span className="text-bone">Partenaires actifs</span> et{" "}
-          <span className="text-bone">Creator</span> apparaissent ici.
+          Aucun partenaire à afficher pour le moment.
         </p>
       </div>
     );

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = publicPageMetadata({
   title: "Boutique",
   description:
-    "Boutique CANTALE : abonnements Aventurier, VIP, GOAT, roulette hebdomadaire et Couronnes. Jamais de Cantox. Paiement bientôt.",
+    "Compare les grades Aventurier, VIP et GOAT et consulte les prix en Couronnes des objets en jeu. Les paiements en euros ne sont pas encore ouverts.",
   path: "/boutique",
 });
 

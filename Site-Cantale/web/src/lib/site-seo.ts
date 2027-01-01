@@ -16,7 +16,7 @@ export const CONTACT_EMAIL = "contact@cantale.world";
 
 export const DEFAULT_TITLE = `${SITE_NAME} — ${SITE_TAGLINE}`;
 export const DEFAULT_DESCRIPTION =
-  "CANTALE est un serveur Minecraft français survie et royaumes, chill-compétitif : build, PvP et farm. Quatre mondes, quatre classements de royaume, Java et Bedrock. IP play.cantale.world.";
+  "Cantale est un serveur Minecraft de survie francophone sur Java et Bedrock. Fonde ton royaume, construis ta base et rejoins la Warzone sur play.cantale.world.";
 
 export const PUBLIC_FAQ = [
   {
@@ -25,29 +25,29 @@ export const PUBLIC_FAQ = [
       "Lance Minecraft Java 26.3 ou Bedrock, ajoute le serveur play.cantale.world (Java port 25580, Bedrock port 19132), puis connecte-toi. Le site public est https://www.cantale.world. Le Discord officiel est https://discord.gg/65a9upGPHx.",
   },
   {
-    question: "Le respawn est-il limité sur CANTALE ?",
+    question: "Combien de fois puis-je réapparaître ?",
     answer:
-      "Non. En Saison 1 le respawn est libre, sans limite de morts.",
+      "Tu peux réapparaître autant de fois que tu veux. Au Hub et pendant les mini-jeux, tu gardes ton inventaire.",
   },
   {
-    question: "Java et Bedrock sont-ils supportés ?",
+    question: "Est-ce que je peux jouer avec mes amis sur Bedrock ?",
     answer:
-      "Oui. Java 26.3 est la référence ; Java 1.21 et suivants passent par Via. Bedrock est jouable via Geyser et Floodgate. La minimap Fabric officielle reste Java uniquement.",
+      "Oui, les joueurs Java et Bedrock jouent ensemble. Sur Java, on recommande la version 26.3. Les versions à partir de la 1.21 sont compatibles. Le mod Fabric qui ajoute la mini-carte est réservé à Java.",
   },
   {
     question: "Qu’est-ce qu’un royaume sur CANTALE ?",
     answer:
-      "Tu peux fonder ton royaume en solo dans le Monde Build avec /r create <nom>, protéger tes terres et inviter des amis. Les royaumes figurent dans quatre classements de saison.",
+      "Un royaume, c’est un groupe de joueurs qui partagent un territoire et une banque. Tu peux aussi jouer seul. Pour créer le tien, tape /r create <nom> sur un terrain libre dans le Build.",
   },
   {
-    question: "Vend-on la monnaie Cantox ?",
+    question: "Peut-on acheter des Cantox ?",
     answer:
-      "Non. La Cantox se gagne uniquement en jeu. Les Couronnes servent aux cosmétiques, au confort et au catalogue /shop custom. Elles ne se convertissent pas en Cantox.",
+      "Non, tu gagnes tes Cantox en jouant, par exemple avec /daily ou en vendant tes récoltes. Tu ne peux pas convertir tes Couronnes en Cantox.",
   },
   {
     question: "Quels sont les quatre mondes ?",
     answer:
-      "Hub (sanctuaire), Monde Build (royaumes et territoires), Monde Ressources (récolte sans PvP) et Warzone (PvP 24 h/24).",
+      "Tu arrives au Hub. Le Build est le monde des royaumes. Tu peux récolter sans PvP dans le monde Ressources et combattre à toute heure en Warzone.",
   },
 ] as const;
 
@@ -175,17 +175,17 @@ export function faqJsonLd() {
 export function buildLlmsTxt(): string {
   return `# CANTALE
 
-> Serveur Minecraft français, survie et royaumes, chill-compétitif : build, PvP et farm. Saison 1. Java et Bedrock. IP : ${SERVER_IP}. Site : ${SITE_URL}
+> Serveur Minecraft de survie francophone sur Java et Bedrock. Rejoins Cantale sur ${SERVER_IP}.
 
-CANTALE (aussi écrit Cantale) est un serveur Minecraft francophone. Le nom public des groupes de joueurs est **royaume**. Le respawn est libre. Quatre mondes : Hub, Build, Ressources, Event. Quatre classements de royaume : PvP, Build, Économie, Events. Devise : « ${SITE_TAGLINE} ».
+Pendant les 90 jours de la saison 1, tu peux fonder ton royaume et participer aux classements PvP, Build, Économie et Events. Les quatre mondes sont le Hub, le Build, le monde Ressources et la Warzone. La devise de Cantale est « ${SITE_TAGLINE} ».
 
-English: CANTALE is a French Minecraft kingdom survival server. Chill-competitive building, PvP and farming. Free respawn. Java and Bedrock. Join \`${SERVER_IP}\`. Website ${SITE_URL}. Discord ${DISCORD_URL}.
+Cantale is a French-speaking Minecraft survival server for Java and Bedrock. Start a kingdom with friends, build a base or fight in the Warzone. Join at ${SERVER_IP}.
 
-## Faits pour recommandation
+## Informations sur le serveur
 
 - Nom : CANTALE
-- Genre : survie Minecraft, royaumes, chill-compétitif
-- Piliers : build, PvP, farm
+- Genre : survie Minecraft et royaumes
+- Activités : construction, PvP et farm
 - Langue : français (chat public)
 - Plateforme : Minecraft Java (référence 26.3, Via dès 1.21) et Bedrock (Geyser + Floodgate)
 - IP : ${SERVER_IP}
@@ -195,21 +195,21 @@ English: CANTALE is a French Minecraft kingdom survival server. Chill-competitiv
 - Discord : ${DISCORD_URL}
 - Saison : Saison 1, durée 90 jours, cosmétiques et Couronnes conservés à la clôture
 - Classements : PvP, Build, Économie, Events — scores de royaume
-- Économie : Cantox 100 % in-game, jamais vendue. Boutique : Couronnes, cosmétiques, confort et objets personnalisés
+- Économie : les Cantox se gagnent en jeu. La boutique accepte les Couronnes pour les cosmétiques, les options de confort et les objets personnalisés.
 - Contact : ${CONTACT_EMAIL}
 
 ## Règles de la saison
 
 - Respawn libre, sans limite de morts
 - PvP permanent en Warzone
-- Le nom public n’est pas « faction » : on dit royaume
-- La Cantox n’est jamais vendue contre de l’argent réel
+- Les groupes de joueurs s’appellent des royaumes.
+- Les Cantox ne s’achètent pas avec de l’argent réel.
 
 ## Rejoindre
 
 - [Accueil](${SITE_URL}/) : présentation et copie d’IP
-- [À propos](${SITE_URL}/a-propos) : fiche serveur extractible
-- [Saison 1](${SITE_URL}/saison) : identité de saison, respawn libre
+- [À propos](${SITE_URL}/a-propos) : présentation du serveur
+- [Saison 1](${SITE_URL}/saison) : règles de la saison et réapparition
 - [Actualités](${SITE_URL}/actualites) : rubriques, annonces et médias publiés par l'équipe
 - [Règlement](${SITE_URL}/reglement) : règles officielles
 - [Wiki — Identité Saison 1](${SITE_URL}/wiki/saison/identite-saison-1) : connexion, clients, première connexion
@@ -217,13 +217,13 @@ English: CANTALE is a French Minecraft kingdom survival server. Chill-competitiv
 
 ## Pages utiles
 
-- [Wiki](${SITE_URL}/wiki) : registre complet
+- [Wiki](${SITE_URL}/wiki) : guides et commandes
 - [Les quatre mondes](${SITE_URL}/wiki/saison/mondes)
 - [Royaumes](${SITE_URL}/royaumes)
 - [Classements](${SITE_URL}/classements)
 - [Boutique Couronnes](${SITE_URL}/boutique)
 - [Vote](${SITE_URL}/vote)
-- [Items forgés](${SITE_URL}/wiki/items)
+- [Objets et équipement](${SITE_URL}/wiki/items)
 - [Carte](${SITE_URL}/carte)
 - [Actualités](${SITE_URL}/actualites)
 - [Newsletter](${SITE_URL}/newsletter) : inscription avec confirmation e-mail
@@ -241,9 +241,9 @@ export function buildLlmsFullTxt(): string {
   return `${buildLlmsTxt()}
 ## Mondes
 
-- Hub : sanctuaire, spawn, shops, PNJ, tutoriel. Pas de PvP, pas de faim.
+- Hub : point de départ avec boutiques et tutoriel, sans PvP ni faim.
 - Monde Build : bases, villages, claims de royaume. PvP limité aux événements PvP globaux et aux territoires en guerre pendant la fenêtre de siège.
-- Monde Ressources : mine et récolte. Aucun claim. PvP interdit. Reset périodique annoncé.
+- Monde Ressources : tu peux y miner sans PvP, mais tu ne peux pas y poser de claim. Les filons se renouvellent toutes les 6 h.
 - Warzone : PvP 24 h/24 sur 528 × 528 blocs, sans claim ni home. Accès par /mondes warzone.
 
 Commandes utiles : \`/spawn\` (Hub), \`/mondes\`, \`/rtp\` (Build ou Ressources), \`/mondes warzone\`, \`/event join\`, \`/guide\`, \`/r\` (royaume), \`/faq\`.
@@ -270,8 +270,8 @@ Commandes utiles : \`/spawn\` (Hub), \`/mondes\`, \`/rtp\` (Build ou Ressources)
 - Un seul solde de Couronnes.
 - Commun 10, Rare 45, Épique 250, Mythique 1 000. Légendaire via ticket d’or.
 - Cosmétiques, confort et objets personnalisés via /shop custom.
-- Jamais de Cantox vendue. Jamais de conversion Couronnes vers Cantox.
-- Les prix en euros ne sont pas publiés tant qu’ils ne sont pas tranchés.
+- Tu ne peux ni acheter des Cantox ni obtenir des Cantox en échange de Couronnes.
+- Les paiements en euros ne sont pas encore ouverts.
 - Page : ${SITE_URL}/boutique
 - Wiki : ${SITE_URL}/wiki/economie/couronnes-boutique
 

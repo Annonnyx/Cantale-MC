@@ -28,9 +28,9 @@ export const RECRUITMENT_ROLES: RoleDefinition[] = [
     id: "moderation",
     num: "01",
     title: "Modération",
-    tagline: "Garder le serveur propre et juste",
+    tagline: "Modérer le chat et intervenir en jeu",
     description:
-      "Surveiller le chat et le jeu, traiter les signalements, appliquer le règlement sans abuser ni faiblir. Chaque sanction pèse sur un royaume.",
+      "Tu réponds aux signalements, vérifies ce qui s’est passé et appliques le règlement. Quand tu prends une sanction, tu en expliques la raison.",
     fields: [
       {
         id: "disponibilites",
@@ -62,9 +62,9 @@ export const RECRUITMENT_ROLES: RoleDefinition[] = [
     id: "reseaux",
     num: "02",
     title: "Réseaux sociaux",
-    tagline: "Faire connaître Cantale hors du jeu",
+    tagline: "Publier les nouvelles du serveur",
     description:
-      "Alimenter TikTok, Instagram, YouTube et X : formats courts, annonces, storytelling de royaumes. Tu transformes la vie du serveur en contenu qui donne envie.",
+      "Tu prépares les annonces et les vidéos courtes pour TikTok, Instagram, YouTube et X. Tu peux par exemple filmer un siège ou faire visiter une base.",
     fields: [
       {
         id: "reseaux_geres",
@@ -96,9 +96,9 @@ export const RECRUITMENT_ROLES: RoleDefinition[] = [
     id: "graphisme",
     num: "03",
     title: "Graphisme",
-    tagline: "Donner un visage au registre",
+    tagline: "Créer les visuels de Cantale",
     description:
-      "Bannières, miniatures, logos, visuels d'events et habillage du site : tu prolonges la direction artistique « Le Registre » — sombre, chaude, exigeante.",
+      "Tu réalises les bannières, les miniatures et les logos du serveur. Tu travailles aussi sur les affiches des événements et l’habillage du site.",
     fields: [
       {
         id: "portfolio",
@@ -130,9 +130,9 @@ export const RECRUITMENT_ROLES: RoleDefinition[] = [
     id: "build3d",
     num: "04",
     title: "3D / Build",
-    tagline: "Façonner le monde et ses items",
+    tagline: "Construire les décors et modéliser les objets",
     description:
-      "Builds d'events, décors de zones contestées, modèles 3D d'items forgés : tu construis ce que les joueurs voient, explorent et s'arrachent.",
+      "Tu construis les zones de combat et les décors des événements. Si tu fais de la 3D, tu peux aussi créer des modèles pour les objets du serveur.",
     fields: [
       {
         id: "portfolio",
@@ -164,9 +164,9 @@ export const RECRUITMENT_ROLES: RoleDefinition[] = [
     id: "developpement",
     num: "05",
     title: "Développement",
-    tagline: "Écrire les systèmes du serveur",
+    tagline: "Développer le plugin, le site ou le bot",
     description:
-      "Plugins Paper en Java, outils web, intégration Discord : tu rejoins l'équipe qui code le cœur de Cantale — anti-cheat, items forgés, économie.",
+      "Selon ce que tu connais le mieux, tu peux travailler sur le plugin Paper en Java, le site ou le bot Discord. En jeu, on développe notamment l’anti-triche et l’économie.",
     fields: [
       {
         id: "stack",
@@ -198,9 +198,9 @@ export const RECRUITMENT_ROLES: RoleDefinition[] = [
     id: "animation",
     num: "06",
     title: "Animation / Communauté",
-    tagline: "Faire vivre le serveur entre les guerres",
+    tagline: "Organiser des événements en jeu et sur Discord",
     description:
-      "Events hebdomadaires, tournois, défis de royaumes, vie du Discord : tu crées les rendez-vous qui font revenir les joueurs, semaine après semaine.",
+      "Tu prépares les tournois et les défis entre royaumes. Tu annonces les horaires sur Discord, expliques les règles aux joueurs et animes les parties.",
     fields: [
       {
         id: "idees_events",

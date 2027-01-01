@@ -26,15 +26,14 @@ export default async function CartePage() {
     <main className="mx-auto w-full max-w-7xl px-5 pb-24 pt-28 sm:px-8 sm:pt-32">
       <header className="flex flex-col gap-4 pb-10">
         <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow">
-          Le registre des terres
+          Territoires des royaumes
         </span>
         <h1 className="font-display text-4xl font-semibold leading-[1.05] text-bone sm:text-5xl">
           Carte
         </h1>
         <p className="max-w-2xl text-base leading-relaxed text-steel">
-          Relief live Squaremap et territoires du registre : claims, claims
-          renforcés et warps publics — sans positions de joueurs. Vue centrée
-          sur le spawn (−67 · −144).
+          Repère les claims, les claims renforcés et les warps publics sur la carte.
+          Elle s’ouvre sur le spawn (−67, −144) et masque la position des joueurs.
         </p>
       </header>
 

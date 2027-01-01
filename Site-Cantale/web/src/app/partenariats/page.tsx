@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = publicPageMetadata({
   title: "Partenariats",
   description:
-    "Deviens partenaire de CANTALE : serveurs et communautés francophones, créateurs de contenu, événementiel. Visibilité croisée, rôle partenaire et events communs.",
+    "Propose un partenariat à Cantale pour organiser un tournoi, tourner une vidéo ou présenter ton serveur sur Discord.",
   path: "/partenariats",
 });
 
@@ -34,7 +34,7 @@ const PARTNER_TYPES: PartnerType[] = [
     stampLabel: "Communauté",
     title: "Serveurs & communautés",
     description:
-      "Tu gères un serveur ou une communauté francophone ? On échange de la visibilité : annonces croisées, découverte mutuelle de nos univers.",
+      "On peut présenter ton serveur aux joueurs de Cantale et préparer avec toi une annonce pour ton Discord.",
     points: ["Annonces croisées sur nos Discords", "Lien et présentation mutuels", "Aucune obligation d'exclusivité"],
   },
   {
@@ -43,7 +43,7 @@ const PARTNER_TYPES: PartnerType[] = [
     stampLabel: "Créateur",
     title: "Créateurs de contenu",
     description:
-      "YouTube, Twitch, TikTok : viens raconter tes sièges, tes builds et tes saisons. Cantale est un terrain de jeu taillé pour les récits de royaume.",
+      "Tu veux filmer un siège, visiter un royaume ou diffuser un tournoi en direct ? On peut préparer le tournage avec toi sur Cantale.",
     points: ["Accès anticipé aux nouveautés", "Items de tournage et cadre dédié", "Mise en avant de tes contenus"],
   },
   {
@@ -52,7 +52,7 @@ const PARTNER_TYPES: PartnerType[] = [
     stampLabel: "Event",
     title: "Événementiel",
     description:
-      "Tournois PvP, guerres de royaumes scénarisées, events caritatifs : on co-organise et on fournit le terrain, l'infra et la communication.",
+      "On peut organiser ensemble un tournoi PvP, une guerre scénarisée entre royaumes ou un événement caritatif. L’équipe prépare la carte et configure le serveur.",
     points: ["Co-organisation avec le staff", "Serveur et configuration dédiés", "Communication conjointe"],
   },
 ];
@@ -64,29 +64,29 @@ type Condition = {
 
 const CONDITIONS: Condition[] = [
   {
-    title: "Univers compatible",
+    title: "Un projet lié à Minecraft",
     description:
-      "Cantale est un serveur survie et royaumes, chill-compétitif. Ton contenu ou ta communauté doit coller à un univers build, PvP et farm.",
+      "Ton projet doit intéresser les joueurs de survie de Cantale, par exemple autour de la construction, du PvP ou du farm.",
   },
   {
     title: "Audience francophone",
     description:
-      "Le serveur est 100 % français. Ton audience doit être majoritairement francophone pour que le partenariat serve les deux camps.",
+      "La majorité de ton public doit comprendre le français, la langue utilisée sur le serveur.",
   },
   {
-    title: "Activité réelle sur Discord",
+    title: "Activité sur Discord",
     description:
-      "On regarde l'activité, pas le compteur de membres. Une communauté petite mais vivante vaut mieux qu'un chiffre gonflé.",
+      "On regarde la fréquence des échanges et des événements sur ton Discord. Tu peux nous contacter même si ton serveur est petit.",
   },
   {
-    title: "Alignement de valeurs",
+    title: "Respect des joueurs",
     description:
-      "Respect, fair-play, zéro toxicité. Un partenaire engage Cantale : on ne s'associe qu'avec des projets propres.",
+      "On attend de nos partenaires qu’ils fassent respecter les règles du jeu et qu’ils interviennent en cas d’insultes ou de harcèlement.",
   },
   {
-    title: "Pas de pay-to-win douteux",
+    title: "Achats en jeu",
     description:
-      "Aucun partenariat avec des serveurs ou boutiques fondés sur un pay-to-win agressif. La boutique de Cantale reste cosmétique et confort, et on attend la même exigence en face.",
+      "On refuse les partenariats avec les serveurs qui vendent des avantages décisifs aux joueurs.",
   },
 ];
 
@@ -99,17 +99,17 @@ const PERKS: Perk[] = [
   {
     title: "Visibilité site & Discord",
     description:
-      "Salon dédié sur le Discord, annonces à notre communauté, et présence de ton projet sur le site officiel de Cantale.",
+      "On présente ton projet sur le site et sur le Discord de Cantale, où tu disposes d’un salon dédié.",
   },
   {
     title: "Rôle partenaire",
     description:
-      "Un rôle distinctif sur le Discord, un accès direct au channel staff-partenaires et une ligne privilégiée avec la direction.",
+      "Avec le rôle Partenaire sur Discord, tu peux contacter directement la direction dans le salon réservé aux partenaires.",
   },
   {
-    title: "Events croisés",
+    title: "Événements en commun",
     description:
-      "Co-organisation d'événements : tournois communs, affrontements amicaux entre royaumes, opérations spéciales médiatisées.",
+      "On peut préparer un tournoi avec ton équipe ou inviter les joueurs de nos deux serveurs à s’affronter en match amical.",
   },
 ];
 
@@ -164,19 +164,19 @@ export default async function PartenariatsPage() {
       {/* ——— En-tête ——— */}
       <header className="flex flex-col gap-5 pb-12">
         <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow">
-          Alliances — hors du serveur
+          Partenariats
         </span>
         <h1 className="max-w-3xl font-display text-4xl font-semibold leading-[1.05] text-bone sm:text-5xl">
-          Grandir ensemble, sans se renier.
+          Devenir partenaire de Cantale
         </h1>
         <p className="max-w-2xl text-base leading-relaxed text-steel">
-          Cantale ouvre ses portes aux projets qui partagent son exigence : serveurs partenaires,
-          créateurs de contenu, organisateurs d&apos;événements. Pas de placement opportuniste —
-          des alliances nettes, assumées, et profitables des deux côtés.
+          Tu gères un serveur Minecraft, tu fais des vidéos ou tu organises des événements ?
+          Dis-nous ce que tu aimerais faire avec les joueurs de Cantale et ce dont tu as besoin
+          pour le préparer.
         </p>
         <p className="font-tech text-[10px] uppercase tracking-[0.22em] text-steel">
           <a href="#allies" className="hover:text-bone">
-            Alliés en place
+            Nos partenaires
           </a>
           <span aria-hidden="true" className="mx-2 text-iron-line">
             ·
@@ -199,9 +199,9 @@ export default async function PartenariatsPage() {
           <SectionHeading
             id="allies-title"
             num="01"
-            kicker="En place"
-            title="Partenaires & creators"
-            intro="Détenteurs réels des rôles Discord Partenaires actifs et Creator. Aucun nom inventé."
+            kicker="Discord"
+            title="Partenaires et créateurs"
+            intro="Cette liste regroupe les membres qui ont le rôle Partenaires actifs ou Creator sur Discord."
           />
           <div className="reveal pt-8">
             <AlliancesRoster groups={allianceGroups} />
@@ -214,8 +214,8 @@ export default async function PartenariatsPage() {
             id="types-title"
             num="02"
             kicker="Formules"
-            title="Trois types d'alliance"
-            intro="Choisis la porte qui correspond à ton projet — chaque formule a son cadre, posé noir sur blanc."
+            title="Les partenariats possibles"
+            intro="Tu peux aussi choisir « Autre » dans le formulaire si ton idée ne rentre dans aucune de ces catégories."
           />
           <div className="reveal reveal-stagger grid gap-4 pt-8 md:grid-cols-3">
             {PARTNER_TYPES.map((type) => (
@@ -256,8 +256,8 @@ export default async function PartenariatsPage() {
             id="conditions-title"
             num="03"
             kicker="Le cadre"
-            title="Conditions non négociables"
-            intro="Le partenariat engage le nom de Cantale. Ces règles sont lues avant toute signature — elles ne se discutent pas."
+            title="Nos critères"
+            intro="La direction vérifie ces points avant de donner son accord."
           />
           <ul className="divide-y divide-iron-line/60 border-x border-b border-iron-line bg-iron">
             {CONDITIONS.map((condition, index) => (
@@ -287,8 +287,8 @@ export default async function PartenariatsPage() {
             id="contreparties-title"
             num="04"
             kicker="Ce qu'on apporte"
-            title="Les contreparties"
-            intro="Un partenariat se mesure à ce que chacun pose sur la table. Voici notre mise, sans petites lignes."
+            title="Ce qu’on peut faire ensemble"
+            intro="Précise dans ta demande ce qui t’aiderait le plus, du partage d’une annonce à l’organisation d’un tournoi."
           />
           <div className="reveal reveal-stagger grid gap-4 pt-8 md:grid-cols-3">
             {PERKS.map((perk) => (
@@ -311,15 +311,14 @@ export default async function PartenariatsPage() {
               id="contact-title"
               className="mt-5 max-w-xl font-display text-2xl font-semibold leading-tight text-bone sm:text-3xl"
             >
-              Une alliance à proposer ?
+              Proposer un partenariat
             </h2>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-steel">
-              Remplis le formulaire ci-dessous : ta demande ouvre un salon privé sur le Discord,
-              lu par la direction — Fondateur et équipe dirigeante, sans intermédiaire. Présente
-              ton projet clairement : qui tu es, ton audience, ce que tu proposes.
+              Présente ton projet, ton public et ce que tu proposes. La direction te répondra
+              dans un salon privé sur le Discord de Cantale.
               {discordName
-                ? ` Connecté en tant que ${discordName} — le ticket te sera accessible directement.`
-                : " Connecte-toi avec Discord pour suivre le ticket en direct, sinon la direction te répondra dans le salon."}
+                ? ` Tu y auras accès avec ton compte Discord ${discordName}.`
+                : " Connecte-toi avec Discord avant l’envoi pour avoir accès à ce salon."}
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-4">
               <a

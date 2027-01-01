@@ -226,8 +226,8 @@ export function ChatPanel({
         {messages.length === 0 ? (
           <p className="font-tech text-xs uppercase tracking-[0.2em] text-steel">
             {scope === "faction"
-              ? "Aucun message de royaume pour l'instant. En jeu : /rc"
-              : "Le fil est silencieux — les messages du serveur apparaîtront ici."}
+              ? "Utilise /rc en jeu pour écrire à ton royaume."
+              : "Aucun message dans le chat du serveur pour le moment."}
           </p>
         ) : (
           messages.map((msg) => (

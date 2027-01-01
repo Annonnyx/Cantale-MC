@@ -28,14 +28,13 @@ export function JoinCta() {
       )}
       <div className="reveal relative mx-auto flex w-full max-w-4xl flex-col items-center gap-8 px-5 py-24 text-center sm:px-8 sm:py-32">
         <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow">
-          Rejoindre la forge
+          Java et Bedrock
         </span>
         <h2 id="rejoindre-title" className="font-display text-4xl font-semibold leading-[1.05] text-bone sm:text-6xl">
-          Ton royaume t&apos;attend.
+          Rejoindre Cantale
         </h2>
         <p className="max-w-xl text-base leading-relaxed text-steel">
-          Copie l&apos;adresse, lance Minecraft Java ou Bedrock, et entre dans le registre.
-          Le tutoriel, le kit et le hub t&apos;accueillent dès la première connexion.
+          Choisis ton édition de Minecraft pour voir l’adresse et le port à utiliser.
         </p>
         <JoinGuide />
         <div className="flex flex-col items-center gap-4 sm:flex-row">

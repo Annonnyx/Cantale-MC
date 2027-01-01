@@ -96,10 +96,9 @@ const SECTIONS: LegalSection[] = [
           </li>
         </ul>
         <p>
-          <strong className="text-bone">Pas de traqueurs marketing inventés</strong> : le site
-          n&apos;intègre pas Google Analytics, Meta Pixel, ni équivalent au moment de cette
-          politique. Si un outil d&apos;audience était ajouté plus tard, cette page et la
-          politique cookies seraient mises à jour, avec consentement si requis.
+          Le site n’utilise actuellement ni Google Analytics, ni Meta Pixel, ni outil équivalent.
+          Si nous ajoutons un outil de mesure d’audience, nous mettrons à jour cette page et la
+          politique relative aux cookies. Nous vous demanderons votre consentement si nécessaire.
         </p>
       </>
     ),
@@ -284,12 +283,12 @@ const SECTIONS: LegalSection[] = [
 export default function ConfidentialitePage() {
   return (
     <LegalPageShell
-      kicker="Registre — données personnelles"
+      kicker="Vie privée"
       title="Politique de confidentialité"
       intro={
         <p>
-          Comment CANTALE traite vos données personnelles sur le site et pour la liaison Discord
-          / Minecraft. Aligné sur le RGPD, sans jargon inutile.
+          Cette page explique quelles données nous utilisons sur le site et lorsque vous liez vos
+          comptes Discord et Minecraft, pourquoi nous les conservons et comment exercer vos droits.
         </p>
       }
       updated={UPDATED}

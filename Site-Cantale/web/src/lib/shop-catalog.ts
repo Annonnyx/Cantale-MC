@@ -99,7 +99,7 @@ export const SHOP_SUBSCRIPTIONS: readonly ShopSubscription[] = [
     id: "aventurier",
     name: "Aventurier",
     priceEuro: "2,99 €",
-    pitch: "Le confort de route, sans toucher au combat.",
+    pitch: "Tu peux enregistrer 5 homes et te téléporter instantanément hors combat.",
     perks: [
       "EC et PC 45 slots",
       "+1 lancer roulette / semaine",
@@ -112,7 +112,7 @@ export const SHOP_SUBSCRIPTIONS: readonly ShopSubscription[] = [
     id: "vip",
     name: "VIP",
     priceEuro: "5,99 €",
-    pitch: "Plus de coffres, plus de lancers, le rôle Discord.",
+    pitch: "Tu passes à 8 homes et tu débloques un deuxième coffre personnel.",
     featured: true,
     perks: [
       "Tout Aventurier, 2e PC 45 slots, 8 homes",
@@ -126,7 +126,7 @@ export const SHOP_SUBSCRIPTIONS: readonly ShopSubscription[] = [
     id: "goat",
     name: "GOAT",
     priceEuro: "13,99 €",
-    pitch: "Le palier haut : vol en claims, 3 PC, aura légère.",
+    pitch: "Tu peux voler sur les terres de ton royaume et enregistrer 13 homes.",
     perks: [
       "Tout VIP, 3 PC, 13 homes",
       "+5 lancers roulette / semaine",
@@ -150,7 +150,7 @@ export const CUSTOM_SHOP_CATALOG: readonly CustomShopItem[] = [
   {
     id: "home-slot",
     name: "Slot de home perso",
-    tagline: "Prestige joueur max. Ajoute 1 home personnel.",
+    tagline: "Une fois au prestige maximum, tu peux ajouter un home personnel.",
     priceLabel: "1 000 000 Cantox",
   },
   {
@@ -180,37 +180,37 @@ export const CUSTOM_SHOP_CATALOG: readonly CustomShopItem[] = [
   {
     id: "cantaxe",
     name: "Cantaxe",
-    tagline: "Fer, Diamant ou Netherite. Un coup, un arbre.",
+    tagline: "Coupe tout le tronc en un coup. Disponible en fer, en diamant et en netherite.",
     priceLabel: "45 / 250 / 800 Couronnes",
   },
   {
     id: "pickantaxe",
     name: "Pickantaxe",
-    tagline: "Diamant 3x3 ou Netherite 3x3.",
+    tagline: "Mine une zone de 3×3 blocs. Disponible en diamant et en netherite.",
     priceLabel: "250 / 800 Couronnes",
   },
   {
     id: "multicantool",
     name: "Multi-Cantool",
-    tagline: "Diamant ou Netherite.",
+    tagline: "Change d’outil selon le bloc visé. Disponible en diamant et en netherite.",
     priceLabel: "250 / 800 Couronnes",
   },
   {
     id: "cantalame",
     name: "Cantalame",
-    tagline: "Épée custom évolutive.",
+    tagline: "L’épée gagne des enchantements à mesure que tu élimines des joueurs.",
     priceLabel: "1 000 Couronnes",
   },
   {
     id: "statio",
     name: "Statio-Lytras",
-    tagline: "Consommable : 15 min de vol sur tes terres. Très rare en Cadeau du Roi.",
+    tagline: "Chaque utilisation te donne 15 minutes de vol sur les terres de ton royaume.",
     priceLabel: "250 Couronnes",
   },
   {
     id: "kingdom-slots",
     name: "Slots de royaume",
-    tagline: "Home, /rw ou /rshop en plus. Officier+, prestige royaume max, banque.",
+    tagline: "Au prestige maximum du royaume, les officiers et leurs supérieurs peuvent utiliser la banque pour ajouter un home, un /rw ou un /rshop.",
     priceLabel: "1 000 000 Cantox banque",
   },
 ];

@@ -12,26 +12,22 @@ export function Concept() {
             id="concept-title"
             className="font-display text-4xl font-semibold leading-[1.05] text-bone sm:text-5xl"
           >
-            Un royaume.
-            <br />
-            Trois piliers.
+            Ton premier royaume
           </h2>
           <p className="max-w-lg text-base leading-relaxed text-steel">
-            CANTALE est un serveur survie et royaumes, accessible, jouable entre amis.
-            Build, PvP et farm pèsent autant : un bâtisseur, un farmer, un commerçant et
-            un combattant peuvent contribuer de façon comparable. L&apos;objectif de
-            saison : former un royaume, progresser ensemble, grimper les quatre
-            classements. Les{" "}
+            Sur Cantale, tu peux fonder ton royaume dès ton arrivée. Trouve un coin
+            qui te plaît dans le Build, tape /r create &lt;nom&gt; et invite tes amis
+            quand tu veux. En montant de prestige, tu gagnes des{" "}
             <Link href="/boutique" className="text-steel-light underline decoration-iron-line underline-offset-4 hover:text-bone">
               Couronnes
             </Link>{" "}
-            servent aux cosmétiques, au confort et aux objets personnalisés. Les Cantox se gagnent en jeu.
+            pour acheter des cosmétiques, des options de confort ou des objets personnalisés.
           </p>
           <div className="grid gap-3 sm:grid-cols-3">
             {[
-              { title: "Build", text: "Bases, villages, territoires, patrimoine." },
-              { title: "PvP", text: "Warzone 24 h/24, guerres, sièges, primes, events." },
-              { title: "Farm", text: "Ressources, spawners, boutique du serveur, hôtel des ventes, collections." },
+              { title: "Build", text: "Agrandis ton village en revendiquant les terrains voisins." },
+              { title: "PvP", text: "Traque les joueurs qui ont une prime sur la tête." },
+              { title: "Farm", text: "Vends tes récoltes à l’hôtel des ventes." },
             ].map((pillar) => (
               <div key={pillar.title} className="card-soft border border-iron-line bg-iron p-4">
                 <h3 className="font-display text-sm font-semibold text-bone">{pillar.title}</h3>
@@ -45,22 +41,22 @@ export function Concept() {
           {[
             {
               title: "Royaumes et territoires",
-              text: "Crée ton royaume seul ou avec tes amis dans le monde Build. Hors guerre, le territoire reste protégé.",
+              text: "Avec /r map, repère les terrains libres autour de ta base. Hors guerre, les autres royaumes ne peuvent pas casser tes blocs.",
               href: "/wiki/royaumes/creer-gerer-royaume",
             },
             {
               title: "Quatre mondes",
-              text: "Hub, Monde Build, Monde Ressources, Warzone. Chacun a ses règles de PvP, de territoires et de farm.",
+              text: "Ouvre /mondes pour passer du Hub au Build, partir miner dans Ressources ou rejoindre la Warzone.",
               href: "/wiki",
             },
             {
               title: "Monnaie du serveur",
-              text: "La Cantox se gagne en jeu : boutique, hôtel des ventes, échanges. Jamais vendue contre de l’argent réel.",
+              text: "Tu gagnes tes Cantox en jouant. Tape /daily pour en récupérer 1 000 par jour et /bal pour voir ton solde.",
               href: "/wiki/economie/cantox",
             },
             {
               title: "Quatre classements",
-              text: "PvP, Build, Économie, Events — des tableaux de royaumes, pas une course aux vies.",
+              text: "Retrouve la place de ton royaume en PvP, en Build, en Économie et dans les Events.",
               href: "/classements",
             },
           ].map((card) => (

@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = publicPageMetadata({
   title: "Royaumes",
   description:
-    "L'annuaire des royaumes de CANTALE : prestige, membres, claims et Cantox. Les camps de la Saison 1, gravés dans le registre.",
+    "Trouve un royaume qui recrute sur Cantale et consulte ses membres, son niveau de prestige, ses territoires et son solde en Cantox.",
   path: "/royaumes",
 });
 
@@ -117,15 +117,14 @@ export default async function KingdomsPage({
     <main className="mx-auto w-full max-w-7xl px-5 pb-24 pt-28 sm:px-8 sm:pt-32">
       <header className="flex flex-col gap-4 pb-14">
         <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow">
-          Le registre des royaumes
+          Saison 1
         </span>
         <h1 className="font-display text-4xl font-semibold leading-[1.05] text-bone sm:text-5xl">
           Royaumes
         </h1>
         <p className="max-w-2xl text-base leading-relaxed text-steel">
-          Chaque royaume gravé ici pèse sur la saison : son prestige, ses terres, ses
-          membres, ses Cantox. Le palier R0 à R5 suit les points consignés par le
-          serveur. Certaines bannières recrutent.
+          Consulte les membres, les terres et la banque de chaque royaume. Le prestige va de R0 à R5.
+          Si tu cherches une équipe, repère la mention « Recrute ».
         </p>
       </header>
 
@@ -133,7 +132,7 @@ export default async function KingdomsPage({
         <>
           <nav aria-label="Trier les royaumes" className="pb-8">
             <span className="mb-3 block font-tech text-[10px] uppercase tracking-[0.24em] text-steel">
-              Ordre du registre
+              Trier par
             </span>
             <div className="flex flex-wrap gap-2">
               {SORT_OPTIONS.map((option) => (
@@ -166,12 +165,11 @@ export default async function KingdomsPage({
       ) : (
         <div className="flex flex-col items-start gap-4 border border-iron-line bg-iron p-8 sm:p-10">
           <p className="font-display text-xl font-semibold text-bone">
-            Le registre est muet pour l&apos;instant.
+            Aucun royaume à afficher
           </p>
           <p className="max-w-xl text-sm leading-relaxed text-steel">
-            Aucun royaume ne peut être lu — les archives ne répondent pas, ou aucun
-            camp n&apos;a encore été fondé. La Saison 1 part d&apos;une page blanche :
-            tu peux fonder ton royaume en solo ou avec tes amis.
+            Tu peux fonder le tien en jeu. Choisis un terrain libre dans le Build
+            et tape /r create &lt;nom&gt;.
           </p>
         </div>
       )}

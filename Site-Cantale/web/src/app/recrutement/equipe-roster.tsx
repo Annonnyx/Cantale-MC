@@ -60,11 +60,7 @@ export function EquipeRoster({ groups }: { groups: EquipeGroup[] }) {
     return (
       <div className="border border-iron-line bg-iron px-5 py-8 sm:px-6">
         <p className="max-w-xl text-sm leading-relaxed text-steel">
-          L&apos;annuaire staff n&apos;est pas encore peuplé — grades Minecraft (
-          <span className="text-bone">Owner</span>, <span className="text-bone">Admin</span>,{" "}
-          <span className="text-bone">Modo</span>) et rôles Discord staff (direction,
-          développeur, admin, support, builder, monteur, graphiste). Dès qu&apos;un membre a le
-          grade ou le rôle, il apparaît ici.
+          La liste des membres de l’équipe est indisponible pour le moment.
         </p>
       </div>
     );

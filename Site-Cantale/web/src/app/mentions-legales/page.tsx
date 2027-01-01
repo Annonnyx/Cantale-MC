@@ -182,12 +182,11 @@ const SECTIONS: LegalSection[] = [
 export default function MentionsLegalesPage() {
   return (
     <LegalPageShell
-      kicker="Registre — cadre légal"
+      kicker="Cantale"
       title="Mentions légales & CGU"
       intro={
         <p>
-          Informations d&apos;édition du site CANTALE et conditions d&apos;utilisation du site et
-          du service associés. Texte pratique, pas un roman juridique.
+          Vous trouverez ici les coordonnées de l’éditeur et de l’hébergeur ainsi que les conditions d’utilisation du site et du serveur.
         </p>
       }
       updated={UPDATED}

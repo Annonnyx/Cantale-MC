@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = publicPageMetadata({
   title: "Statistiques",
   description:
-    "Observatoire Saison 1 de CANTALE : joueurs, mondes, Cantox, Couronnes, royaumes, votes, chat et prestige. Les courbes restent prêtes même sans relevé.",
+    "Consulte les statistiques de Cantale pour la saison 1 et suis l’activité des joueurs, l’économie et les résultats des royaumes.",
   path: "/stats",
 });
 

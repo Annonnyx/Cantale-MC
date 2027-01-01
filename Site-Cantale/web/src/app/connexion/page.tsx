@@ -80,14 +80,13 @@ function AnonymousView({ erreur }: { erreur: string | undefined }) {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-8">
       <header className="flex flex-col gap-4">
-        <Kicker>Registre — Identification</Kicker>
+        <Kicker>Compte Cantale</Kicker>
         <h1 className="font-display text-4xl font-semibold leading-[1.05] text-bone sm:text-5xl">
           Connexion
         </h1>
         <p className="max-w-xl text-base leading-relaxed text-steel">
-          Le site se connecte uniquement via Discord. Aucun mot de passe, aucun formulaire :
-          ton compte Discord est ta clé d&apos;entrée. Java et Bedrock se lient ensuite
-          avec le même `/link`.
+          Connecte-toi avec Discord pour voir tes classements. Pour accéder à ton profil
+          Minecraft, lie ensuite tes comptes avec /link en jeu.
         </p>
       </header>
 
@@ -98,15 +97,15 @@ function AnonymousView({ erreur }: { erreur: string | undefined }) {
           {[
             {
               title: "Ton profil joueur",
-              text: "Skin 3D, statistiques et Cantox, directement issus du serveur.",
+              text: "Consulte ton skin en 3D, tes statistiques et ton solde en Cantox.",
             },
             {
               title: "Ta position dans les classements",
-              text: "Retrouve ta place dans les quatre classements de royaume : PvP, Build, Économie, Events.",
+              text: "Suis les résultats de ton royaume en PvP, en Build, en Économie et dans les Events.",
             },
             {
               title: "Les candidatures de royaume",
-              text: "Compte lié obligatoire pour postuler ou gérer ton royaume en ligne.",
+              text: "Une fois tes comptes liés, tu peux postuler dans un royaume ou gérer le tien.",
             },
           ].map((item) => (
             <li key={item.title} className="flex flex-col gap-1 border-l-2 border-ember/60 pl-4">
@@ -118,7 +117,7 @@ function AnonymousView({ erreur }: { erreur: string | undefined }) {
         <div className="flex flex-col gap-3 border-t border-iron-line/60 pt-6">
           <DiscordLoginButton />
           <span className="font-tech text-[10px] uppercase tracking-[0.22em] text-steel">
-            Scope « identify » uniquement — nous ne lisons que ton pseudo.
+            Cantale demande uniquement l’autorisation Discord « identify ».
           </span>
         </div>
       </div>
@@ -131,14 +130,13 @@ function UnlinkedView({ user }: { user: SessionUser }) {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-8">
       <header className="flex flex-col gap-4">
-        <Kicker>Registre — Liaison requise</Kicker>
+        <Kicker>Compte Cantale</Kicker>
         <h1 className="font-display text-4xl font-semibold leading-[1.05] text-bone sm:text-5xl">
           Lie ton compte Minecraft
         </h1>
         <p className="max-w-xl text-base leading-relaxed text-steel">
           Connecté en tant que{" "}
-          <span className="text-bone">{displayName(user.discordUser)}</span>. Pour accéder à
-          ton profil, la liaison existante du serveur doit reconnaître ton compte.
+          <span className="text-bone">{displayName(user.discordUser)}</span>. Lie ton compte Minecraft pour afficher ton profil ici.
         </p>
       </header>
 
@@ -153,9 +151,7 @@ function UnlinkedView({ user }: { user: SessionUser }) {
               <code className="border border-iron-line bg-ash-deep px-1.5 py-0.5 font-tech text-xs text-bone">
                 /link
               </code>
-              . Le serveur te remet un code de liaison à 6 caractères, valable 10 minutes.
-              Un compte Bedrock reçoit un UUID Floodgate distinct : le flux Discord reste
-              le même.
+              . Tu obtiendras un code de 6 caractères, valable 10 minutes.
             </p>
           </li>
           <li className="flex flex-col gap-2">
@@ -176,9 +172,8 @@ function UnlinkedView({ user }: { user: SessionUser }) {
               <code className="border border-iron-line bg-ash-deep px-1.5 py-0.5 font-tech text-xs text-bone">
                 /link &lt;code&gt; &lt;ton_pseudo&gt;
               </code>{" "}
-              auprès du bot : le code reçu en jeu, puis ton pseudo en jeu. Java : le
-              pseudo exact, avec les majuscules. Bedrock : le gamertag, avec ou sans le
-              préfixe Floodgate (souvent un point).
+              avec le code reçu en jeu. Sur Java, respecte les majuscules de ton pseudo.
+              Sur Bedrock, indique ton gamertag avec ou sans le préfixe Floodgate.
             </p>
           </li>
           <li className="flex flex-col gap-2">
@@ -186,7 +181,7 @@ function UnlinkedView({ user }: { user: SessionUser }) {
               Étape 3 — Ici
             </span>
             <p className="text-sm leading-relaxed text-steel">
-              Recharge cette page : ton profil complet apparaît dès que la liaison est faite.
+              Une fois tes comptes liés, recharge cette page pour afficher ton profil.
             </p>
           </li>
         </ol>
@@ -284,7 +279,7 @@ async function ProfileView({ user }: { user: SessionUser }) {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-10">
       <header className="flex flex-col gap-4">
-        <Kicker>Registre — Profil joueur</Kicker>
+        <Kicker>Profil joueur</Kicker>
         <h1 className="font-display text-4xl font-semibold leading-[1.05] text-bone sm:text-5xl">
           {username}
         </h1>
@@ -322,7 +317,7 @@ async function ProfileView({ user }: { user: SessionUser }) {
                 <code className="border border-iron-line bg-ash-deep px-1.5 py-0.5 font-tech text-xs text-bone">
                   {uuid}
                 </code>
-                . Distinct d&apos;un UUID Java hors-ligne, lié par le même `/link`.
+                . C’est l’identifiant de ton compte Bedrock.
               </p>
             ) : null}
           </div>
@@ -371,7 +366,7 @@ async function ProfileView({ user }: { user: SessionUser }) {
               <span className="font-tech text-[10px] uppercase tracking-[0.24em] text-steel">
                 Royaume actuel
               </span>
-              <p className="text-sm text-steel">Aucun royaume — le registre attend ton nom.</p>
+              <p className="text-sm text-steel">Tu n’as pas encore rejoint de royaume.</p>
             </div>
           )}
 
@@ -381,8 +376,7 @@ async function ProfileView({ user }: { user: SessionUser }) {
                 Panneau de gestion de royaume
               </span>
               <p className="text-sm leading-relaxed text-steel">
-                Tu portes le rôle chef. Gère ton royaume, ses membres et ses prétentions
-                depuis l&apos;espace dédié.
+                En tant que chef, tu peux gérer les membres de ton royaume et répondre aux candidatures.
               </p>
               <Link
                 href="/royaumes"

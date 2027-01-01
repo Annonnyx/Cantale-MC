@@ -20,7 +20,7 @@ import {
 export const metadata: Metadata = publicPageMetadata({
   title: "À propos",
   description:
-    "Fiche serveur CANTALE : Minecraft français survie et royaumes, chill-compétitif, Java et Bedrock, IP play.cantale.world, quatre mondes, respawn libre, boutique Couronnes.",
+    "Comment jouer sur Cantale avec Java et Bedrock, créer ton royaume et choisir où construire ta base ou combattre.",
   path: "/a-propos",
 });
 
@@ -30,7 +30,7 @@ const worlds = [
     icon: "compass",
     name: "Hub",
     action: "Prendre ses repères",
-    text: "Récupère ton kit, découvre les boutiques et suis le tutoriel. Ici, ni faim ni combat.",
+    text: "Tu reçois ton kit de départ au Hub. Tu peux y suivre le tutoriel et faire tes achats sans te soucier de la faim ou du PvP.",
   },
   {
     slug: "build",
@@ -44,7 +44,7 @@ const worlds = [
     icon: "pickantaxe_diamond",
     name: "Monde Ressources",
     action: "Remplir ses coffres",
-    text: "Mine et récolte sans PvP. Aucun claim possible. Les réinitialisations sont annoncées à l’avance.",
+    text: "Tu peux miner et récolter sans PvP. Les filons se renouvellent toutes les 6 h et tu ne peux pas poser de claim ici.",
   },
   {
     slug: "warzone",
@@ -95,8 +95,9 @@ export default function AboutPage() {
       <JsonLd data={faqJsonLd()} />
       <GuideHero eyebrow="Minecraft · Survie et royaumes" title="À propos de CANTALE">
         <p className="mt-4 max-w-lg text-lg leading-relaxed text-bone">
-          Un serveur français où les joueurs Java et Bedrock partagent la même aventure. Construis
-          un village avec tes amis, vends tes récoltes ou défie un royaume rival.
+          Sur Cantale, tu peux jouer dans le même royaume que tes amis, que vous soyez
+          sur Java ou sur Bedrock. Pour commencer, tu peux créer ton royaume gratuitement
+          ou en rejoindre un sur invitation.
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-5">
           <CopyIp />
@@ -133,7 +134,7 @@ export default function AboutPage() {
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <div className="flex flex-col items-start gap-3 border-l-2 border-gold bg-gold/5 p-6">
             <h3 className="font-display text-xl font-semibold">
-              Respawn libre, sans limite de morts
+              Que se passe-t-il quand tu meurs ?
             </h3>
             <p className="leading-relaxed text-steel-light">
               Tu peux réapparaître après chaque mort. Au Hub et pendant les mini-jeux, tu gardes
@@ -230,7 +231,7 @@ export default function AboutPage() {
             [
               "coin",
               "Cantox",
-              "Tu les gagnes en jouant, par exemple en vendant tes récoltes. Elles servent aux échanges entre joueurs et ne s’achètent jamais avec de l’argent réel.",
+              "Tu gagnes des Cantox en jouant, par exemple en vendant tes récoltes. Tu peux les dépenser au /shop ou les échanger avec d’autres joueurs.",
               "cantox",
             ],
             [

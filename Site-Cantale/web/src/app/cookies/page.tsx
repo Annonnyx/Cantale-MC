@@ -25,9 +25,7 @@ const SECTIONS: LegalSection[] = [
         </p>
         <p>
           Selon les recommandations de la CNIL, les cookies strictement nécessaires au service
-          demandé ne requièrent pas de consentement préalable. C&apos;est pourquoi le bandeau du
-          site est <strong className="text-bone">informatif</strong> (pas une muraille de cases
-          à cocher pour des trackers inexistants).
+          demandé ne requièrent pas de consentement préalable. Le bandeau du site vous informe de leur utilisation.
         </p>
       </>
     ),
@@ -104,9 +102,9 @@ const SECTIONS: LegalSection[] = [
             CANTALE).
           </li>
           <li>
-            <strong className="text-bone">Cloudflare Turnstile</strong> — chargé uniquement sur
-            certains formulaires si la clé publique est configurée (anti-bots). Pas un tracker
-            marketing de notre part.
+            Lorsque la clé publique est configurée, certains formulaires utilisent{" "}
+            <strong className="text-bone">Cloudflare Turnstile</strong> pour bloquer les robots.
+            Nous ne l’utilisons pas à des fins publicitaires.
           </li>
           <li>
             <strong className="text-bone">VPS du projet</strong> — hébergement du site
@@ -141,12 +139,12 @@ const SECTIONS: LegalSection[] = [
 export default function CookiesPage() {
   return (
     <LegalPageShell
-      kicker="Registre — traceurs"
+      kicker="Vie privée"
       title="Politique cookies"
       intro={
         <p>
-          Liste claire des cookies et stockages utilisés par CANTALE. Spoiler : connexion Discord
-          et sécurité OAuth, pas de publicité.
+          Cette page précise quels cookies le site utilise pour la connexion Discord et sa sécurité,
+          ainsi que leur durée de conservation. Nous n’utilisons pas de cookies publicitaires.
         </p>
       }
       updated={UPDATED}

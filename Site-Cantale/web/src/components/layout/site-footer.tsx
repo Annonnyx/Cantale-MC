@@ -54,7 +54,7 @@ export function SiteFooter() {
         <div className="flex flex-col gap-4">
           <span className="font-hero text-2xl tracking-[0.18em] text-bone">CANTALE</span>
           <p className="max-w-xs text-sm leading-relaxed text-steel-light">
-            Serveur Minecraft survie et royaumes. Build, PvP et farm — Java et Bedrock.
+            Cantale est un serveur Minecraft de survie francophone pour Java et Bedrock.
           </p>
           <CopyIp />
         </div>

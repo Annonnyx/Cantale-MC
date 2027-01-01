@@ -53,13 +53,13 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
     name: "Saison 1",
     tagline: "Survie, royaumes, quatre mondes",
     description:
-      "Identité Saison 1 : accessible, trois piliers, Bedrock, Couronnes, prestige et quatre classements de royaume.",
+      "Apprends à rejoindre Cantale, à choisir ton monde et à fonder ton royaume. Tu trouveras aussi les règles de la saison et le détail des classements.",
     articles: [
       {
         slug: "identite-saison-1",
-        title: "Identité Saison 1",
+        title: "Bien débuter sur Cantale",
         summary:
-          "Royaume, trois piliers, respawn libre. Java vanilla, Bedrock via Geyser, mod Fabric optionnel. IP play.cantale.world.",
+          "Tu peux jouer sur Java ou Bedrock avec tes amis, même si vous utilisez des éditions différentes. Connecte-toi à play.cantale.world.",
         featured: true,
         related: ["mondes", "prestige", "commandes-joueur", "mort-respawn"],
         sections: [
@@ -67,7 +67,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "connexion",
             title: "Rejoindre",
             paragraphs: [
-              "Le serveur Saison 1 tourne en Paper 26.3, Java 25. L'adresse de jeu est play.cantale.world. Le site public est cantale.world.",
+              "Ajoute play.cantale.world à ta liste de serveurs. Cantale fonctionne sous Paper 26.3 avec Java 25.",
             ],
             tables: [
               {
@@ -84,39 +84,39 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               },
             ],
             list: [
-              "Bedrock est jouable dès la Saison 1. Pas de minimap Fabric sur Bedrock : les claims restent lisibles via /r map et les messages d'entrée / sortie.",
-              "Le mod Fabric Cantale est optionnel. Minimap (touche N) et carte (touche M) : Java uniquement.",
-              "Minimaps tierces interdites : JourneyMap, Xaero, VoxelMap.",
-              "Le resource pack est proposé à la connexion. Le refuser laisse le joueur connecté ; les items custom restent identifiables par nom, lore et matériau.",
+              "Sur Bedrock, utilise /r map pour repérer les claims. Un message t’indique quand tu entres sur les terres d’un royaume ou que tu en sors.",
+              "Sur Java, tu peux installer le mod Fabric de Cantale. Appuie sur N pour afficher la mini-carte et sur M pour ouvrir la carte.",
+              "Les autres mini-cartes, dont JourneyMap, Xaero et VoxelMap, sont interdites.",
+              "À la connexion, tu peux accepter ou refuser le pack de ressources. Sans le pack, tu reconnaîtras les objets personnalisés à leur nom, à leur description et à leur matériau.",
             ],
           },
           {
             id: "piliers",
-            title: "Trois piliers",
+            title: "Que faire dans ton royaume ?",
             paragraphs: [
-              "Cantale est un serveur survie / royaumes, jouable entre amis. Un bâtisseur, un farmer, un commerçant et un combattant contribuent de façon comparable.",
+              "Tu peux créer ton royaume en solo ou rejoindre celui de tes amis. Pour contribuer, choisis ce qui te plaît.",
             ],
             list: [
-              "Build — bases, villages, claims, patrimoine.",
-              "PvP — Warzone, guerres, sièges, primes et événements.",
-              "Farm — ressources, spawners, shop, HDV, collections.",
+              "Dans le Build, revendique un terrain pour construire ta base ou agrandir ton village.",
+              "Pour le PvP, rejoins la Warzone, chasse les primes ou défends ton royaume pendant un siège.",
+              "Pour gagner des Cantox, récolte des ressources et vends-les au shop ou à l’hôtel des ventes.",
             ],
           },
           {
             id: "vocabulaire",
-            title: "Vocabulaire joueur",
+            title: "Les mots du jeu",
             tables: [
               {
                 headers: ["Terme", "Sens"],
                 rows: [
-                  ["Royaume", "Groupe de joueurs. Nom officiel partout. /r est la commande principale, /f un alias."],
-                  ["Cantox", "Monnaie 100 % in-game. Jamais vendue contre de l'argent réel."],
+                  ["Royaume", "Tu peux le créer en solo ou avec des amis. Utilise /r ou son alias /f pour le gérer."],
+                  ["Cantox", "Monnaie que tu gagnes en jouant et que tu dépenses au shop ou à l’hôtel des ventes."],
                   ["Couronnes", "Solde commun aux cosmétiques, au confort et aux objets de /shop custom."],
-                  ["Prestige joueur", "Progression individuelle. Débloque du confort, jamais un avantage PvP."],
-                  ["Prestige royaume", "Progression collective. Fixe claims, homes, warps, shops et claims renforcés."],
-                  ["Claim renforcé", "Claim à protection accrue. Tombe uniquement au kit de siège, pendant une fenêtre."],
+                  ["Prestige joueur", "Ton niveau personnel. Il améliore par exemple la capacité de tes coffres, sans bonus en PvP."],
+                  ["Prestige royaume", "Le niveau collectif qui détermine les limites de terrains, de homes, de warps et de boutiques."],
+                  ["Claim renforcé", "Un terrain dont les défenses ne peuvent être détruites qu’avec un kit de siège pendant les heures de siège."],
                   ["Patrimoine", "Chunk de build exceptionnel protégé par le staff, indestructible même en guerre."],
-                  ["Cœur de royaume", "Nexus posé dans un claim du défenseur. Objectif de siège."],
+                  ["Cœur de royaume", "Le bloc que ton royaume doit protéger pendant un siège."],
                 ],
               },
             ],
@@ -125,11 +125,11 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "onboarding",
             title: "Première connexion",
             list: [
-              "Arrivée au spawn du Hub.",
-              "Kit de départ : outils pierre, 16 pains, 1 lit, 16 torches, 1 bateau, livre guide.",
-              "Solde de départ : 10 000 Cantox.",
-              "Resource pack proposé, jamais obligatoire.",
-              "Tutoriel via /guide. Langue via /lang fr|en.",
+              "Tu arrives au Hub avec un kit de départ.",
+              "Il contient des outils en pierre, 16 pains, un lit, 16 torches, un bateau et le guide du serveur.",
+              "Tu commences avec 10 000 Cantox.",
+              "Tu peux choisir de télécharger le pack de ressources du serveur.",
+              "Tape /guide pour suivre le tutoriel et /lang fr ou /lang en pour changer de langue.",
             ],
             commands: [
               {
@@ -202,7 +202,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             list: [
               "PvP interdit. Pas de claims ni de homes personnels.",
               "Mine et récolte sur 528 × 528 blocs. Les coffres de farm sont autorisés. Les filons se renouvellent toutes les 6 heures. Consulte le décompte dans /mondes.",
-              "Pas de Cœur, pas de siège.",
+              "Il n’y a ni Cœur de royaume ni siège dans ce monde.",
             ],
           },
           {
@@ -241,7 +241,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "prestige",
         title: "Prestige joueur et prestige royaume",
         summary:
-          "Deux pistes séparées. P0 à P6 pour le confort personnel. R0 à R5 pour claims, homes, warps, shops et claims renforcés. Homes perso : 3 sans grade, 5 Aventurier, 8 VIP, 13 GOAT. Claims R0 = 40.",
+          "Ton prestige personnel va de P0 à P6. Celui du royaume va de R0 à R5 et détermine combien de terrains, de homes, de warps et de boutiques vous pouvez avoir. Au départ, ton royaume dispose de 40 claims.",
         featured: true,
         related: ["identite-saison-1", "coffres-inventaires", "creer-gerer-royaume", "couronnes-boutique"],
         sections: [
@@ -338,7 +338,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               },
             ],
             list: [
-              "Le coffre de royaume est un inventaire virtuel, distinct des coffres posés. Il ne drop jamais et n'est jamais lootable en guerre.",
+              "Le coffre de royaume est un inventaire virtuel. Même en guerre, tes adversaires ne peuvent pas le piller.",
               "Un royaume neuf commence à R0 : 40 claims.",
               "À R5, un officier ou supérieur peut acheter des slots extra de homes, /rw et /rshop via /shop custom. Le paiement sort de la banque du royaume.",
             ],
@@ -356,16 +356,16 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "tableaux",
             title: "Quatre classements de royaume",
             paragraphs: [
-              "/top et le site affichent ces quatre tableaux de royaumes, plus un profil joueur secondaire. Les scores live ne sont pas figés dans ce wiki.",
+              "Pour suivre les résultats, tape /top en jeu ou ouvre la page Classements du site. Tu peux consulter tes statistiques personnelles sur ton profil.",
             ],
             tables: [
               {
                 headers: ["Classement", "Score", "Votes"],
                 rows: [
-                  ["PvP", "Éliminations en Warzone, victoires de siège, primes, victoires tournois PvP", "Bonus d'ambiance, plafonné à 5 %"],
-                  ["Build", "Grille staff : originalité, technique, taille, finition (chacun /25, total /100)", "Bonus d'ambiance, plafonné à 5 %"],
-                  ["Économie", "Cantox cumulés banque + membres, anti-transferts fictifs", "Bonus d'ambiance, plafonné à 5 %"],
-                  ["Events", "Mini-jeux du soir, events aléatoires, tournois week-end", "Bonus d'ambiance, plafonné à 5 %"],
+                  ["PvP", "Éliminations en Warzone, victoires de siège, primes, victoires tournois PvP", "Jusqu’à 5 % du score"],
+                  ["Build", "Grille staff : originalité, technique, taille, finition (chacun /25, total /100)", "Jusqu’à 5 % du score"],
+                  ["Économie", "Cantox cumulés banque + membres, anti-transferts fictifs", "Jusqu’à 5 % du score"],
+                  ["Events", "Mini-jeux du soir, events aléatoires, tournois week-end", "Jusqu’à 5 % du score"],
                 ],
               },
             ],
@@ -417,15 +417,15 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
   {
     slug: "commandes",
     name: "Commandes",
-    tagline: "Le réflexe du clavier",
+    tagline: "Se déplacer, gérer son royaume et commercer",
     description:
-      "Commandes joueur Saison 1 : navigation, économie, prestige, téléportation. Les /r détaillés sont dans Royaumes.",
+      "Retrouve les commandes pour te déplacer, vendre tes ressources et suivre ton prestige. La rubrique Royaumes détaille les commandes de /r.",
     articles: [
       {
         slug: "commandes-joueur",
         title: "Commandes joueur",
         summary:
-          "Répertoire Saison 1 : /r, /rc, /rw, /rshop, /sell, /prestige, /top, /mondes, /guide, /lang. /boutique est distincte de /shop.",
+          "Pour commencer, /mondes ouvre la liste des mondes, /guide lance le tutoriel et /r donne accès aux commandes du royaume.",
         featured: true,
         related: [
           "teleportation",
@@ -695,7 +695,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "teleportation",
         title: "Téléportation",
         summary:
-          "Warmup 3 s, cooldown global 30 s, /rtp 5 min. /spawn vers le Hub. /rtp Build ou Ressources. Homes perso : 3 sans grade, 5 Aventurier, 8 VIP, 13 GOAT.",
+          "Tape /spawn pour retourner au Hub ou /rtp pour trouver un endroit au hasard dans le Build ou le monde Ressources. La téléportation prend 3 secondes. Attends 30 secondes entre deux téléportations et 5 minutes entre deux /rtp.",
         related: ["commandes-joueur", "mondes", "vie-de-royaume", "events-royaume"],
         sections: [
           {
@@ -785,14 +785,14 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "grades-permissions",
         title: "Confort, prestige et staff",
         summary:
-          "Homes perso selon le grade. Le reste du confort suit le prestige joueur ou l'abonnement Couronnes. Daily 1 000 sans bonus payant. Le staff n'a aucun avantage QoL de grade payant.",
+          "Ton grade détermine le nombre de homes que tu peux enregistrer. La récompense de /daily reste de 1 000 Cantox pour tout le monde.",
         related: ["prestige", "coffres-inventaires", "couronnes-boutique", "commandes-joueur"],
         sections: [
           {
             id: "confort",
             title: "D'où vient le confort",
             paragraphs: [
-              "Homes perso : 3 sans grade, 5 Aventurier, 8 VIP, 13 GOAT. Coffres privés, enderchest, types HDV, /feed et vol en claim suivent le prestige joueur. Les abonnements ajoutent du confort. P6 atteint 22 types HDV. Jamais un avantage PvP.",
+              "Tu disposes de 3 homes sans grade, de 5 avec Aventurier, de 8 avec VIP et de 13 avec GOAT. Ton prestige personnel influe sur tes coffres, tes ventes à l’HDV, /feed et le vol sur tes terres. Au niveau P6, tu peux vendre 22 types d’objets à l’HDV. Les grades ne donnent aucun bonus de combat, y compris pour le staff.",
             ],
             tables: [
               {
@@ -831,15 +831,15 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
   {
     slug: "royaumes",
     name: "Royaumes",
-    tagline: "Le fer seul, la bannière ensemble",
+    tagline: "Territoires, membres et alliances",
     description:
-      "Création en solo ou entre amis, claims, claims renforcés, banque, homes, /rw, /rshop et permissions. /r est la commande principale ; /f reste un alias.",
+      "Avec /r, tu peux fonder un royaume, protéger tes terres et choisir qui peut gérer la banque ou ouvrir une boutique. Les mêmes commandes fonctionnent avec /f.",
     articles: [
       {
         slug: "creer-gerer-royaume",
         title: "Créer et gérer son royaume",
         summary:
-          "Création gratuite dès un joueur, grades, permissions configurables, diplomatie. /r create, /r perms, /r ally. Claims R0 = 40.",
+          "Tu peux créer ton royaume gratuitement avec /r create, même en solo. Tu disposes de 40 claims au départ. Utilise /r perms pour gérer les permissions et /r ally pour proposer une alliance.",
         featured: true,
         related: ["claims-territoire", "vie-de-royaume", "prestige", "guerre-siege"],
         sections: [
@@ -999,7 +999,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "claims-territoire",
         title: "Claims et territoire",
         summary:
-          "Claims uniquement dans le Monde Build. Quota selon le prestige royaume, R0 = 40. Claim renforcé, patrimoine et règles de siège.",
+          "Tu peux revendiquer des terrains dans le monde Build. Ton royaume commence avec 40 claims. Le prestige augmente cette limite et te permet de renforcer certains terrains.",
         related: ["creer-gerer-royaume", "guerre-siege", "prestige", "spawners"],
         sections: [
           {
@@ -1007,7 +1007,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             title: "Règles de claim",
             list: [
               "Uniquement dans le Monde Build.",
-              "Protection par défaut : pas de vol, pas de grief, pas d'ouverture de conteneurs par un étranger.",
+              "Par défaut, les joueurs extérieurs au royaume ne peuvent pas piller tes coffres ni détruire tes constructions.",
               "Dans un claim, le PvP est limité aux fenêtres de siège en guerre et aux événements PvP globaux.",
               "En dehors des claims, seuls les événements PvP globaux ouvrent le combat dans le Monde Build.",
               "Nombre max de claims = prestige royaume. R0 = 40.",
@@ -1072,7 +1072,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "vie-de-royaume",
         title: "Vie de royaume",
         summary:
-          "Chat /rc, homes, spawn, /rw, banque, coffre de royaume, /rshop. Quotas selon le prestige royaume.",
+          "Écris aux membres avec /rc et partage tes points de téléportation avec /rw. Le prestige du royaume fixe le nombre de homes, de warps et de boutiques.",
         related: ["creer-gerer-royaume", "claims-territoire", "prestige", "boutique-admin"],
         sections: [
           {
@@ -1149,7 +1149,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             title: "Banque et coffre",
             list: [
               "La banque sert aux claims renforcés, taxes, réparations de capitulation, stock /rshop et prestige.",
-              "Le coffre de royaume est virtuel, jamais lootable, taille selon prestige.",
+              "La capacité du coffre de royaume augmente avec le prestige. Les autres royaumes ne peuvent pas le piller.",
             ],
             commands: [
               {
@@ -1187,13 +1187,13 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
     name: "Économie",
     tagline: "Cantox en jeu, Couronnes en boutique",
     description:
-      "Cantox jamais vendue. Shop, /sell, HDV, trade, daily 1 000. Les Couronnes ne sont pas convertibles en Cantox.",
+      "Tu échanges des Cantox au shop et à l’hôtel des ventes. Les Couronnes servent en boutique et ne se convertissent pas en Cantox.",
     articles: [
       {
         slug: "cantox",
         title: "La Cantox",
         summary:
-          "Monnaie in-game. Solde de départ 10 000. Daily 1 000 sans bonus payant. Jamais vendue contre de l'argent réel.",
+          "Tu commences avec 10 000 Cantox et tu peux en récupérer 1 000 chaque jour avec /daily. Les Cantox se gagnent uniquement en jeu.",
         featured: true,
         related: ["boutique-admin", "hotel-des-ventes-echanges", "couronnes-boutique", "vote"],
         sections: [
@@ -1201,7 +1201,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "bases",
             title: "Solde et paiements",
             paragraphs: [
-              "Nouveau joueur : 10 000 Cantox. /balance affiche Cantox et Couronnes. Les Couronnes ne se convertissent jamais en Cantox.",
+              "Tape /balance pour consulter tes soldes de Cantox et de Couronnes. Tu ne peux pas échanger une monnaie contre l’autre.",
             ],
             commands: [
               {
@@ -1260,15 +1260,15 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "boutique-admin",
         title: "Shop Cantox et /sell",
         summary:
-          "/shop achète et vend en Cantox. /sell hand et /sell all respectent le plafond quotidien, multiplié par le prestige. Distinct de /boutique.",
+          "Ouvre /shop pour acheter ou vendre en Cantox. Les ventes avec /sell hand et /sell all comptent dans ta limite quotidienne, qui augmente avec ton prestige.",
         related: ["cantox", "prestige", "hotel-des-ventes-echanges", "guerre-siege"],
         sections: [
           {
             id: "roles",
             title: "Rôle du shop",
             paragraphs: [
-              "Le shop admin est un plancher de vente et un puits, pas un marché équitable. Le prix d'achat est toujours très supérieur au prix de vente. Le HDV reste le marché entre joueurs.",
-              "/shop et /boutique sont deux commandes distinctes. /boutique ouvre les Couronnes. `/shop custom` ouvre la catégorie Items custom.",
+              "Le shop te rachète les ressources bien moins cher qu’il ne les vend. Pour fixer ton prix et vendre directement aux autres joueurs, utilise l’hôtel des ventes.",
+              "Utilise /shop pour tes achats en Cantox, /boutique pour dépenser tes Couronnes et /shop custom pour les objets personnalisés.",
             ],
             commands: [
               {
@@ -1295,7 +1295,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "plafonds",
             title: "Plafonds de vente",
             paragraphs: [
-              "Plafonds quotidiens par matériau. Reset à 00h00 Europe/Paris. /sell n'offre pas un meilleur prix que /shop.",
+              "La limite de vente de chaque matériau se réinitialise à minuit, heure de Paris. Tu touches le même prix avec /sell et /shop.",
             ],
             tables: [
               {
@@ -1317,7 +1317,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "siege",
             title: "Catégorie Siège",
             paragraphs: [
-              "Le kit de siège s'achète au /shop, catégorie Siège, ou via un craft défini par le staff. Jamais en boutique Couronnes. Détail : article Guerre et siège.",
+              "Tu peux acheter le kit de siège dans la section Siège de /shop ou le fabriquer avec la recette définie par le staff. Consulte l’article sur les guerres et les sièges pour les détails.",
             ],
           },
         ],
@@ -1326,7 +1326,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "hotel-des-ventes-echanges",
         title: "Hôtel des ventes et échanges",
         summary:
-          "/ah : taxe 5 %, nombre d'annonces selon le prestige. /trade : demande 60 s, GUI, double confirmation.",
+          "L’hôtel des ventes prélève 5 % sur chaque vente. Pour un échange direct, utilise /trade. Tu as 60 secondes pour accepter la demande, puis les deux joueurs confirment l’échange.",
         related: ["cantox", "boutique-admin", "prestige"],
         sections: [
           {
@@ -1367,7 +1367,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "couronnes-boutique",
         title: "Couronnes et boutique",
         summary:
-          "Un seul solde de Couronnes. Commun 10, Rare 45, Épique 250, Mythique 1 000. Légendaire via ticket d'or. Cantox jamais vendue. Items custom, dont la Cantalame, au /shop custom.",
+          "Tu peux dépenser tes Couronnes en cosmétiques ou en objets avec /shop custom. Les prix vont de 10 Couronnes pour un objet commun à 1 000 pour un objet mythique. Les objets légendaires demandent un ticket d’or.",
         featured: true,
         related: ["cantox", "prestige", "caisses-cles", "vote"],
         sections: [
@@ -1375,15 +1375,15 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "principe",
             title: "Principe",
             paragraphs: [
-              "Les paliers de prestige personnel, les événements et certaines caisses rapportent des Couronnes. Consulte la boutique pour connaître les offres disponibles. Elles servent aux cosmétiques, au confort, et à la catégorie Items custom. Le joueur a un seul solde, affiché en Couronnes.",
-              "Les packs de Couronnes n'ont pas encore de tarif euro. Les abonnements affichent 2,99 €, 5,99 € et 13,99 € par mois ; le paiement reste fermé.",
+              "Tu gagnes des Couronnes en passant des paliers de prestige personnel, en participant à des événements ou en ouvrant certaines caisses. La boutique et /shop custom utilisent le même solde.",
+              "Les abonnements coûtent 2,99 €, 5,99 € et 13,99 € par mois. Le paiement en euros n’est pas encore ouvert et les tarifs des packs de Couronnes ne sont pas fixés.",
             ],
             list: [
-              "Jamais de Cantox vendue.",
-              "Jamais de conversion Couronnes vers Cantox.",
-              "Jamais d'avantage PvP ou d'event.",
-              "Jamais de spawners, kit de siège, claims ou prestige en boutique.",
-              "Items custom (`/shop custom`) : Cadeau du Roi, clés rare / épique / mythique, Cantaxe, Pickantaxe, Multi-Cantool, Cantalame, Statio-Lytras.",
+              "Les Cantox se gagnent en jeu. Tu ne peux pas en acheter ni convertir tes Couronnes en Cantox.",
+              "Les abonnements ne donnent aucun bonus en PvP ou en événement.",
+              "Les spawners, les kits de siège, les claims et les niveaux de prestige ne sont pas en vente dans la boutique en Couronnes.",
+              "Les objets communs coûtent 10 Couronnes, les rares 45, les épiques 250 et les mythiques 1 000.",
+              "Avec /shop custom, tu peux acheter des clés de caisse, des outils, la Cantalame et la Statio-Lytras.",
             ],
             commands: [
               {
@@ -1419,7 +1419,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               "Cosmétiques : titres, auras, capes, tags.",
               "Piste premium du pass de saison, cosmétique uniquement.",
               "Abonnements Aventurier, VIP, GOAT : coffres, HDV en types d'items, TP, file, roulette. GOAT vole dans ses claims.",
-              "Roulette hebdomadaire : 1 lancer gratuit si le compte site est lié. Mêmes chances pour tous. Jamais de Cantox.",
+              "Si ton compte est lié, tu peux lancer gratuitement la roulette une fois par semaine. Les chances sont les mêmes pour tout le monde et la roulette ne distribue pas de Cantox.",
               "Abonnement QoL Couronnes : stockage Aventurier et vol en claims, sans grade chat.",
             ],
           },
@@ -1439,7 +1439,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               "Un article Légendaire ne s'achète pas contre un solde de Couronnes.",
               "Le joueur ouvre une demande de ticket d'or, staff / Discord.",
               "Le staff n'accorde qu'un cosmétique ou un confort déjà autorisé.",
-              "Le ticket d'or boutique et le ticket Légendaire des caisses restent deux flux distincts.",
+              "Utilise le ticket d’or pour la boutique et le ticket légendaire pour les caisses.",
             ],
           },
         ],
@@ -1448,15 +1448,15 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "vote",
         title: "Vote et récompenses",
         summary:
-          "/vote : sites, VoteParty, paliers. Cantox modéré, clé Vote, parfois quelques Couronnes. Les votes ne décident pas les classements.",
+          "Avec /vote, tu peux choisir un site de vote et suivre la VoteParty. En récompense, tu reçois des Cantox, une clé de vote et parfois des Couronnes.",
         related: ["caisses-cles", "cantox", "couronnes-boutique", "classements-saison"],
         sections: [
           {
             id: "sites",
             title: "Sites",
             list: [
-              "Top-Serveurs, Serveur-Prive et ServeurListe restent les sites de vote.",
-              "Récompense : Cantox modéré, clé Vote, éventuellement Couronnes en très faible quantité.",
+              "Tu peux voter sur Top-Serveurs, Serveur-Prive et ServeurListe.",
+              "Tu reçois des Cantox, une clé de vote et parfois quelques Couronnes.",
             ],
             commands: [
               {
@@ -1481,7 +1481,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
     name: "Combat",
     tagline: "Warzone, guerres et sièges",
     description:
-      "Respawn libre, loot selon le lieu, guerres déclarées par les joueurs, fenêtre 18h–22h, kit de siège et Cœur.",
+      "Découvre ce que tu gardes après une mort et comment se déroule un siège. Les royaumes en guerre peuvent attaquer le Cœur adverse entre 18 h et 22 h.",
     articles: [
       {
         slug: "mort-respawn",
@@ -1498,8 +1498,8 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               "Le respawn est infini. Saturation courte au respawn, confort uniquement.",
             ],
             list: [
-              "PC et EC ne droppent jamais.",
-              "Le coffre de royaume ne drop jamais.",
+              "Tu gardes le contenu de tes coffres privés et de ton coffre de l’End quand tu meurs.",
+              "Les objets du coffre de royaume restent aussi à l’abri.",
             ],
           },
           {
@@ -1545,7 +1545,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "guerre-siege",
         title: "Guerre et siège",
         summary:
-          "Déclaration mutuelle, casus belli, fenêtre 18h–22h. Pas de casse à la main. Kit de siège uniquement. Claims renforcés : kit de siège pendant la fenêtre. Cœur de royaume.",
+          "Une fois la guerre déclarée, les sièges ont lieu entre 18 h et 22 h. Pour détruire les défenses adverses et atteindre le Cœur du royaume, il te faut un kit de siège.",
         featured: true,
         related: ["claims-territoire", "mort-respawn", "metiers", "creer-gerer-royaume"],
         sections: [
@@ -1666,7 +1666,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "primes-wanted",
         title: "Primes wanted",
         summary:
-          "Primes en Cantox, rôle chasseur, alertes de connexion, pings hors claim. Pas de ping dans le Hub ni dans un claim du royaume de la cible.",
+          "Si tu acceptes une prime, tu reçois une alerte quand ta cible se connecte. Sa position reste cachée au Hub et sur les terres de son royaume.",
         related: ["mort-respawn", "cantox", "guerre-siege"],
         sections: [
           {
@@ -1724,15 +1724,15 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
   {
     slug: "evenements",
     name: "Événements",
-    tagline: "Le soir, le week-end, le chat",
+    tagline: "Mini-jeux, tournois et quêtes",
     description:
-      "Mini-jeux du soir, tournois, events aléatoires, KOTH d'event, quêtes, collections et métiers.",
+      "Retrouve les horaires des mini-jeux et des tournois, les quêtes de la saison et les récompenses des collections.",
     articles: [
       {
         slug: "events-royaume",
         title: "Events de royaume",
         summary:
-          "Mini-jeux du soir, tournois du week-end, events aléatoires, KOTH uniquement en event. Keep inventory. Cantalame interdite.",
+          "Les mini-jeux ont lieu le soir et les tournois le week-end. Tu gardes ton inventaire pendant les mini-jeux. La Cantalame y est interdite.",
         featured: true,
         related: ["reactions-chat", "quetes-collections", "classements-saison", "cantalame"],
         sections: [
@@ -1740,10 +1740,10 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "moteur",
             title: "Participer",
             list: [
-              "Planning, join, spectate, leave via /events.",
-              "Keep inventory pendant les events PvP.",
-              "Cantalame interdite : retirée à l'entrée, rendue à la sortie.",
-              "Récompenses : Cantox, points Events, clés.",
+              "Avec /events, tu peux consulter le programme, rejoindre une partie, la regarder ou la quitter.",
+              "Tu gardes ton inventaire pendant les événements PvP.",
+              "La Cantalame est interdite pendant les événements. Le serveur te la retire à l’entrée et te la rend à la sortie.",
+              "Tu peux gagner des Cantox, des points Events et des clés.",
             ],
             commands: [
               {
@@ -1799,7 +1799,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "reactions-chat",
         title: "Réactions chat",
         summary:
-          "Mot mélangé ou premier à casser. Fenêtre de base 10h–22h, max 9 par jour. Vocabulaire royaume.",
+          "Entre 10 h et 22 h, le chat propose jusqu’à neuf défis par jour. Retrouve le mot mélangé ou sois le premier à casser le bloc demandé.",
         related: ["events-royaume", "cantox", "profil-tags"],
         sections: [
           {
@@ -1829,7 +1829,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "recompenses-regulieres",
         title: "Récompenses régulières",
         summary:
-          "/daily : 1 000 Cantox, sans bonus payant. Votes, quêtes et events complètent le quotidien.",
+          "Tape /daily pour récupérer tes 1 000 Cantox du jour. Tu peux aussi voter, terminer des quêtes et participer aux événements.",
         related: ["cantox", "vote", "quetes-collections", "prestige"],
         sections: [
           {
@@ -1905,14 +1905,14 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "metiers",
         title: "Métiers",
         summary:
-          "Trois métiers : Architecte, Négociant, Chevalier. Premier choix gratuit. Changement 2 500 Cantox et 6 h. Plafond 5 membres pour le bonus de royaume.",
+          "Choisis ton premier métier gratuitement avec /r metier. Tu peux être Architecte, Négociant ou Chevalier. Pour chaque métier, le bonus du royaume se limite à cinq membres.",
         related: ["guerre-siege", "claims-territoire", "creer-gerer-royaume", "quetes-collections"],
         sections: [
           {
             id: "choix",
             title: "Choisir un métier",
             list: [
-              "Exactement trois métiers.",
+              "Tu peux devenir Architecte, Négociant ou Chevalier.",
               "Premier choix gratuit.",
               "Changement : 2 500 Cantox et 6 h, interdit en combat.",
               "Plafond : 5 membres comptent pour le bonus de royaume. Un 6e n'ajoute rien.",
@@ -1934,7 +1934,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
                 rows: [
                   ["Architecte", "Siège : le Cœur gagne +20 PV par Architecte (max +100). Blocs de claim : +1 coup de kit requis par Architecte, max +3. Hors siège : aucun bonus."],
                   ["Négociant", "−4 % par Négociant, max −20 %, sur : taxe de territoire, coût de claim renforcé, taxe HDV des membres. Aucune création de monnaie."],
-                  ["Chevalier", "Warzone. +3 % dégâts / −2 % dégâts reçus par Chevalier, max +15 % / −10 %. Jamais dans un claim, jamais vendu, jamais lié aux Couronnes."],
+                  ["Chevalier", "En Warzone, chaque Chevalier ajoute 3 % aux dégâts infligés et réduit de 2 % les dégâts subis, dans la limite de +15 % et −10 %. Ce bonus ne s’applique pas dans les claims et ne s’achète pas."],
                 ],
               },
             ],
@@ -1948,34 +1948,35 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
     name: "Items",
     tagline: "Outils, lame, armure, spawners, caisses",
     description:
-      "Items custom Saison 1, spawners à cadence 8 s, caisses et clés. Le shop Items custom vend outils, Cantalame, Statio-Lytras et clés en Couronnes.",
+      "Compare les outils, les armes et les armures de Cantale. Tu trouveras aussi les récompenses des caisses et le fonctionnement des spawners.",
     articles: [
       {
         slug: "items-forges",
-        title: "Outils forgés",
+        title: "Outils et équipement",
         summary:
-          "Cantaxe, Pickantaxe, Multi-Cantool. Shift + clic droit change le mode de Pickantaxe. Non désenchantables, non modifiables à l'enclume.",
+          "La Cantaxe coupe les arbres, la Pickantaxe creuse en zone et le Multi-Cantool s’adapte au bloc visé. Leur durée de vie dépend du matériau.",
         featured: true,
         related: ["cantalame", "armure-du-garde", "spawners", "caisses-cles"],
         sections: [
           {
             id: "catalogue",
-            title: "Familles conservées",
+            title: "Comment utiliser chaque objet ?",
             tables: [
               {
                 headers: ["Item", "Règle Saison 1"],
                 rows: [
-                  ["Cantaxe Fer / Diamant / Netherite", "Coupe un arbre entier, bois, melons, pastèques"],
-                  ["Pickantaxe 1x1 / 3x3 / 5x5 / 7x7, trois matériaux", "Shift + clic droit change le mode. One-shot pierre et blocs de pioche hors minerais"],
-                  ["Multi-Cantool", "Outil polyvalent, bascule visuelle"],
+                  ["Cantaxe en fer, diamant ou netherite", "Casse une bûche pour couper le reste du tronc."],
+                  ["Pickantaxe 1×1, 3×3, 5×5 ou 7×7", "Vise le centre de la zone à creuser. Sa taille dépend du modèle de pioche."],
+                  ["Multi-Cantool", "Casse un bloc à la fois et choisit la pioche, la hache, la pelle ou les cisailles selon le bloc visé."],
                   ["Armure du Garde", "Chaque pièce apporte un quart du bonus. Ensemble complet : 6 cœurs supplémentaires, +30 % de vitesse et +25 % de saut."],
                   ["Cantalame", "Voir l'article dédié"],
-                  ["Statio-Lytras", "Consommable : clic droit, 15 min de vol sur les terres de ton royaume. Non équipable. Très rare en Cadeau du Roi, aussi au /shop custom"],
+                  ["Statio-Lytras", "Fais un clic droit pour voler pendant 15 minutes sur les terres de ton royaume. Tu peux en acheter avec /shop custom ou en obtenir très rarement dans le Cadeau du Roi."],
                 ],
               },
             ],
             paragraphs: [
-              "Les items custom restent non désenchantables et non modifiables à l'enclume. Le kit de départ ne contient ni Pickantaxe, ni spawner, ni Cantalame. Cantaxe, Pickantaxe, Multi-Cantool, Cantalame et Statio-Lytras s'achètent aussi au /shop custom.",
+              "La Cantaxe, la Pickantaxe et le Multi-Cantool ont 1 000 utilisations en fer, 2 000 en diamant et 4 000 en netherite. Un coup consomme une utilisation, même quand tu casses plusieurs blocs. Les enchantements des outils sont fixes.",
+              "Tu ne peux ni désenchanter les objets personnalisés ni les modifier à l’enclume. Le kit de départ ne contient ni Pickantaxe, ni spawner, ni Cantalame. Le menu /shop custom propose les trois outils, la Cantalame et la Statio-Lytras.",
             ],
           },
         ],
@@ -2021,7 +2022,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "spawners",
         title: "Spawners Cantale",
         summary:
-          "Le palier fixe le nombre maximal de créatures par cycle, jusqu’à huit au T8. Silk Touch récupère le stack. Explosion : destruction sans drop.",
+          "Un spawner de niveau 8 peut faire apparaître jusqu’à huit créatures par cycle. Tu peux récupérer la pile avec Toucher de soie. Une explosion détruit la pile sans rien laisser au sol.",
         related: ["claims-territoire", "cantox", "caisses-cles", "items-forges"],
         sections: [
           {
@@ -2066,7 +2067,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "caisses-cles",
         title: "Caisses et clés",
         summary:
-          "Cinq raretés : Vote, Rare, Épique, Mythique, Légendaire. Distinctes des raretés boutique Couronnes. Ticket Discord pour la caisse Légendaire.",
+          "Il existe cinq types de caisses. Pour la caisse légendaire, ouvre un ticket sur Discord. Les raretés des caisses et celles de la boutique sont indépendantes.",
         featured: true,
         related: ["vote", "items-forges", "couronnes-boutique", "spawners"],
         sections: [
@@ -2141,13 +2142,13 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
     name: "Autre",
     tagline: "Coffres, Discord, profil",
     description:
-      "Coffres privés, AFK, clear-lag, liaison Discord, site cantale.world, profil et pass cosmétique.",
+      "Retrouve les commandes pour ouvrir tes coffres, lier ton compte Discord et personnaliser ton profil.",
     articles: [
       {
         slug: "coffres-inventaires",
         title: "Coffres et inventaires",
         summary:
-          "/pc virtuel, /ec à distance. Tailles selon prestige joueur ou abonnement Couronnes, le plus élevé des deux. PC et EC ne droppent jamais.",
+          "Ouvre ton coffre privé avec /pc et ton coffre de l’End avec /ec. Tu gardes leur contenu quand tu meurs. Le jeu applique la capacité la plus élevée entre ton prestige et ton abonnement.",
         related: ["prestige", "grades-permissions", "couronnes-boutique", "mort-respawn"],
         sections: [
           {
@@ -2167,9 +2168,9 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               },
             ],
             list: [
-              "/pc ne drop jamais.",
-              "Tailles : prestige joueur ou abonnement Couronnes, le plus élevé des deux.",
-              "À l'expiration de l'abonnement, le surplus de PC est inaccessible 14 jours puis déplacé, jamais détruit tout de suite.",
+              "Les objets stockés dans /pc sont à l’abri quand tu meurs.",
+              "Entre ton prestige et ton abonnement en Couronnes, le jeu retient la capacité la plus élevée.",
+              "À la fin de ton abonnement, tu perds l’accès aux emplacements supplémentaires. Leurs objets sont conservés pendant 14 jours avant d’être déplacés.",
             ],
             commands: [
               {
@@ -2189,14 +2190,14 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "afk-clearlag",
         title: "AFK et clear-lag",
         summary:
-          "Kick AFK selon le grade. Clear-lag 180 s. Items de mort protégés 5 min.",
+          "Le serveur nettoie les objets au sol toutes les 3 minutes. Ceux que tu laisses en mourant sont protégés pendant 5 minutes. Le délai de déconnexion pour inactivité dépend de ton grade.",
         related: ["mort-respawn", "grades-permissions"],
         sections: [
           {
             id: "afk",
             title: "AFK",
             paragraphs: [
-              "Le kick AFK reste actif. Les timeouts suivent le grade.",
+              "Le serveur te déconnecte si tu restes inactif trop longtemps. Le délai dépend de ton grade.",
             ],
           },
           {
@@ -2205,7 +2206,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             list: [
               "Clear-lag : 180 s.",
               "Les objets tombés au sol à la mort sont protégés 5 min. En PvP en Warzone ou pendant un siège, le butin est transféré au tueur.",
-              "Gouverneur TPS conservé.",
+              "Le serveur ajuste automatiquement la charge selon les TPS.",
             ],
           },
         ],
@@ -2214,7 +2215,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "discord-site",
         title: "Discord et site",
         summary:
-          "Liaison /link. Site cantale.world via Discord. Vocabulaire Royaume. Bedrock supporté. Relais guerres, casus belli, wanted, events.",
+          "Tape /link en jeu pour associer ton compte Minecraft à Discord. Tu pourras ensuite te connecter à cantale.world avec Discord, que tu joues sur Java ou sur Bedrock.",
         related: ["profil-tags", "commandes-joueur", "vie-de-royaume", "identite-saison-1"],
         sections: [
           {
@@ -2263,7 +2264,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "profil-tags",
         title: "Profil, tags et pass",
         summary:
-          "/profile : stats, tags cosmétiques, scoreboard. /pass : piste gratuite et piste Couronnes, aucun avantage de jeu.",
+          "Utilise /profile pour consulter tes statistiques et choisir tes tags. La commande /pass affiche les récompenses cosmétiques gratuites et celles accessibles avec des Couronnes.",
         related: ["discord-site", "commandes-joueur", "couronnes-boutique", "events-royaume"],
         sections: [
           {

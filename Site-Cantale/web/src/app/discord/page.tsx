@@ -218,7 +218,7 @@ export default async function DiscordPage({ searchParams }: { searchParams: Prom
           {!ready
             ? "La liste des membres est momentanément indisponible."
             : !status
-              ? "Les compteurs attendent leur première synchronisation avec le bot."
+              ? "Les statistiques seront disponibles dès que le bot aura envoyé ses premières données."
               : `Suivi depuis le ${dayFmt.format(status.since_ms)} · ${fresh ? "Mise à jour" : "Suivi interrompu, dernière mise à jour"} le ${latest} (Paris).`}
         </p>
       </section>

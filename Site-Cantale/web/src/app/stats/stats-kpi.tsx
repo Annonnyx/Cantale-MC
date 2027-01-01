@@ -57,7 +57,7 @@ export function StatsKpi({
   suffix,
   note,
   live = false,
-  emptyNote = "Archive muette",
+  emptyNote = "Donnée indisponible",
 }: {
   label: string;
   value: number | null;

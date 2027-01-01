@@ -124,18 +124,18 @@ export function PartnershipForm({ discordName }: { discordName: string | null })
   }, []);
 
   function validateClient(): string | null {
-    if (!selectedType) return "Choisis un type d'alliance.";
+    if (!selectedType) return "Choisis un type de partenariat.";
     if (name.trim().length < 2) return "Indique ton nom ou pseudo (au moins 2 caractères).";
-    if (discord.trim().length < 2) return "Indique ton Discord (tag ou ID) — requis.";
+    if (discord.trim().length < 2) return "Indique ton pseudo ou ton identifiant Discord.";
     if (!EMAIL_PATTERN.test(email.trim())) return "Indique une adresse e-mail valide.";
     if (selectedType.presenceRequired && !presence.trim()) {
-      return "Indique ton site, réseau ou serveur — requis pour ce type d'alliance.";
+      return "Indique ton site, ton compte sur les réseaux ou ton serveur.";
     }
     if (message.trim().length < MESSAGE_MIN_LENGTH) {
-      return `Ton message doit faire au moins ${MESSAGE_MIN_LENGTH} caractères — présente ton projet clairement.`;
+      return `Ton message doit faire au moins ${MESSAGE_MIN_LENGTH} caractères.`;
     }
     if (TURNSTILE_SITE_KEY && !turnstileToken) {
-      return "Vérification anti-robot en cours — patiente un instant.";
+      return "Vérification en cours. Patiente un instant.";
     }
     return null;
   }
@@ -186,17 +186,16 @@ export function PartnershipForm({ discordName }: { discordName: string | null })
       <div className="flex flex-col items-start gap-6 border border-ember/60 bg-iron p-8 sm:p-12">
         <Stamp tone="gold">Enregistrée</Stamp>
         <h3 className="font-display text-2xl font-semibold leading-tight text-bone sm:text-3xl">
-          Ta demande est enregistrée — un ticket Discord a été ouvert.
+          Demande envoyée
         </h3>
         <p className="max-w-2xl text-sm leading-relaxed text-steel">
-          Ta proposition
+          La direction a reçu ta proposition
           {selectedType ? (
             <>
               {" "}
-              pour <span className="text-bone">{selectedType.label}</span>
+              dans la catégorie <span className="text-bone">{selectedType.label}</span>
             </>
-          ) : null}{" "}
-          a été déposée dans le registre. Un salon privé
+          ) : null}. Elle te répondra dans le salon privé
           {ticketChannel ? (
             <>
               {" "}
@@ -205,14 +204,13 @@ export function PartnershipForm({ discordName }: { discordName: string | null })
               </code>
             </>
           ) : null}{" "}
-          vient d&apos;être créé sur le Discord de Cantale : la direction te répondra
-          directement là-bas.
+          du Discord de Cantale.
           {discordName
-            ? " Ton compte Discord y a déjà accès — surveille tes salons."
-            : " Rejoins le Discord si ce n'est pas déjà fait : c'est là que tout se traite."}
+            ? " Tu peux déjà le consulter sur Discord."
+            : " Pense à rejoindre le Discord pour le suivi de ta demande."}
         </p>
         <span className="font-tech text-[10px] uppercase tracking-[0.24em] text-steel">
-          Réponse de la direction — Fondateur / Direction
+          Seule la direction traite les demandes de partenariat
         </span>
       </div>
     );
@@ -271,7 +269,7 @@ export function PartnershipForm({ discordName }: { discordName: string | null })
           />
           <span className="text-xs text-steel">
             {discordName
-              ? "Pré-rempli depuis ta session — corrige si tu préfères un autre tag."
+              ? "Vérifie ton pseudo Discord et corrige-le si besoin."
               : "C'est par là que la direction te recontacte."}
           </span>
         </div>
@@ -311,8 +309,8 @@ export function PartnershipForm({ discordName }: { discordName: string | null })
         />
         <span className="text-xs text-steel">
           {selectedType?.presenceRequired
-            ? "Requis pour les formules communauté et créateur — un lien ou un nom clair suffit."
-            : "Optionnel selon la formule — utile dès que tu as un lien à montrer."}
+            ? "Pour cette formule, indique le nom de ton projet ou un lien."
+            : "Tu peux ajouter un lien vers ton projet."}
         </span>
       </div>
 
@@ -322,7 +320,7 @@ export function PartnershipForm({ discordName }: { discordName: string | null })
           id="partner-message"
           value={message}
           onChange={(event) => setMessage(event.target.value)}
-          placeholder="Qui tu es, ton audience, ce que tu proposes, et ce que tu attends de Cantale."
+          placeholder="Présente-toi, décris ton public et explique ce que tu aimerais organiser avec Cantale."
           maxLength={MESSAGE_MAX_LENGTH}
           rows={6}
           className={`${inputClasses} resize-y`}

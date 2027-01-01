@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = publicPageMetadata({
   title: "Actualités",
   description:
-    "Annonces, médias et rubriques publiées par l'équipe CANTALE : textes, images, vidéos et liens.",
+    "Les annonces de l’équipe, les nouveautés du serveur et les prochains événements de Cantale.",
   path: "/actualites",
 });
 
@@ -19,14 +19,13 @@ export default async function ActualitesPage() {
     <main className="mx-auto w-full max-w-7xl px-5 pb-24 pt-28 sm:px-8 sm:pt-32">
       <header className="flex flex-col gap-4 pb-14">
         <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-ember-glow">
-          Registre
+          Cantale
         </span>
         <h1 className="font-display text-4xl font-semibold leading-[1.05] text-bone sm:text-5xl">
           Actualités
         </h1>
         <p className="max-w-2xl text-base leading-relaxed text-steel">
-          Annonces, médias et rubriques publiées par l&apos;équipe. Les brouillons restent
-          invisibles ici.
+          L’équipe publie ici les changements en jeu et les dates des prochains événements.
         </p>
       </header>
 

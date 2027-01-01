@@ -38,13 +38,13 @@ function formatScore(value: number): string {
 function emptyCopy(board: KingdomBoard | undefined, label: string): { title: string; text: string } {
   if (!board || !board.available) {
     return {
-      title: "Le registre ne répond pas.",
-      text: `Le tableau ${label} est indisponible pour l'instant. Aucun score n'est inventé en attendant.`,
+      title: "Classement indisponible",
+      text: `Impossible de charger les scores de la catégorie ${label}. Réessaie dans un instant.`,
     };
   }
   return {
-    title: `Aucun score ${label} consigné.`,
-    text: "Le tableau s'ouvre dès qu'un royaume a un score Saison 1 strictement positif. Les votes d'ambiance restent plafonnés à 5 %.",
+    title: `Aucun score en ${label}`,
+    text: "Les royaumes apparaissent ici dès qu’ils marquent leurs premiers points de la saison.",
   };
 }
 
@@ -151,13 +151,12 @@ export function ClassementsS1({ boards }: { boards: KingdomRankingsPayload | nul
         <div className="flex flex-col gap-4 border border-iron-line bg-iron p-6 sm:p-8">
           <p className="font-display text-xl font-semibold text-bone">
             {showBoard
-              ? `Le tableau ${currentMeta.label} lit les scores du serveur.`
+              ? `Comment se calcule le score « ${currentMeta.label} » ?`
               : vacant.title}
           </p>
           <p className="text-sm leading-relaxed text-steel">{currentMeta.score}</p>
           <p className="text-sm leading-relaxed text-steel">
-            Les votes restent un bonus d&apos;ambiance, plafonné à 5&nbsp;% du score.
-            Les classements joueur (kills, Cantox) restent hors vitrine.
+            Les votes peuvent apporter jusqu’à 5&nbsp;% du score. Ces tableaux comparent les royaumes entre eux.
           </p>
         </div>
       </div>

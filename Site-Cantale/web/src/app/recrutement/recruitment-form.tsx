@@ -180,7 +180,7 @@ export function RecruitmentForm({
       }
       if (!experience) return "Indique ton niveau d'expérience.";
       if (motivation.trim().length < MOTIVATION_MIN_LENGTH) {
-        return `Ta motivation doit faire au moins ${MOTIVATION_MIN_LENGTH} caractères — dis-nous ce que tu veux apporter.`;
+        return `Ta motivation doit faire au moins ${MOTIVATION_MIN_LENGTH} caractères.`;
       }
       return null;
     }
@@ -190,7 +190,7 @@ export function RecruitmentForm({
         return "Indique un e-mail pour t'inscrire à la newsletter.";
       }
       if (TURNSTILE_SITE_KEY && !turnstileToken) {
-        return "Vérification anti-robot en cours — patiente un instant.";
+        return "Vérification en cours. Patiente un instant.";
       }
       return null;
     }
@@ -258,12 +258,11 @@ export function RecruitmentForm({
       <div className="flex flex-col items-start gap-6 border border-ember/60 bg-iron p-8 sm:p-12">
         <Stamp tone="gold">Transmise</Stamp>
         <h3 className="font-display text-2xl font-semibold leading-tight text-bone sm:text-3xl">
-          Candidature transmise — un ticket a été ouvert.
+          Candidature envoyée
         </h3>
         <p className="max-w-2xl text-sm leading-relaxed text-steel">
-          Ta candidature pour le poste{" "}
-          <span className="text-bone">{role?.title}</span> a été déposée dans le registre.
-          Un salon privé
+          La direction a reçu ta candidature pour le poste{" "}
+          <span className="text-bone">{role?.title}</span>. Elle te répondra dans le salon privé
           {ticketChannel ? (
             <>
               {" "}
@@ -272,14 +271,13 @@ export function RecruitmentForm({
               </code>
             </>
           ) : null}{" "}
-          vient d&apos;être créé sur le Discord de Cantale : la direction te répondra
-          directement là-bas.
+          du Discord de Cantale.
           {discordName
-            ? " Ton compte Discord y a déjà accès — surveille tes salons."
-            : " Rejoins le Discord si ce n'est pas déjà fait : c'est là que tout se traite."}
+            ? " Tu peux déjà le consulter sur Discord."
+            : " Pense à rejoindre le Discord pour le suivi de ta candidature."}
         </p>
         <span className="font-tech text-[10px] uppercase tracking-[0.24em] text-steel">
-          Réponse de la direction — Fondateur / Co-fondateur / Directeur
+          Seule la direction traite les candidatures
         </span>
       </div>
     );
@@ -329,8 +327,7 @@ export function RecruitmentForm({
           <fieldset className="flex flex-col gap-5">
             <legend className="sr-only">Choix du poste</legend>
             <p className="text-sm leading-relaxed text-steel">
-              Un seul poste par candidature. Choisis celui où tu seras le plus utile —
-              tu pourras toujours évoluer ensuite.
+              Choisis un poste par candidature.
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               {RECRUITMENT_ROLES.map((candidate) => {
@@ -425,7 +422,7 @@ export function RecruitmentForm({
               />
               <span className="text-xs text-steel">
                 {linkedMinecraftPseudo
-                  ? "Pré-rempli depuis ton compte lié — corrige si besoin."
+                  ? "Vérifie le pseudo de ton compte lié."
                   : "Si tu joues déjà sur Cantale, la direction regardera ton profil."}
               </span>
             </div>
@@ -493,7 +490,7 @@ export function RecruitmentForm({
                 id="motivation"
                 value={motivation}
                 onChange={(event) => setMotivation(event.target.value)}
-                placeholder="Pourquoi toi, pourquoi Cantale, et ce que tu veux y apporter concrètement."
+                placeholder="Qu’est-ce qui te donne envie de rejoindre Cantale ? Sur quoi aimerais-tu travailler ?"
                 maxLength={MOTIVATION_MAX_LENGTH}
                 rows={6}
                 className={`${inputClasses} resize-y`}
