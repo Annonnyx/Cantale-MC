@@ -57,12 +57,17 @@ public class TerritoryTaxManager {
             double currentBalance = faction.getBalance();
             boolean paid = false;
             try (Connection conn = plugin.getDatabaseManager().getConnection()) {
-                if (conn != null && FactionBalanceRepository.applyDelta(conn, faction.getId(), -totalTax)) {
+                if (conn == null) {
+                    plugin.getLogger().warning("Base indisponible, taxe non traitée pour " + faction.getName());
+                    continue;
+                }
+                if (FactionBalanceRepository.applyDelta(conn, faction.getId(), -totalTax)) {
                     faction.setBalance(FactionBalanceRepository.readBalance(conn, faction.getId()));
                     paid = true;
                 }
             } catch (SQLException e) {
-                plugin.getLogger().severe("Taxe non prélevée pour " + faction.getName() + " : " + e.getMessage());
+                plugin.getLogger().severe("Erreur de paiement de la taxe pour " + faction.getName() + " : " + e.getMessage());
+                continue;
             }
 
             if (paid) {
@@ -87,21 +92,27 @@ public class TerritoryTaxManager {
                     fortifiedChunkDAO.removeAllForFaction(faction.getId());
                 }
 
-                if (claimTax > 0) {
+                int removed = 0;
+                if (claimTax > currentBalance) {
                     int claimsToRemove = (int) Math.ceil((claimTax - currentBalance) / TAX_PER_CLAIM);
-                    factionDAO.removeOldestClaims(faction.getId(), claimsToRemove);
-                    plugin.getLogger().warning("  → " + claimsToRemove + " claims supprimés.");
+                    removed = factionDAO.removeOldestClaims(faction.getId(), claimsToRemove);
+                    plugin.getLogger().warning(faction.getName() + " · " + removalNotice(removed));
                 }
 
                 UUID leaderUuid = faction.getLeaderUuid();
                 if (leaderUuid != null) {
                     org.bukkit.entity.Player leader = plugin.getServer().getPlayer(leaderUuid);
                     if (leader != null && leader.isOnline()) {
-                        leader.sendMessage("§c[Taxe] §7Votre royaume n'a pas payé la taxe ! §eRunes & claims supprimés.");
+                        leader.sendMessage("§c[Taxe] §7Votre royaume n'a pas payé la taxe ! §e" + removalNotice(removed));
                     }
                 }
             }
         }
+    }
+
+    static String removalNotice(int count) {
+        return count < 0 ? "Échec du retrait de territoire, vérifie les claims."
+                : count == 0 ? "Aucun claim retiré." : count + (count == 1 ? " claim retiré." : " claims retirés.");
     }
 
     public double getTaxPerClaim() {

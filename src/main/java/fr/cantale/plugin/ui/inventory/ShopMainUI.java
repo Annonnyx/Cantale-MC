@@ -14,7 +14,7 @@ public class ShopMainUI extends BaseUI {
     private final CantalePlugin plugin;
 
     public ShopMainUI(CantalePlugin plugin, Player player) {
-        super(plugin, player, "§8[§6Cantale§8] §7Boutique Admin", 4);
+        super(plugin, player, "§6Boutique Admin", 4);
         this.plugin = plugin;
     }
 
@@ -23,7 +23,7 @@ public class ShopMainUI extends BaseUI {
         fillEmpty();
 
         double balance = plugin.getEconomyManager().getBalance(player);
-        setItem(4, org.bukkit.Material.SUNFLOWER, "§6§lBoutique Admin",
+        setIcon(4, MenuIcons.money(), "§6§lBoutique Admin",
                 "§7Votre solde : §e" + (long) balance + " Cantox",
                 "§7Plancher de prix garanti — pas le marché réel",
                 "§7Le vrai marché entre joueurs, c'est §e/ah");
@@ -41,7 +41,7 @@ public class ShopMainUI extends BaseUI {
         int customRow = customIndex / 7;
         int customCol = customIndex % 7;
         int customSlot = 9 * (customRow + 1) + 1 + customCol;
-        setItem(customSlot, org.bukkit.Material.NETHER_STAR, "§dItems custom",
+        setIcon(customSlot, MenuIcons.custom(fr.cantale.plugin.custom.CustomItemType.CANTALAME), "§dItems custom",
                 "§7Outils, clés, Statio-Lytras, slots",
                 "§7Couronnes, ou Cantox / banque selon l'article");
 

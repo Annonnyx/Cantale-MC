@@ -56,7 +56,7 @@ public class ProfileUI extends BaseUI {
             } else {
                 setItem(13, Material.COMPASS, "§eMondes", "§7/mondes");
             }
-            setItem(15, Material.GOLD_NUGGET, "§eÉconomie", "§7Balance & transactions");
+            setIcon(15, MenuIcons.money(), "§eÉconomie", "§7Balance & transactions");
             setItem(17, Material.SHIELD, "§eRoyaume", "§7Votre royaume");
 
             setItem(29, Material.RED_BED, "§eHomes", "§7Vos homes");
@@ -82,7 +82,7 @@ public class ProfileUI extends BaseUI {
                 setItem(13, Material.TOTEM_OF_UNDYING, "§eVies",
                         "§7Vies restantes : §c" + plugin.getLifeManager().getLives(target.getUniqueId()));
             }
-            setItem(15, Material.GOLD_NUGGET, "§eÉconomie", "§7Solde : §6" + (int) balance + " Cantox");
+            setIcon(15, MenuIcons.money(), "§eÉconomie", "§7Solde : §6" + (int) balance + " Cantox");
             setItem(17, Material.SHIELD, "§eRoyaume", "§7" + (faction != null ? faction.getName() : "Aucun"));
         }
 

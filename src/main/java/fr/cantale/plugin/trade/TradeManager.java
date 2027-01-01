@@ -126,7 +126,7 @@ public class TradeManager {
         return req != null && !req.isExpired();
     }
 
-    /** Acceptation : demande en attente → démarre la session ; session active → confirme. */
+    /** Seule une demande encore valide ouvre les deux inventaires. */
     public void accept(Player player) {
         PendingRequest req = pendingRequests.remove(player.getUniqueId());
         if (req != null && !req.isExpired()) {
@@ -147,16 +147,8 @@ public class TradeManager {
             return;
         }
 
-        TradeSession session = getSession(player.getUniqueId());
-        if (session == null) {
-            plugin.messages().send(player, "trade.none");
-            return;
-        }
-        if (!session.isConfirmed(player.getUniqueId())) {
-            toggleConfirm(player);
-        } else {
-            plugin.messages().send(player, "trade.confirmed");
-        }
+        // Un ancien bouton d’invitation ne doit jamais confirmer le contenu d’un échange.
+        plugin.messages().send(player, "trade.none");
     }
 
     /** Refus d'une demande ou annulation d'un échange en cours. */
@@ -181,6 +173,10 @@ public class TradeManager {
     // ---------------------------------------------------------------- session
 
     private void startSession(Player player1, Player player2) {
+        pendingRequests.entrySet().removeIf(entry -> entry.getKey().equals(player1.getUniqueId())
+                || entry.getKey().equals(player2.getUniqueId())
+                || entry.getValue().requester().equals(player1.getUniqueId())
+                || entry.getValue().requester().equals(player2.getUniqueId()));
         TradeSession session = new TradeSession(player1.getUniqueId(), player2.getUniqueId());
         activeTrades.put(player1.getUniqueId(), session);
         activeTrades.put(player2.getUniqueId(), session);
@@ -318,8 +314,12 @@ public class TradeManager {
             reopenGui(player, session);
             return;
         }
+        if (!Double.isFinite(amount) || amount < 0 || session.isConfirmed(player.getUniqueId())) {
+            plugin.messages().send(player, "trade.money-bad");
+            reopenGui(player, session);
+            return;
+        }
         double balance = economyManager.getBalance(player);
-        if (amount < 0) amount = 0;
         if (amount > balance) {
             amount = balance;
             plugin.messages().send(player, "trade.money-capped", formatMoney(amount));
@@ -343,9 +343,15 @@ public class TradeManager {
             return;
         }
         double balance = economyManager.getBalance(player);
-        if (amount < 0) amount = 0;
+        if (!Double.isFinite(amount) || amount < 0) {
+            plugin.messages().send(player, "trade.money-bad");
+            return;
+        }
         if (amount > balance) amount = balance;
         session.setMoney(player.getUniqueId(), amount);
+        plugin.messages().send(player, "trade.money-set", formatMoney(amount));
+        Player other = Bukkit.getPlayer(session.getOtherPlayer(player.getUniqueId()));
+        if (other != null) plugin.messages().send(other, "trade.money-other", player.getName(), formatMoney(amount));
         onOfferChanged(session);
     }
 

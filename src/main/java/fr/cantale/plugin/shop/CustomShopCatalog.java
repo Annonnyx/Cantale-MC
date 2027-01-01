@@ -84,7 +84,7 @@ public final class CustomShopCatalog {
                         1000, CustomItemType.CANTALAME, null, false),
                 new Entry("statio", "Statio-Lytras", Material.ELYTRA, Kind.CUSTOM_ITEM, Pay.COURONNES,
                         250, CustomItemType.STATIO_LYTRAS, null, false,
-                        "Vol libre 15 min",
+                        "15 min de vol dans les claims de ton royaume",
                         "Non équipable"),
                 new Entry("kingdom-home", "Slot home de royaume", Material.RED_BED, Kind.EXTRA_KINGDOM_HOME, Pay.BANK,
                         KINGDOM_SLOT_CANTOX, null, null, true,

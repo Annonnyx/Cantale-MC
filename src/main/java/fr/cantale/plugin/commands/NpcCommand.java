@@ -26,12 +26,12 @@ public final class NpcCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage("§cCommande réservée aux joueurs.");
             return true;
         }
-        if (!player.hasPermission("cantale.admin") && !player.isOp()) {
-            player.sendMessage("§cRéservé au staff.");
+        if (!WarpCommand.adminRank(plugin.getRankManager().getRank(player))) {
+            player.sendMessage("§cRéservé aux administrateurs et propriétaires.");
             return true;
         }
         if (args.length < 1) {
-            player.sendMessage("§7Usage : /npc <create|remove|move|action|list>");
+            player.sendMessage("§7Usage : /npc <create|remove|move|skin|action|list>");
             return true;
         }
         NPCManager npcs = plugin.getNPCManager();
@@ -44,7 +44,7 @@ public final class NpcCommand implements CommandExecutor, TabCompleter {
                     return true;
                 }
                 String type = args[1];
-                String name = args.length >= 3 ? args[2] : type;
+                String name = args.length >= 3 ? String.join(" ", java.util.Arrays.copyOfRange(args, 2, args.length)) : type;
                 npcs.createHubNpc(player, type, name);
             }
             case "remove" -> {
@@ -58,7 +58,16 @@ public final class NpcCommand implements CommandExecutor, TabCompleter {
                     npcs.removeNearest(player);
                 }
             }
-            case "move" -> npcs.moveNearest(player);
+            case "move", "skin" -> {
+                try {
+                    if (sub.equals("move") && args.length == 1) npcs.move(player, 0);
+                    else if (sub.equals("move") && args.length == 2) npcs.move(player, Integer.parseInt(args[1]));
+                    else if (sub.equals("skin") && args.length == 3) npcs.skin(player, Integer.parseInt(args[1]), args[2]);
+                    else player.sendMessage("§e/npc move <id> · /npc skin <id> <pseudo|reset>");
+                } catch (NumberFormatException e) {
+                    player.sendMessage("§cIdentifiant invalide · /npc list");
+                }
+            }
             case "action" -> {
                 if (args.length < 2) {
                     player.sendMessage("§cUsage : /npc action <type>");
@@ -66,15 +75,22 @@ public final class NpcCommand implements CommandExecutor, TabCompleter {
                 }
                 npcs.setNearestAction(player, args[1]);
             }
-            default -> player.sendMessage("§7Usage : /npc <create|remove|move|action|list>");
+            default -> player.sendMessage("§7Usage : /npc <create|remove|move|skin|action|list>");
         }
         return true;
     }
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (!(sender instanceof Player p) || !WarpCommand.adminRank(plugin.getRankManager().getRank(p))) return List.of();
+        if (args.length == 2 && List.of("skin","move","remove").contains(args[0].toLowerCase(Locale.ROOT)))
+            return plugin.getNPCManager().hubIds().stream().filter(id -> id.startsWith(args[1])).toList();
+        if (args.length == 3 && args[0].equalsIgnoreCase("skin"))
+            return java.util.stream.Stream.concat(java.util.stream.Stream.of("reset"),
+                    plugin.getServer().getOnlinePlayers().stream().filter(p::canSee).map(Player::getName))
+                    .filter(name -> name.toLowerCase(Locale.ROOT).startsWith(args[2].toLowerCase(Locale.ROOT))).toList();
         if (args.length == 1) {
-            return List.of("create", "remove", "move", "action", "list").stream()
+            return List.of("create", "remove", "move", "skin", "action", "list").stream()
                     .filter(s -> s.startsWith(args[0].toLowerCase(Locale.ROOT)))
                     .collect(Collectors.toList());
         }

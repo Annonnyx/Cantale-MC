@@ -28,8 +28,40 @@ public class CrateCommand implements CommandExecutor, TabCompleter {
         this.crateManager = plugin.getCrateManager();
     }
 
+    private boolean adminStation(CommandSender sender) {
+        return !(sender instanceof Player p) ? sender instanceof org.bukkit.command.ConsoleCommandSender
+                : WarpCommand.adminRank(plugin.getRankManager().getRank(p));
+    }
+
+    private boolean station(CommandSender sender, String[] args) {
+        if (!adminStation(sender)) {
+            sender.sendMessage("§cStations réservées aux administrateurs et propriétaires.");
+            return true;
+        }
+        var config = crateManager.getCrateConfig();
+        if (args.length == 1 || args[1].equalsIgnoreCase("list")) {
+            for (var type : CrateType.values()) sender.sendMessage(config.describeStation(type));
+            sender.sendMessage("§e/crate station <vote|rare|epic|mythic> §7· vise un bloc du Hub. Ajoute reset pour revenir au fichier.");
+            return true;
+        }
+        if (!(sender instanceof Player player) || args.length > 3 || (args.length == 3 && !args[2].equalsIgnoreCase("reset"))) {
+            sender.sendMessage("§cEn jeu · /crate station <vote|rare|epic|mythic> [reset]");
+            return true;
+        }
+        try {
+            var type = CrateType.valueOf(args[1].toUpperCase(Locale.ROOT));
+            var block = player.getTargetBlockExact(6, type == CrateType.MYTHIC ? org.bukkit.FluidCollisionMode.ALWAYS
+                    : org.bukkit.FluidCollisionMode.NEVER);
+            sender.sendMessage(config.selectStation(type, block, args.length == 3));
+        } catch (IllegalArgumentException ex) {
+            sender.sendMessage("§cUtilise vote, rare, epic ou mythic.");
+        }
+        return true;
+    }
+
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length > 0 && args[0].equalsIgnoreCase("station")) return station(sender, args);
         if (args.length == 0 || args[0].equalsIgnoreCase("preview")) {
             if (!(sender instanceof Player player)) {
                 sender.sendMessage("§cCommande réservée aux joueurs.");
@@ -43,6 +75,11 @@ public class CrateCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage("§8[§6Cantale§8] §cType invalide. Utilise: vote, rare, epic, mythic, legendary.");
                     return true;
                 }
+            }
+            player.sendMessage(crateManager.getCrateConfig().describeStation(type));
+            if (type == CrateType.LEGENDARY) {
+                player.sendMessage("§6Clic droit · enregistrement de ton ticket, puis suivi avec le staff sur Discord.");
+                return true;
             }
             player.sendMessage("§8[§6Cantale§8] §7Aperçu §e" + type.getDisplayName() + "§7 : Cantox, items vanilla, outils Cantale, spawners, Couronnes.");
             player.sendMessage("§8[§6Cantale§8] §7Plus de vies, plus de runes. Statio-Lytras très rare dans le Cadeau du Roi. Les clés ne s'achètent pas contre de l'argent réel.");
@@ -108,6 +145,7 @@ public class CrateCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage("§8[§6Cantale§8] §cUsage:");
         sender.sendMessage("§7  /crate preview [vote|rare|epic|mythic|legendary]");
         sender.sendMessage("§7  /crate give <joueur> <vote|rare|epic|mythic|legendary> [quantité]");
+        sender.sendMessage("§7  /crate station <list|vote|rare|epic|mythic> [reset]");
         sender.sendMessage("§7  /crate reload");
     }
 
@@ -115,11 +153,16 @@ public class CrateCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
             List<String> options = new ArrayList<>(List.of("preview"));
+            if (adminStation(sender)) options.add("station");
             if (sender.hasPermission("cantale.admin")) {
                 options.add("give");
                 options.add("reload");
             }
             return filter(options, args[0]);
+        }
+        if (args.length >= 2 && args[0].equalsIgnoreCase("station") && adminStation(sender)) {
+            return args.length == 2 ? filter(List.of("list", "vote", "rare", "epic", "mythic"), args[1])
+                    : args.length == 3 ? filter(List.of("reset"), args[2]) : List.of();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("preview")) {
             return filter(TYPES, args[1]);

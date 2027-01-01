@@ -32,6 +32,7 @@ public final class SpawnerItems {
         pdc.set(keys.tier, PersistentDataType.INTEGER, clamped);
         pdc.set(keys.rarity, PersistentDataType.STRING, mob.rarity().name());
 
+        meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
         meta.displayName(Component.text(mob.itemDisplayName(clamped), mob.rarity().color())
                 .decoration(TextDecoration.ITALIC, false));
         meta.lore(List.of(
@@ -42,9 +43,9 @@ public final class SpawnerItems {
                         .append(Component.text("x" + clamped, NamedTextColor.WHITE))
                         .decoration(TextDecoration.ITALIC, false),
                 Component.empty(),
-                Component.text("Pose uniquement dans tes claims.", NamedTextColor.DARK_GRAY)
+                Component.text("Pose uniquement dans tes claims.", NamedTextColor.GRAY)
                         .decoration(TextDecoration.ITALIC, false),
-                Component.text("Touché de soie (toute pioche) pour récupérer.", NamedTextColor.DARK_GRAY)
+                Component.text("Touché de soie (toute pioche) pour récupérer.", NamedTextColor.GRAY)
                         .decoration(TextDecoration.ITALIC, false)
         ));
 

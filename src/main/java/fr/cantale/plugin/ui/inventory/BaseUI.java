@@ -54,10 +54,16 @@ public abstract class BaseUI implements Listener {
     }
 
     protected void setItem(int slot, Material material, String name, String... lore) {
+        setIcon(slot, new ItemStack(material), name, lore);
+    }
+
+    protected void setIcon(int slot, ItemStack item, String name, String... lore) {
         if (slot < 0 || slot >= size) return;
-        ItemStack item = new ItemStack(material);
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
+            // Seulement les icônes de menu. Ne touche jamais les pièces portées ni les dépôts.
+            meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES,
+                    org.bukkit.inventory.ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
             meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', name));
             if (lore != null && lore.length > 0) {
                 List<String> loreList = new ArrayList<>();
@@ -90,11 +96,11 @@ public abstract class BaseUI implements Listener {
 
     protected void addNavigationBar(boolean showBack, boolean showRefresh) {
         if (showBack) {
-            setItem(size - 9, Material.ARROW, "§7§l← Retour", "§7Cliquez pour revenir");
+            setItem(size - 9, Material.ARROW, "§fRetour", "§7Cliquez pour revenir");
         }
-        setItem(size - 5, Material.BARRIER, "§c§l✕ Fermer", "§7Cliquez pour fermer");
+        setItem(size - 5, Material.BARRIER, "§cFermer", "§7Cliquez pour fermer");
         if (showRefresh) {
-            setItem(size - 1, Material.COMPASS, "§e§l↻ Actualiser", "§7Cliquez pour rafraîchir");
+            setItem(size - 1, Material.COMPASS, "§eActualiser", "§7Cliquez pour rafraîchir");
         }
     }
 

@@ -12,6 +12,14 @@ public record CollectionCategory(
         boolean hidden,
         List<String> keys,
         List<Integer> tiers,
-        List<CollectionReward> rewards
+        List<CollectionReward> rewards,
+        java.util.Map<String, List<Integer>> thresholds
 ) {
+    public List<Integer> tiersFor(String key) { return thresholds.getOrDefault(key, tiers); }
+
+    public boolean reached(String key, int tier, long amount) {
+        var limits = tiersFor(key);
+        return tier > 0 && tier <= limits.size() && amount >= limits.get(tier - 1);
+    }
+
 }

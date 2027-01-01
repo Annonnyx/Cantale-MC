@@ -1,0 +1,13 @@
+name: RecetteCantale
+main: fr.cantale.recette.RecetteCantale
+version: '1.0'
+api-version: '26.3'
+depend: [CantalePlugin]
+commands:
+  testlame:
+    description: Simuler un palier sur une copie de la Cantalame en main
+    usage: /testlame <4|24|74|99|100|tout>
+    permission: recette.cantalame
+permissions:
+  recette.cantalame:
+    default: op

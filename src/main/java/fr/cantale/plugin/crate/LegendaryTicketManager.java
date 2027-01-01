@@ -46,25 +46,16 @@ public class LegendaryTicketManager {
     /**
      * Appelé quand un joueur gagne un ticket légendaire.
      */
-    public void onTicketWon(Player player) {
+    public boolean register(Player player) {
         UUID uuid = player.getUniqueId();
         String name = player.getName();
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            String discordId = getLinkedDiscordId(uuid);
-            String ticketNumber = generateTicketNumber(uuid.toString(),name,discordId);
-            if (ticketNumber == null) {
-                Bukkit.getScheduler().runTask(plugin, () ->
-                    player.sendMessage("§8[§6Cantale§8] §cErreur lors de la création du ticket légendaire. Contacte un administrateur."));
-                return;
-            }
-
-            Bukkit.getScheduler().runTask(plugin, () -> {
-                player.sendMessage("§8[§6Cantale§8] §6Tu as obtenu le §lTicket Légendaire §r§6#" + ticketNumber + "§6 !");
-                player.sendMessage("§7Demande enregistrée. Vérification de l’accès Discord en cours.");
-                var bot = plugin.getDiscordBot();
-                if (bot != null) bot.legendary().openDiscordTicket(uuid, name, ticketNumber, discordId);
-            });
-        });
+        String discordId = getLinkedDiscordId(uuid);
+        String ticketNumber = generateTicketNumber(uuid.toString(), name, discordId);
+        if (ticketNumber == null) return false;
+        player.sendMessage("§6Ticket légendaire #" + ticketNumber + " enregistré.");
+        var bot = plugin.getDiscordBot();
+        if (bot != null && plugin.isEnabled()) bot.legendary().openDiscordTicket(uuid, name, ticketNumber, discordId);
+        return true;
     }
 
     private String generateTicketNumber(String uuid, String name, String discordId) {

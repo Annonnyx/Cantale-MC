@@ -27,6 +27,8 @@ public class VillagerSpawnBlocker implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onCreatureSpawn(CreatureSpawnEvent event) {
         if (!plugin.getServerOptimizer().isVillagersDisabled()) return;
+        if (plugin.getNPCManager() != null && event.getEntity().getPersistentDataContainer()
+                .has(plugin.getNPCManager().typeKey(), org.bukkit.persistence.PersistentDataType.STRING)) return;
 
         if (event.getEntity() instanceof Villager
                 || event.getEntity() instanceof WanderingTrader

@@ -50,8 +50,17 @@ public class CollectionConfig {
             if (tiers.isEmpty()) tiers = defaultTiers;
             List<CollectionReward> rewards = parseRewards(s.getMapList("rewards"));
             if (rewards.isEmpty()) rewards = defaultRewards;
+            Map<String, List<Integer>> thresholds = new LinkedHashMap<>();
+            for (String key : keys) {
+                var limits = s.getIntegerList("tiers-by-key." + key);
+                if (limits.isEmpty()) continue;
+                if (limits.size() > Math.min(17, rewards.size()) || limits.getFirst() <= 0
+                        || !limits.stream().distinct().sorted().toList().equals(limits))
+                    throw new IllegalArgumentException("Paliers invalides pour " + id + "." + key);
+                thresholds.put(key, List.copyOf(limits));
+            }
             categories.put(id, new CollectionCategory(id, label, icon, hidden, List.copyOf(keys),
-                    List.copyOf(tiers), List.copyOf(rewards)));
+                    List.copyOf(tiers), List.copyOf(rewards), Map.copyOf(thresholds)));
         }
         plugin.getLogger().info("[Collections] " + categories.size() + " catégories.");
     }

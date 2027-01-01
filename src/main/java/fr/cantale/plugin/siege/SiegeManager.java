@@ -105,9 +105,9 @@ public final class SiegeManager {
         if (defender == null || defender.getId() == attacker.getId()) {
             return "siege.enemy";
         }
-        boolean window = VulnerabilityWindow.isOpen(
-                defender.getVulnStartMinute(), defender.getVulnEndMinute(),
-                VulnerabilityWindow.minuteOfDay(System.currentTimeMillis()));
+        if (plugin.getDiplomatieManager() == null
+                || !plugin.getDiplomatieManager().isAtWar(attacker.getId(), defender.getId())) return "siege.enemy";
+        boolean window = WarWindow.isOpen();
         boolean attackerActive = hasActiveAttacker(attacker.getId());
         boolean defenderBusy = isDefenderBusy(defender.getId());
         if (!SiegeRules.canOpen(attackerActive, defenderBusy, window, true, claim.isPasdic())) {
@@ -116,8 +116,8 @@ public final class SiegeManager {
             }
             if (!window) {
                 return "siege.closed\u001f"
-                        + VulnerabilityWindow.format(defender.getVulnStartMinute()) + "\u001f"
-                        + VulnerabilityWindow.format(defender.getVulnEndMinute());
+                        + VulnerabilityWindow.format(VulnerabilityWindow.DEFAULT_START_MINUTE) + "\u001f"
+                        + VulnerabilityWindow.format(VulnerabilityWindow.DEFAULT_END_MINUTE);
             }
             if (defenderBusy) {
                 return "siege.defender-busy";
@@ -198,6 +198,21 @@ public final class SiegeManager {
             return false;
         }
         return recordState(session, block.getLocation(), block.getType(), block.getBlockData().getAsString());
+    }
+
+    boolean recordImpact(int defender, List<Block> blocks) {
+        var session = activeOnDefender(defender);
+        if (session == null || blocks.isEmpty()) return true;
+        var rows = blocks.stream().map(block -> new SiegeRepository.BlockRow(0, block.getWorld().getName(),
+                block.getX(), block.getY(), block.getZ(), block.getType().name(), block.getBlockData().getAsString())).toList();
+        try (var db = plugin.getDatabaseManager().getConnection()) {
+            if (db == null) return false;
+            SiegeRepository.recordImpact(db, plugin.getDatabaseManager().isSQLite(), session.id(), rows);
+            return true;
+        } catch (SQLException e) {
+            plugin.getLogger().severe("[Siège] Impact annulé, sauvegarde impossible. " + e.getMessage());
+            return false;
+        }
     }
 
     /**

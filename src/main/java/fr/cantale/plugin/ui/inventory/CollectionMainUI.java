@@ -17,7 +17,7 @@ public class CollectionMainUI extends BaseUI {
         for (CollectionCategory cat : plugin.getCollectionManager().config().categories().values()) {
             if (cat.hidden()) continue;
             if (slot == 17) slot = 19;
-            setItem(slot, cat.icon(), "§e" + cat.label(),
+            setIcon(slot, MenuIcons.collection(cat, null), "§e" + MenuIcons.categoryLabel(cat),
                     "§7" + cat.keys().size() + " sous-catégorie(s)",
                     "§7Paliers long terme");
             slot++;

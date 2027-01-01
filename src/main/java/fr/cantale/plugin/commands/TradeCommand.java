@@ -16,7 +16,7 @@ import java.util.List;
 
 /**
  * /trade — échanges joueur ↔ joueur.
- * Sans argument : rouvre l'échange en cours, sinon sélecteur de joueur.
+ * Sans argument : rouvre l'échange en cours, sinon suggère la commande.
  * /trade <joueur> : envoie une demande (60 s) — le receveur accepte via le
  * bouton cliquable du chat ou /trade accept. Le reste se fait dans le GUI
  * (dépôt d'items, argent, confirmation, compte à rebours de 5 s).
@@ -44,13 +44,18 @@ public class TradeCommand implements CommandExecutor, TabCompleter {
                 tradeManager.openSessionGUI(player, session);
                 return true;
             }
-            new fr.cantale.plugin.ui.inventory.PlayerSelectorUI(plugin, player, "§8[§6Cantale§8] §7Sélectionner un joueur", target -> {
-                player.performCommand("trade " + target.getName());
-            }, "Trade").open();
+            player.sendMessage(net.kyori.adventure.text.Component.text("§6Échange · §e/trade <pseudo> §7· clique pour écrire")
+                    .clickEvent(net.kyori.adventure.text.event.ClickEvent.suggestCommand("/trade ")));
+            if (tradeManager.hasPendingRequest(player.getUniqueId()))
+                player.sendMessage("§a/trade accept §7ou §c/trade decline");
             return true;
         }
 
-        switch (args[0].toLowerCase()) {
+        if (args.length != (args[0].equalsIgnoreCase("money") ? 2 : 1)) {
+            player.sendMessage("§e/trade <pseudo> §7· /trade accept · /trade decline · /trade money <montant>");
+            return true;
+        }
+        switch (args[0].toLowerCase(java.util.Locale.ROOT)) {
             case "accept" -> tradeManager.accept(player);
             case "decline", "deny", "cancel" -> tradeManager.decline(player);
             case "money" -> handleMoney(player, args);
@@ -61,8 +66,8 @@ public class TradeCommand implements CommandExecutor, TabCompleter {
     }
 
     private void handleRequest(Player player, String targetName) {
-        Player target = Bukkit.getPlayer(targetName);
-        if (target == null) {
+        Player target = Bukkit.getPlayerExact(targetName);
+        if (target == null || !player.canSee(target)) {
             player.sendMessage("§8[§6Cantale§8] §cJoueur introuvable (ou hors ligne).");
             return;
         }
@@ -85,10 +90,11 @@ public class TradeCommand implements CommandExecutor, TabCompleter {
             player.sendMessage("§8[§6Cantale§8] §cMontant invalide.");
             return;
         }
+        if (!Double.isFinite(amount) || amount < 0) {
+            player.sendMessage("§cMontant invalide.");
+            return;
+        }
         tradeManager.setMoney(player, amount);
-        player.sendMessage("§8[§6Cantale§8] §aMontant d'échange défini à §6"
-            + (amount == Math.floor(amount) ? String.valueOf((long) amount) : String.format("%.2f", amount))
-            + " §aCantox");
     }
 
     @Override
@@ -96,7 +102,7 @@ public class TradeCommand implements CommandExecutor, TabCompleter {
         if (args.length == 1) {
             List<String> suggestions = new ArrayList<>(List.of("accept", "decline", "money"));
             for (Player online : Bukkit.getOnlinePlayers()) {
-                if (!online.equals(sender)) suggestions.add(online.getName());
+                if (!online.equals(sender) && sender instanceof Player p && p.canSee(online)) suggestions.add(online.getName());
             }
             String prefix = args[0].toLowerCase();
             suggestions.removeIf(s -> !s.toLowerCase().startsWith(prefix));

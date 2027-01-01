@@ -325,7 +325,7 @@ public class CantalePlugin extends JavaPlugin {
                     attempts++;
                     if (databaseManager.isConnected()) {
                         try {
-                            npcManager.loadNPCs();
+                            Bukkit.getScheduler().runTask(CantalePlugin.this, npcManager::loadNPCs);
                             getLogger().info("NPC chargés après reconnexion DB.");
                         } catch (Exception e) {
                             getLogger().warning("Erreur lors du chargement des NPC après reconnexion : " + e.getMessage());
@@ -584,6 +584,7 @@ public class CantalePlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (crateManager != null) crateManager.stop();
         if (combattantManager != null) combattantManager.shutdown();
         if (clientMapBridge != null) {
             // Désenregistre le canal cantale:map et oublie les clients du mod
@@ -847,10 +848,11 @@ public class CantalePlugin extends JavaPlugin {
         getCommand("recolte").setExecutor(new fr.cantale.plugin.commands.RecolteCommand(this));
         getCommand("feed").setExecutor(new fr.cantale.plugin.commands.FeedCommand(this));
         getCommand("hat").setExecutor(new fr.cantale.plugin.commands.HatCommand(this));
+        getCommand("cook").setExecutor(new fr.cantale.plugin.commands.CookCommand(this));
         getCommand("workbench").setExecutor(new fr.cantale.plugin.commands.WorkbenchCommand(this));
         this.flyCommand = new fr.cantale.plugin.commands.FlyCommand(this);
         getCommand("fly").setExecutor(flyCommand);
-        getServer().getPluginManager().registerEvents(new fr.cantale.plugin.listeners.FlyListener(this, flyCommand), this);
+        getServer().getPluginManager().registerEvents(new fr.cantale.plugin.listeners.FlyListener(statioLytrasService), this);
         getServer().getPluginManager().registerEvents(statioLytrasService, this);
         statioLytrasService.start();
         getCommand("db").setExecutor(new fr.cantale.plugin.commands.DbCommand(this));

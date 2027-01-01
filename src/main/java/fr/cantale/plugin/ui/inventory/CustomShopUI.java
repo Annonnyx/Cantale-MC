@@ -48,7 +48,7 @@ public class CustomShopUI extends BaseUI {
                 lore.add("§7" + line);
             }
             lore.add("§eClic pour acheter");
-            setItem(SLOTS[i], entry.icon(), "§f" + entry.name(), lore.toArray(String[]::new));
+            setIcon(SLOTS[i], MenuIcons.shop(entry), "§f" + entry.name(), lore.toArray(String[]::new));
         }
         addNavigationBar(true, true);
     }

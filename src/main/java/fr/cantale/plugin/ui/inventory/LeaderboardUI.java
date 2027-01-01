@@ -18,7 +18,7 @@ public class LeaderboardUI extends BaseUI {
 
         setItem(10, Material.DIAMOND_SWORD, "§c§lTop Kills", "§7Les joueurs ayant éliminé", "§7le plus d'adversaires.", "", "§eCliquez pour voir");
         setItem(12, Material.SKELETON_SKULL, "§4§lTop Morts", "§7Les joueurs ayant péri", "§7le plus grand nombre de fois.", "", "§eCliquez pour voir");
-        setItem(14, Material.GOLD_INGOT, "§6§lTop Richesse", "§7Les joueurs possédant", "§7le plus de Cantox.", "", "§eCliquez pour voir");
+        setIcon(14, MenuIcons.money(), "§6§lTop Richesse", "§7Les joueurs possédant", "§7le plus de Cantox.", "", "§eCliquez pour voir");
         setItem(16, Material.SHIELD, "§b§lTop Royaumes", "§7Les royaumes les plus", "§7riches. Prestige via /top.", "", "§eCliquez pour voir");
         setItem(22, Material.PAPER, "§d§lTop Réactions Chat", "§7Victoires aux mini-événements", "§7scramble / casse de bloc.", "", "§eCliquez pour voir");
 

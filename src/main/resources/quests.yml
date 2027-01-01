@@ -8,15 +8,15 @@ season:
 
 pools:
   solo:
-    daily: 5
-    weekly: 3
-    monthly: 3
-    seasonal: 2
+    daily: 16
+    weekly: 12
+    monthly: 10
+    seasonal: 8
   faction:
-    daily: 12
-    weekly: 6
-    monthly: 4
-    seasonal: 3
+    daily: 24
+    weekly: 16
+    monthly: 12
+    seasonal: 10
 
 # Multiplicateurs vs montant journalier (≈ 35 min / 3.5 h / 132 h)
 multipliers:
@@ -42,6 +42,38 @@ faction-rewards:
   weekly-spawner-chance-percent: 15
 
 templates:
+  - { id: kill_mob_bee, title: "Vaincre des abeilles", objective: KILL_MOB, target: BEE, daily: 12 }
+  - { id: kill_mob_rabbit, title: "Vaincre des lapins", objective: KILL_MOB, target: RABBIT, daily: 16 }
+  - { id: kill_mob_goat, title: "Vaincre des chèvres", objective: KILL_MOB, target: GOAT, daily: 12 }
+  - { id: kill_mob_squid, title: "Vaincre des poulpes", objective: KILL_MOB, target: SQUID, daily: 32 }
+  - { id: kill_mob_drowned, title: "Vaincre des noyés", objective: KILL_MOB, target: DROWNED, daily: 36 }
+  - { id: kill_mob_husk, title: "Vaincre des zombies momifiés", objective: KILL_MOB, target: HUSK, daily: 36 }
+  - { id: kill_mob_stray, title: "Vaincre des vagabonds", objective: KILL_MOB, target: STRAY, daily: 24 }
+  - { id: kill_mob_guardian, title: "Vaincre des gardiens", objective: KILL_MOB, target: GUARDIAN, daily: 24 }
+  - { id: kill_mob_cave_spider, title: "Vaincre des araignées venimeuses", objective: KILL_MOB, target: CAVE_SPIDER, daily: 40 }
+  - { id: kill_mob_silverfish, title: "Vaincre des poissons d’argent", objective: KILL_MOB, target: SILVERFISH, daily: 40 }
+  - { id: kill_mob_ghast, title: "Vaincre des ghasts", objective: KILL_MOB, target: GHAST, daily: 10 }
+  - { id: kill_mob_vindicator, title: "Vaincre des vindicateurs", objective: KILL_MOB, target: VINDICATOR, daily: 10 }
+  - { id: kill_mob_pillager, title: "Vaincre des pillards", objective: KILL_MOB, target: PILLAGER, daily: 25 }
+  - { id: kill_mob_phantom, title: "Vaincre des phantoms", objective: KILL_MOB, target: PHANTOM, daily: 12 }
+  - { id: kill_mob_ravager, title: "Vaincre des ravageurs", objective: KILL_MOB, target: RAVAGER, daily: 3 }
+  - { id: kill_mob_vex, title: "Vaincre des vex", objective: KILL_MOB, target: VEX, daily: 6 }
+  - { id: kill_mob_breeze, title: "Vaincre des Breezes", objective: KILL_MOB, target: BREEZE, daily: 8 }
+  - { id: kill_mob_bogged, title: "Vaincre des enlisés", objective: KILL_MOB, target: BOGGED, daily: 16 }
+  - { id: kill_mob_zombie_villager, title: "Vaincre des zombies villageois", objective: KILL_MOB, target: ZOMBIE_VILLAGER, daily: 10 }
+  - { id: kill_mob_wither_skeleton, title: "Vaincre des squelettes Wither", objective: KILL_MOB, target: WITHER_SKELETON, daily: 28 }
+  - { id: smelt_cooked_cod, title: "Cuire du cabillaud", objective: SMELT, target: COOKED_COD, daily: 70 }
+  - { id: smelt_cooked_salmon, title: "Cuire du saumon", objective: SMELT, target: COOKED_SALMON, daily: 70 }
+  - { id: smelt_cooked_mutton, title: "Cuire du mouton", objective: SMELT, target: COOKED_MUTTON, daily: 100 }
+  - { id: smelt_cooked_rabbit, title: "Cuire du lapin", objective: SMELT, target: COOKED_RABBIT, daily: 24 }
+  - { id: smelt_green_dye, title: "Cuire des cactus", objective: SMELT, target: GREEN_DYE, daily: 100 }
+  - { id: smelt_lime_dye, title: "Cuire des cornichons de mer", objective: SMELT, target: LIME_DYE, daily: 55 }
+  - { id: smelt_cracked_stone_bricks, title: "Cuire des pierres taillées", objective: SMELT, target: CRACKED_STONE_BRICKS, daily: 160 }
+  - { id: smelt_smooth_sandstone, title: "Cuire du grès", objective: SMELT, target: SMOOTH_SANDSTONE, daily: 180 }
+  - { id: smelt_smooth_quartz, title: "Cuire du quartz", objective: SMELT, target: SMOOTH_QUARTZ, daily: 64 }
+  - { id: smelt_deepslate, title: "Cuire des pierres des abîmes", objective: SMELT, target: DEEPSLATE, daily: 200 }
+  - { id: smelt_cracked_nether_bricks, title: "Cuire des blocs de briques du Nether", objective: SMELT, target: CRACKED_NETHER_BRICKS, daily: 80 }
+  - { id: smelt_sponge, title: "Cuire des éponges", objective: SMELT, target: SPONGE, daily: 10 }
   # --- Cultures (mûres / colonne / fruits / fungi) ---
   - { id: harvest_wheat, title: "Récolter du blé", objective: HARVEST, target: WHEAT, daily: 1125 }
   - { id: harvest_carrot, title: "Récolter des carottes", objective: HARVEST, target: CARROT, daily: 1050 }

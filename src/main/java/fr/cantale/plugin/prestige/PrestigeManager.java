@@ -33,90 +33,64 @@ public final class PrestigeManager {
     }
 
     public void addPlayerPoints(UUID uuid, int amount) {
-        if (uuid == null || amount <= 0) {
-            return;
-        }
-        int before = getPlayerPoints(uuid);
-        int next = before + amount;
-        String sql = plugin.getDatabaseManager().upsertSql(
-                "player_prestige (uuid, points)",
-                "?, ?",
-                "points = VALUES(points)");
-        try (Connection conn = plugin.getDatabaseManager().getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, uuid.toString());
-            stmt.setInt(2, next);
-            stmt.executeUpdate();
+        if (uuid == null || amount <= 0) return;
+        try (Connection db = plugin.getDatabaseManager().getConnection()) {
+            if (db != null) PrestigePromotion.earn(db, plugin.getDatabaseManager().isSQLite(), uuid, amount);
         } catch (SQLException e) {
-            plugin.getLogger().warning("[Prestige] écriture joueur : " + e.getMessage());
-            return;
-        }
-        grantTierCouronnes(uuid, next);
-    }
-
-    private void grantTierCouronnes(UUID uuid, int points) {
-        if (plugin.getCouronnesManager() == null) {
-            return;
-        }
-        int tier = PrestigeRules.playerTier(points);
-        int rewarded = readCrownTier(uuid);
-        int gained = 0;
-        for (int nextTier = rewarded + 1; nextTier <= tier; nextTier++) {
-            gained += PrestigeRules.couronnesForPlayerTier(nextTier);
-        }
-        if (gained > 0) {
-            plugin.getCouronnesManager().deposit(uuid, gained);
-            org.bukkit.entity.Player online = plugin.getServer().getPlayer(uuid);
-            if (online != null) {
-                online.sendMessage("§8[§6Prestige§8] §d+" + gained + " Couronnes §7(palier P" + tier + ").");
-            }
-        }
-        if (tier > rewarded) {
-            writeCrownTier(uuid, tier);
+            plugin.getLogger().severe("[Prestige] points : " + e.getMessage());
         }
     }
 
-    private int readCrownTier(UUID uuid) {
-        String sql = "SELECT prestige_crown_tier FROM players WHERE uuid = ?";
-        try (Connection conn = plugin.getDatabaseManager().getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, uuid.toString());
-            ResultSet rs = stmt.executeQuery();
-            if (rs.next()) {
-                return Math.max(0, rs.getInt("prestige_crown_tier"));
-            }
+    public PrestigePromotion.Status status(UUID uuid) {
+        try (Connection db = plugin.getDatabaseManager().getConnection()) {
+            return db == null ? null : PrestigePromotion.status(db, uuid);
         } catch (SQLException e) {
-            plugin.getLogger().warning("[Prestige] lecture palier Couronnes : " + e.getMessage());
+            plugin.getLogger().warning("[Prestige] profil : " + e.getMessage());
+            return null;
         }
-        return 0;
     }
 
-    private void writeCrownTier(UUID uuid, int tier) {
-        String sql = "UPDATE players SET prestige_crown_tier = ? WHERE uuid = ?";
-        try (Connection conn = plugin.getDatabaseManager().getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setInt(1, Math.max(0, tier));
-            stmt.setString(2, uuid.toString());
-            stmt.executeUpdate();
+    public boolean promote(UUID uuid, PrestigePromotion.Requirement expected) {
+        int categories = plugin.getCollectionManager().qualified(uuid, expected.collectionTier()).size();
+        try (Connection db = plugin.getDatabaseManager().getConnection()) {
+            return db != null && PrestigePromotion.purchase(db, uuid, expected.tier(), categories);
         } catch (SQLException e) {
-            plugin.getLogger().warning("[Prestige] écriture palier Couronnes : " + e.getMessage());
+            plugin.getLogger().severe("[Prestige] achat annulé : " + e.getMessage());
+            return false;
         }
     }
 
     public void addKingdomPoints(Faction faction, int amount) {
-        if (faction == null || amount <= 0) {
-            return;
-        }
-        int next = Math.max(0, faction.getPrestige()) + amount;
-        faction.setPrestige(next);
-        String sql = "UPDATE factions SET prestige = ? WHERE id = ?";
-        try (Connection conn = plugin.getDatabaseManager().getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setInt(1, next);
-            stmt.setInt(2, faction.getId());
-            stmt.executeUpdate();
+        if (faction == null || amount <= 0) return;
+        try (var db = plugin.getDatabaseManager().getConnection()) {
+            if (db != null) faction.setPrestige(KingdomPromotion.earn(db, faction.getId(), amount));
         } catch (SQLException e) {
-            plugin.getLogger().warning("[Prestige] écriture royaume : " + e.getMessage());
+            plugin.getLogger().severe("[Prestige] points du royaume " + e.getMessage());
+        }
+    }
+
+    public KingdomPromotion.State kingdom(int id) {
+        try (var db = plugin.getDatabaseManager().getConnection()) {
+            return db == null ? null : KingdomPromotion.read(db, id);
+        } catch (SQLException e) {
+            plugin.getLogger().warning("[Prestige] lecture du royaume " + e.getMessage());
+            return null;
+        }
+    }
+
+    public boolean promoteKingdom(org.bukkit.entity.Player player, int id, int requested) {
+        var faction = plugin.getFactionManager().getPlayerFaction(player.getUniqueId());
+        if (faction == null || faction.getId() != id || !faction.isLeader(player.getUniqueId())) return false;
+        try (var db = plugin.getDatabaseManager().getConnection()) {
+            if (db == null) return false;
+            var result = KingdomPromotion.purchase(db, id, player.getUniqueId(), player.getName(), requested);
+            if (result == null) return false;
+            faction.setPrestige(result.points());
+            faction.setBalance(result.bank());
+            return true;
+        } catch (SQLException e) {
+            plugin.getLogger().severe("[Prestige] achat du royaume annulé " + e.getMessage());
+            return false;
         }
     }
 }

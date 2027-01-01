@@ -1,77 +1,34 @@
 package fr.cantale.plugin.listeners;
 
-import fr.cantale.plugin.CantalePlugin;
-import fr.cantale.plugin.commands.FlyCommand;
-import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerMoveEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.player.PlayerTeleportEvent;
+import fr.cantale.plugin.custom.StatioLytrasService;
+import org.bukkit.event.*;
+import org.bukkit.event.player.*;
 
-/**
- * Coupe le vol S1 dès que le joueur quitte un claim de son royaume.
- * Une Statio-Lytras active autorise le vol hors claim, hors combat.
- */
 public final class FlyListener implements Listener {
+    private final StatioLytrasService service;
 
-    private final CantalePlugin plugin;
-    private final FlyCommand flyCommand;
+    public FlyListener(StatioLytrasService service) { this.service = service; }
 
-    public FlyListener(CantalePlugin plugin, FlyCommand flyCommand) {
-        this.plugin = plugin;
-        this.flyCommand = flyCommand;
-    }
-
-    @EventHandler
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onMove(PlayerMoveEvent event) {
-        if (event.getTo() == null) {
-            return;
-        }
-        if (event.getFrom().getChunk().equals(event.getTo().getChunk())) {
-            return;
-        }
-        enforce(event.getPlayer());
+        if (event.getTo() != null && event.hasChangedBlock()
+                && ((event.getFrom().getBlockX() >> 4) != (event.getTo().getBlockX() >> 4)
+                || (event.getFrom().getBlockZ() >> 4) != (event.getTo().getBlockZ() >> 4)))
+            service.enforce(event.getPlayer(), event.getTo());
     }
 
-    @EventHandler
-    public void onTeleport(PlayerTeleportEvent event) {
-        enforce(event.getPlayer());
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTeleport(PlayerTeleportEvent event) { service.enforce(event.getPlayer(), event.getTo()); }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onToggle(PlayerToggleFlightEvent event) {
+        if (!event.isFlying() || service.nativeFlight(event.getPlayer())) return;
+        service.enforce(event.getPlayer(), event.getPlayer().getLocation());
+        if (!event.getPlayer().getAllowFlight()) event.setCancelled(true);
     }
 
-    @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
-        disable(event.getPlayer());
-    }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onMode(PlayerGameModeChangeEvent event) { service.disable(event.getPlayer()); }
 
-    private void enforce(Player player) {
-        if (!player.getAllowFlight() && !player.isFlying()) {
-            return;
-        }
-        if (player.hasPermission("cantale.admin")) {
-            return;
-        }
-        if (statioActive(player) && !inCombat(player)) {
-            return;
-        }
-        if (!flyCommand.canFly(player) || !flyCommand.inOwnClaim(player)) {
-            disable(player);
-            player.sendMessage("§8[§6Cantale§8] §7Vol coupé : hors claim de ton royaume.");
-        }
-    }
-
-    private boolean statioActive(Player player) {
-        return plugin.getStatioLytrasService() != null
-                && plugin.getStatioLytrasService().isActive(player.getUniqueId());
-    }
-
-    private boolean inCombat(Player player) {
-        return plugin.getCombatTagManager() != null
-                && plugin.getCombatTagManager().isInCombat(player.getUniqueId());
-    }
-
-    private static void disable(Player player) {
-        player.setFlying(false);
-        player.setAllowFlight(false);
-    }
+    @EventHandler public void onQuit(PlayerQuitEvent event) { service.forget(event.getPlayer()); }
 }

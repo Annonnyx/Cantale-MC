@@ -45,7 +45,7 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
         switch (args[0].toLowerCase()) {
             case "buy" -> handleBuy(player, args);
             case "sell" -> handleSell(player, args);
-            case "siege", "siège" -> handleSiege(player, args);
+            case "siege", "siège", "guerre" -> handleSiege(player, args);
             case "custom", "items" -> plugin.getUIManager().getNavigationManager()
                     .openUI(player, new fr.cantale.plugin.ui.inventory.CustomShopUI(plugin, player));
             default -> player.sendMessage(formatMessage("&cUsage : /shop [buy|sell] <item> <quantité> | /shop custom | /shop siege | /shop reload"));
@@ -136,7 +136,7 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
         }
         String action = buying ? "Achat" : "Vente";
         String verb = buying ? "payé" : "reçu";
-        player.sendMessage(formatMessage("&a" + action + " effectué(e) : &e" + material.name() + " §7x" + result.getQuantity()
+        player.sendMessage(formatMessage("&a" + action + " effectué(e) : &e" + fr.cantale.plugin.lang.ItemNames.french(material.name()) + " §7x" + result.getQuantity()
                 + " &a— " + verb + " &6" + formatAmount(result.getTotal()) + " Cantox&a."));
     }
 
@@ -165,10 +165,8 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
 
     private void handleSiege(Player player, String[] args) {
         if (args.length == 1) {
-            player.sendMessage("§8[§6Siège§8] §7Kit (Cantox, jamais Couronnes) :");
-            for (var type : fr.cantale.plugin.siege.SiegeKitType.values()) {
-                player.sendMessage("§7- §e/shop siege " + type.id() + " §7: §6" + type.price() + " §7" + type.display());
-            }
+            plugin.getUIManager().getNavigationManager().openUI(player,
+                    new fr.cantale.plugin.ui.inventory.SiegeShopUI(plugin, player));
             return;
         }
         var type = fr.cantale.plugin.siege.SiegeKitType.fromId(args[1]);
@@ -176,13 +174,7 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
             player.sendMessage("§cKit inconnu. /shop siege");
             return;
         }
-        if (plugin.getEconomyManager() == null || !plugin.getEconomyManager().withdraw(player.getUniqueId(), type.price())) {
-            player.sendMessage("§cCantox insuffisants (" + type.price() + ").");
-            return;
-        }
-        player.getInventory().addItem(fr.cantale.plugin.siege.SiegeKitItems.create(plugin, type))
-                .values().forEach(left -> player.getWorld().dropItemNaturally(player.getLocation(), left));
-        player.sendMessage("§aAchat : " + type.display() + ".");
+        fr.cantale.plugin.siege.SiegeKitItems.buy(plugin, player, type);
     }
 
     private String formatAmount(double amount) {
@@ -197,11 +189,14 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            List<String> options = new ArrayList<>(Arrays.asList("buy", "sell", "siege", "custom", "items"));
+            List<String> options = new ArrayList<>(Arrays.asList("buy", "sell", "siege", "guerre", "custom", "items"));
             if (sender instanceof ConsoleCommandSender || sender.hasPermission("cantale.admin")) {
                 options.add("reload");
             }
             return options;
+        }
+        if (args.length == 2 && List.of("siege", "siège", "guerre").contains(args[0].toLowerCase(java.util.Locale.ROOT))) {
+            return Arrays.stream(fr.cantale.plugin.siege.SiegeKitType.values()).map(type -> type.id()).toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("sell")) {
             return Arrays.asList("hand");

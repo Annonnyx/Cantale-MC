@@ -4,8 +4,7 @@ package fr.cantale.plugin.world;
  * Noms des quatre mondes de la phase 3.
  * <p>
  * Le dépôt ne contient pas de dossier de datapacks (les mondes vivent sur le serveur).
- * {@code world_factions} et {@code world_warzone} sont créés en relief amplifié
- * (falaises et vallées du générateur vanilla). Aucun datapack vide n'est ajouté.
+ * Build et Warzone utilisent le générateur normal. Les chunks existants restent intacts.
  */
 public final class WorldTopology {
 

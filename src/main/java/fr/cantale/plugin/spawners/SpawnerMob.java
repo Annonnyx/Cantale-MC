@@ -125,12 +125,12 @@ public enum SpawnerMob {
     }
 
     public String itemDisplayName(int tier) {
-        String base = "Spawner à " + frenchName;
+        String base = "Générateur de " + frenchName;
         return tier > 1 ? base + " x" + tier : base;
     }
 
     public String hologramLabel(int tier) {
-        return "Spawner à " + frenchName + " x" + Math.max(1, tier);
+        return "Générateur de " + frenchName + " x" + Math.max(1, tier);
     }
 
     public static Optional<SpawnerMob> fromName(String raw) {

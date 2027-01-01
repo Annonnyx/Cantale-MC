@@ -62,8 +62,8 @@ public class FactionDAO {
             ResultSet rs = stmt.executeQuery();
             if (rs.next()) {
                 Faction faction = extractFaction(rs);
-                loadMembers(faction);
-                loadClaims(faction);
+                loadMembers(conn, faction);
+                loadClaims(conn, faction);
                 return faction;
             }
         } catch (SQLException e) {
@@ -80,8 +80,8 @@ public class FactionDAO {
             ResultSet rs = stmt.executeQuery();
             if (rs.next()) {
                 Faction faction = extractFaction(rs);
-                loadMembers(faction);
-                loadClaims(faction);
+                loadMembers(conn, faction);
+                loadClaims(conn, faction);
                 return faction;
             }
         } catch (SQLException e) {
@@ -98,8 +98,8 @@ public class FactionDAO {
             ResultSet rs = stmt.executeQuery();
             if (rs.next()) {
                 Faction faction = extractFaction(rs);
-                loadMembers(faction);
-                loadClaims(faction);
+                loadMembers(conn, faction);
+                loadClaims(conn, faction);
                 return faction;
             }
         } catch (SQLException e) {
@@ -118,8 +118,8 @@ public class FactionDAO {
             ResultSet rs = stmt.executeQuery();
             if (rs.next()) {
                 Faction faction = extractFaction(rs);
-                loadMembers(faction);
-                loadClaims(faction);
+                loadMembers(conn, faction);
+                loadClaims(conn, faction);
                 return faction;
             }
         } catch (SQLException e) {
@@ -136,8 +136,8 @@ public class FactionDAO {
              ResultSet rs = stmt.executeQuery(sql)) {
             while (rs.next()) {
                 Faction faction = extractFaction(rs);
-                loadMembers(faction);
-                loadClaims(faction);
+                loadMembers(conn, faction);
+                loadClaims(conn, faction);
                 factions.add(faction);
             }
         } catch (SQLException e) {
@@ -360,10 +360,9 @@ public class FactionDAO {
         }
     }
 
-    private void loadMembers(Faction faction) {
+    private void loadMembers(Connection conn, Faction faction) {
         String sql = "SELECT player_uuid, `rank` FROM faction_members WHERE faction_id = ?";
-        try (Connection conn = databaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, faction.getId());
             ResultSet rs = stmt.executeQuery();
             while (rs.next()) {
@@ -377,10 +376,9 @@ public class FactionDAO {
         }
     }
 
-    private void loadClaims(Faction faction) {
+    private void loadClaims(Connection conn, Faction faction) {
         String sql = "SELECT * FROM claims WHERE faction_id = ?";
-        try (Connection conn = databaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, faction.getId());
             ResultSet rs = stmt.executeQuery();
             while (rs.next()) {
@@ -569,15 +567,18 @@ public class FactionDAO {
         }
     }
 
-    public void removeOldestClaims(int factionId, int count) {
+    /** Nombre effectivement retiré. Une erreur de stockage ne confirme aucun retrait. */
+    public int removeOldestClaims(int factionId, int count) {
+        if (count <= 0) return 0;
         String sql = "DELETE FROM claims WHERE id IN (SELECT id FROM claims WHERE faction_id = ? ORDER BY created_at ASC LIMIT ?)";
         try (Connection conn = databaseManager.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, factionId);
             stmt.setInt(2, count);
-            stmt.executeUpdate();
+            return stmt.executeUpdate();
         } catch (SQLException e) {
             plugin.getLogger().severe("Erreur removeOldestClaims : " + e.getMessage());
+            return -1;
         }
     }
 }

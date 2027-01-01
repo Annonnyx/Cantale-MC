@@ -86,7 +86,15 @@ public class GardeArmorListener implements Listener {
 
     public void refreshBonuses(Player player) {
         if (player == null || !player.isOnline()) return;
-        int pieces = countGardePieces(player.getInventory());
+        // Les pièces obtenues avant Braise ont un modèle d’objet, mais aucun modèle porté.
+        var inv = player.getInventory();
+        var armor = inv.getArmorContents();
+        boolean changed = false;
+        for (var item : armor) {
+            if (isGardePiece(item)) changed |= CustomItemManager.equipGardeModel(item);
+        }
+        if (changed) inv.setArmorContents(armor);
+        int pieces = countGardePieces(inv);
         applyBonuses(player, pieces);
     }
 

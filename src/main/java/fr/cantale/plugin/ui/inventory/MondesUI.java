@@ -29,12 +29,12 @@ public class MondesUI extends BaseUI {
         setWorldItem(10, Material.COMPASS, "&aHub", WorldTopology.HUB,
                 "&7Sanctuaire, spawn, shops", "&7PvP interdit, pas de faim");
         setWorldItem(12, Material.GRASS_BLOCK, "&2Monde Build", WorldTopology.FACTIONS,
-                "&7Bases, claims de royaume", "&7PvP hors guerre / event");
+                "&7Bases, claims de royaume", "&7PvP pendant les guerres et événements");
         setWorldItem(14, Material.IRON_PICKAXE, "&eMonde Ressources", WorldTopology.RESOURCES,
                 "&7Mine, récolte, exploration", "&7PvP interdit, pas de claims",
                 resetLore(WorldTopology.RESOURCES, ResourceCyclePlanner.RESOURCE_PERIOD_SECONDS));
         setWorldItem(16, Material.DIAMOND_SWORD, "&cWarzone", WorldTopology.WARZONE,
-                "&7PvP forcé, minerais rares", "&7Pas de claims",
+                "&cPvP permanent · butin au tueur", "&7Minerais rares, aucun claim",
                 resetLore(WorldTopology.WARZONE, ResourceCyclePlanner.WARZONE_DEPOSIT_PERIOD_SECONDS));
         setItem(18, Material.RED_BED, "&6Retour spawn", "&7Téléporte au hub");
         addNavigationBar(false, true);
@@ -44,6 +44,7 @@ public class MondesUI extends BaseUI {
         World world = Bukkit.getWorld(worldName);
         int count = world == null ? 0 : world.getPlayers().size();
         String status = world == null ? "&cMonde indisponible" : "&7Joueurs : &e" + count;
+        if (world != null && !WorldTopology.HUB.equals(worldName)) status += " &7· côté &e" + (int) world.getWorldBorder().getSize() + " blocs";
         String[] lore = new String[rules.length + 2];
         lore[0] = status;
         System.arraycopy(rules, 0, lore, 1, rules.length);

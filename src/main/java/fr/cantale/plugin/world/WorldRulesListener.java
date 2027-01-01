@@ -70,6 +70,13 @@ public final class WorldRulesListener implements Listener {
         if (!(event.getEntity() instanceof Player victim)) {
             return;
         }
+        // Les créatures déjà chargées avant la fermeture du Hub restent dans le monde.
+        var source = event.getDamager();
+        if (WorldRules.isHub(victim.getWorld().getName()) && (source instanceof org.bukkit.entity.Mob
+                || (source instanceof org.bukkit.entity.Projectile shot && shot.getShooter() instanceof org.bukkit.entity.Mob))) {
+            event.setCancelled(true);
+            return;
+        }
         Player attacker = playerDamager(event.getDamager());
         if (attacker == null || attacker.getUniqueId().equals(victim.getUniqueId())) {
             return;

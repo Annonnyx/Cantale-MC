@@ -27,7 +27,7 @@ public class AuctionUI extends BaseUI {
     private final Map<Integer, Integer> slotToListingId = new HashMap<>();
 
     public AuctionUI(CantalePlugin plugin, Player player) {
-        super(plugin, player, "§8[§6Cantale§8] §7Hôtel des Ventes", 4);
+        super(plugin, player, "§6Hôtel des ventes", 4);
         this.plugin = plugin;
     }
 
@@ -39,8 +39,8 @@ public class AuctionUI extends BaseUI {
 
         int playerListingCount = plugin.getAuctionManager().getPlayerListingCount(player.getUniqueId());
         setItem(4, Material.CHEST, "§6§lHôtel des Ventes",
-                "§7Vos en vente: §e" + playerListingCount + " §7types",
-                "§7Cliquez un item → confirmation d'achat");
+                "§7Vos annonces · §e" + playerListingCount + " §7types",
+                "§7Gérez vos annonces dans Mes ventes");
 
         List<AuctionListing> listings = plugin.getAuctionManager().getActiveListings();
         if (listings.isEmpty()) {
@@ -51,19 +51,20 @@ public class AuctionUI extends BaseUI {
                 AuctionListing listing = listings.get(i);
                 int slot = LISTING_SLOTS[i];
                 slotToListingId.put(slot, listing.getId());
-                setItem(slot, buildListingIcon(listing));
+                setItem(slot, buildListingIcon(listing, ListingAction.forViewer(false,
+                        listing.getSellerUuid().equals(player.getUniqueId()))));
             }
         }
 
-        setItem(30, Material.HOPPER, "§eVendre un item",
-                "§7Vendre l'item en main principale",
+        setItem(30, Material.HOPPER, "§eVendre un objet",
+                "§7Vendre l’objet en main principale",
                 "§7Commande : §e/ah sell <qté|all> <prix>");
         setItem(32, Material.BOOK, "§eMes ventes", "§7Voir et annuler vos ventes");
 
         addNavigationBar(true, true);
     }
 
-    static ItemStack buildListingIcon(AuctionListing listing) {
+    static ItemStack buildListingIcon(AuctionListing listing, ListingAction action) {
         ItemStack item = listing.getItem().clone();
         item.setAmount(Math.min(Math.max(1, item.getMaxStackSize()), Math.max(1, listing.getQuantity())));
 
@@ -71,7 +72,7 @@ public class AuctionUI extends BaseUI {
         if (meta != null) {
             String baseName = meta.hasDisplayName()
                     ? meta.getDisplayName()
-                    : "§f" + listing.getItemType().name();
+                    : "§f" + fr.cantale.plugin.lang.ItemNames.french(listing.getItemType().name());
             String unit = AuctionManager.formatPrice(listing.getPricePerUnit());
             double total = listing.getPricePerUnit() * listing.getQuantity();
             meta.setDisplayName(ChatColor.translateAlternateColorCodes('&',
@@ -87,7 +88,7 @@ public class AuctionUI extends BaseUI {
             lore.add(c("§6Total : §e" + AuctionManager.formatPrice(total) + " §6Cantox"));
             lore.add(c("§8#" + listing.getId()));
             lore.add("");
-            lore.add(c("§aCliquez pour acheter (confirmation)"));
+            lore.add(c(action.hint));
             meta.setLore(lore);
             item.setItemMeta(meta);
         }
@@ -131,7 +132,7 @@ public class AuctionUI extends BaseUI {
         double total = listing.getPricePerUnit() * qty;
         String unit = AuctionManager.formatPrice(listing.getPricePerUnit());
         String totalFmt = AuctionManager.formatPrice(total);
-        String itemLabel = listing.getItemType().name();
+        String itemLabel = fr.cantale.plugin.lang.ItemNames.french(listing.getItemType().name());
 
         int finalListingId = listingId;
         int finalQty = qty;

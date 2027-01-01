@@ -172,6 +172,27 @@ public final class SiegeRepository {
         }
     }
 
+    /** Une seule écriture par impact. Seul le premier état de chaque bloc doit être restauré. */
+    static void recordImpact(Connection db, boolean sqlite, int session, List<BlockRow> blocks) throws SQLException {
+        if (blocks.isEmpty()) return;
+        String sql = "INSERT INTO siege_block_changes (siege_id, world, x, y, z, before_material, before_data) VALUES "
+                + String.join(",", java.util.Collections.nCopies(blocks.size(), "(?,?,?,?,?,?,?)"))
+                + (sqlite ? " ON CONFLICT(siege_id,world,x,y,z) DO NOTHING" : " ON DUPLICATE KEY UPDATE id=id");
+        try (var ps = db.prepareStatement(sql)) {
+            int i = 1;
+            for (var b : blocks) {
+                ps.setInt(i++, session);
+                ps.setString(i++, b.world());
+                ps.setInt(i++, b.x());
+                ps.setInt(i++, b.y());
+                ps.setInt(i++, b.z());
+                ps.setString(i++, b.material());
+                ps.setString(i++, b.data());
+            }
+            ps.executeUpdate();
+        }
+    }
+
     public static List<BlockRow> nextUnrestored(Connection conn, int siegeId, int limit) throws SQLException {
         String sql = """
                 SELECT id, world, x, y, z, before_material, before_data

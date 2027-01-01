@@ -41,6 +41,7 @@ public final class BotStore implements AutoCloseable {
     public void write(String label, Query<?> query) { submit(label, query, ignored -> {}, () -> {}); }
 
     public static void initialize(Connection c) throws SQLException {
+        ActivityStore.initialize(c);
         SupportHistory.initialize(c);
         fr.cantale.plugin.database.EventBets.initialize(c);
         GiveawayStore.initialize(c);

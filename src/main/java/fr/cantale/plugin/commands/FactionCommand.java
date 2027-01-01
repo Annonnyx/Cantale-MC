@@ -147,6 +147,10 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
         int chunkX = loc.getBlockX() >> 4;
         int chunkZ = loc.getBlockZ() >> 4;
 
+        if (!fr.cantale.plugin.world.WorldRules.claimsAllowed(world)) {
+            player.sendMessage("§eInstalle ton royaume dans le monde Build. Utilise /mondes build puis /rtp.");
+            return;
+        }
         if (!plugin.getSpawnProtection().canClaim(loc)) {
             plugin.messages().send(player, "faction.create.protected");
             return;
@@ -157,8 +161,12 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
+        if (factionManager.isTooCloseToOtherFaction(world, chunkX, chunkZ, -1)) {
+            player.sendMessage("§cÉloigne-toi des autres royaumes avant de fonder le tien.");
+            return;
+        }
         int minMembers = plugin.getConfigManager().getMinMembersCreate();
-        int founders = countEligibleFounders(player);
+        int founders = minMembers <= 1 ? 1 : countEligibleFounders(player);
         if (!fr.cantale.plugin.factions.FactionCreateRules.canFound(minMembers, founders)) {
             int required = Math.max(1, minMembers);
             plugin.messages().send(player, "faction.create.need", required,
@@ -178,6 +186,10 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
         // Claim automatique du chunk courant
         boolean claimed = factionManager.addClaim(faction.getId(), world, chunkX, chunkZ);
 
+        if (!claimed) {
+            player.sendMessage("§eRoyaume créé, terrain indisponible. Utilise /r claim puis /r setspawn.");
+            return;
+        }
         // Spawn de faction à la position actuelle (dans le claim fraîchement créé)
         faction.setSpawnX(loc.getX());
         faction.setSpawnY(loc.getY());
@@ -190,9 +202,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
         }
 
         plugin.messages().send(player, "faction.create.ok", name);
-        if (claimed) {
-            plugin.messages().send(player, "faction.create.chunk");
-        }
+        plugin.messages().send(player, "faction.create.chunk");
         plugin.messages().send(player, "faction.create.spawn");
 
         // Bridge Discord
@@ -1681,16 +1691,8 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
             player.sendMessage(formatMessage("&cVous n'êtes pas dans un royaume."));
             return;
         }
-        int points = faction.getPrestige();
-        int tier = fr.cantale.plugin.prestige.PrestigeRules.kingdomTier(points);
-        player.sendMessage(formatMessage("&7Prestige royaume &eR" + tier + " &7— &e" + points + " &7pts"));
-        player.sendMessage(formatMessage("&7Claims &e" + faction.getClaimCount() + "&7/&e" + faction.getMaxClaims()
-                + " &7· homes max &e" + faction.getMaxHomes()
-                + " &7· warps max &e" + faction.getMaxWarps()));
-        int next = fr.cantale.plugin.prestige.PrestigeRules.nextKingdomThreshold(points);
-        if (tier < 5) {
-            player.sendMessage(formatMessage("&7Prochain palier R" + (tier + 1) + " à &e" + next + " &7pts."));
-        }
+        plugin.getUIManager().getNavigationManager().openUI(player,
+                new fr.cantale.plugin.ui.inventory.KingdomPrestigeUI(plugin, player, faction.getId()));
     }
 
     private void handleKingdomHome(Player player, String[] args) {

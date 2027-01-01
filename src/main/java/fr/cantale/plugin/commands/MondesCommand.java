@@ -20,13 +20,16 @@ import java.util.Locale;
 public class MondesCommand implements CommandExecutor, TabCompleter {
 
     private final CantalePlugin plugin;
+    private final BuildBorderControl border;
 
     public MondesCommand(CantalePlugin plugin) {
         this.plugin = plugin;
+        this.border = new BuildBorderControl(plugin);
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length > 0 && args[0].equalsIgnoreCase("bordure")) return border.execute(sender, args);
         if (!(sender instanceof Player player)) {
             sender.sendMessage("§cCommande réservée aux joueurs.");
             return true;
@@ -37,7 +40,7 @@ public class MondesCommand implements CommandExecutor, TabCompleter {
         }
         String dest = resolve(args[0]);
         if (dest == null) {
-            player.sendMessage("§8[§6Cantale§8] §cUsage : /mondes [hub|build|ressources|warzone]");
+            player.sendMessage("§8[§6Cantale§8] §cUsage : /mondes [hub|build|ressources|warzone|bordure]");
             return true;
         }
         World world = Bukkit.getWorld(dest);
@@ -64,9 +67,12 @@ public class MondesCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (args.length == 2 && args[0].equalsIgnoreCase("bordure") && BuildBorderControl.admin(plugin, sender)) {
+            return List.of("auto", "fixe", "regle");
+        }
         if (args.length == 1) {
             String prefix = args[0].toLowerCase(Locale.ROOT);
-            return List.of("hub", "build", "ressources", "warzone").stream()
+            return List.of("hub", "build", "ressources", "warzone", "bordure").stream()
                     .filter(s -> s.startsWith(prefix))
                     .toList();
         }

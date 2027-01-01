@@ -70,14 +70,19 @@ public class CantalameManager {
     }
 
     public void addKill(ItemStack item, Player victim) {
-        if (item == null || !item.hasItemMeta()) return;
+        addKill(item, victim.getUniqueId(), java.time.LocalDate.now());
+    }
+
+    /** Même décompte sur un objet réel ou sur une copie de vérification. */
+    public void addKill(ItemStack item, UUID victimId, java.time.LocalDate date) {
+        if (!isCantalame(item) || getKillCount(item) >= 100) return;
         
         ItemMeta meta = item.getItemMeta();
         PersistentDataContainer container = meta.getPersistentDataContainer();
         
         if (!container.has(cantalameKey, PersistentDataType.STRING)) return;
         
-        String today = java.time.LocalDate.now().toString();
+        String today = date.toString();
         String dailyData = container.getOrDefault(dailyKillsKey, PersistentDataType.STRING, "");
         
         String storedDate = "";
@@ -97,13 +102,13 @@ public class CantalameManager {
             }
         }
         
-        int currentDaily = dailyCounts.getOrDefault(victim.getUniqueId(), 0);
+        int currentDaily = dailyCounts.getOrDefault(victimId, 0);
         if (currentDaily >= 3) {
             // Déjà tué 3 fois aujourd'hui avec cette épée : pas d'incrément
             return;
         }
         
-        dailyCounts.put(victim.getUniqueId(), currentDaily + 1);
+        dailyCounts.put(victimId, currentDaily + 1);
         int killCount = Math.min(100, getKillCount(item) + 1);
         
         // Sauvegarder les données quotidiennes
@@ -124,79 +129,54 @@ public class CantalameManager {
         
         ItemMeta meta = item.getItemMeta();
         
-        // Calculer les palliers
-        int tier = Math.min(killCount, 100);
-        
-        // Effacer tous les enchantements existants
-        for (Enchantment ench : meta.getEnchants().keySet()) {
-            meta.removeEnchant(ench);
-        }
-        
-        // Appliquer les améliorations en fonction du pallier
-        if (tier >= 5) {
-            meta.addEnchant(getEnchantment("sharpness"), 1, true);
-        }
-        if (tier >= 10) {
-            meta.addEnchant(getEnchantment("sharpness"), 2, true);
-        }
-        if (tier >= 15) {
-            meta.addEnchant(getEnchantment("sharpness"), 3, true);
-            meta.addEnchant(getEnchantment("looting"), 1, true);
-        }
-        if (tier >= 20) {
-            meta.addEnchant(getEnchantment("sharpness"), 4, true);
-            meta.addEnchant(getEnchantment("looting"), 2, true);
-        }
-        if (tier >= 25) {
-            meta.addEnchant(getEnchantment("sharpness"), 5, true);
-            meta.addEnchant(getEnchantment("looting"), 3, true);
-            meta.addEnchant(getEnchantment("fire_aspect"), 1, true);
-        }
-        if (tier >= 35) {
-            meta.addEnchant(getEnchantment("sweeping_edge"), 3, true);
-        }
-        if (tier >= 45) {
-            meta.addEnchant(getEnchantment("fire_aspect"), 2, true);
-            meta.addEnchant(getEnchantment("mending"), 1, true);
-        }
-        if (tier >= 55) {
-            meta.addEnchant(getEnchantment("unbreaking"), 3, true);
-        }
-        if (tier >= 65) {
-            meta.addEnchant(getEnchantment("knockback"), 2, true);
-        }
-        if (tier >= 75) {
-            meta.addEnchant(getEnchantment("sharpness"), 10, true);
-        }
-        if (tier >= 85) {
-            meta.addEnchant(getEnchantment("smite"), 5, true);
-            meta.addEnchant(getEnchantment("bane_of_arthropods"), 5, true);
-        }
-        if (tier >= 95) {
-            meta.addEnchant(getEnchantment("sweeping_edge"), 5, true);
-        }
-        if (tier >= 100) {
-            // Épée surpuissante
-            meta.addEnchant(getEnchantment("sharpness"), 10, true);
-            meta.addEnchant(getEnchantment("looting"), 5, true);
-            meta.addEnchant(getEnchantment("fire_aspect"), 3, true);
-            meta.addEnchant(getEnchantment("sweeping_edge"), 10, true);
-            meta.addEnchant(getEnchantment("unbreaking"), 7, true);
-        }
-        
-        // Mettre à jour le nom avec le pallier
+        int tier = Math.clamp(killCount, 0, 100);
+        // Les paliers sont cumulatifs. Préserver les autres enchantements et les niveaux plus élevés.
+        effectsAt(tier).forEach((key, level) -> {
+            Enchantment enchantment = getEnchantment(key);
+            if (enchantment != null && meta.getEnchantLevel(enchantment) < level)
+                meta.addEnchant(enchantment, level, true);
+        });
+
+        // Mettre à jour le nom avec le palier
         String tierName = getTierName(tier);
         meta.setDisplayName("§6Cantalame §7[" + tierName + "]");
         
         // Mettre à jour le lore
         meta.setLore(java.util.List.of(
-            "§7Kills: §e" + tier + "/100 §7(max 3/j/joueur)",
+            "§7Éliminations · §e" + tier + "/100 §7(max 3/j/joueur)",
             "§7Puissance: " + getPowerDescription(tier),
-            "§8Non enchantable à la table / enclume"
+            "§7Non enchantable à la table / enclume"
         ));
         
         meta.setEnchantable(null);
         item.setItemMeta(meta);
+    }
+
+    public static Map<String, Integer> effectsAt(int tier) {
+        Map<String, Integer> effects = new java.util.LinkedHashMap<>();
+        if (tier >= 5) effects.put("sharpness", 1);
+        if (tier >= 10) effects.put("sharpness", 2);
+        if (tier >= 15) effects.put("sharpness", 3);
+        if (tier >= 15) effects.put("looting", 1);
+        if (tier >= 20) effects.put("sharpness", 4);
+        if (tier >= 20) effects.put("looting", 2);
+        if (tier >= 25) effects.put("sharpness", 5);
+        if (tier >= 25) effects.put("looting", 3);
+        if (tier >= 25) effects.put("fire_aspect", 1);
+        if (tier >= 35) effects.put("sweeping_edge", 3);
+        if (tier >= 45) effects.put("fire_aspect", 2);
+        if (tier >= 45) effects.put("mending", 1);
+        if (tier >= 55) effects.put("unbreaking", 3);
+        if (tier >= 65) effects.put("knockback", 2);
+        if (tier >= 75) effects.put("sharpness", 10);
+        if (tier >= 85) effects.put("smite", 5);
+        if (tier >= 85) effects.put("bane_of_arthropods", 5);
+        if (tier >= 95) effects.put("sweeping_edge", 5);
+        if (tier >= 100) effects.put("looting", 5);
+        if (tier >= 100) effects.put("fire_aspect", 3);
+        if (tier >= 100) effects.put("sweeping_edge", 10);
+        if (tier >= 100) effects.put("unbreaking", 7);
+        return effects;
     }
 
     private String getTierName(int tier) {
@@ -244,9 +224,9 @@ public class CantalameManager {
         
         meta.setDisplayName("§6Cantalame §7[§cDébutant§7]");
         meta.setLore(java.util.List.of(
-            "§7Kills uniques: §e0/100",
+            "§7Éliminations · §e0/100 §7(max 3/j/joueur)",
             "§7Puissance: §cFaible",
-            "§8Non enchantable à la table / enclume"
+            "§7Non enchantable à la table / enclume"
         ));
         
         meta.setUnbreakable(true);

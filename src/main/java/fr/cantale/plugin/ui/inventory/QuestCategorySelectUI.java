@@ -2,6 +2,7 @@ package fr.cantale.plugin.ui.inventory;
 
 import fr.cantale.plugin.CantalePlugin;
 import fr.cantale.plugin.quests.QuestPeriod;
+import fr.cantale.plugin.crate.CrateType;
 import fr.cantale.plugin.quests.QuestScope;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -11,7 +12,7 @@ public class QuestCategorySelectUI extends BaseUI {
     private final QuestScope scope;
 
     public QuestCategorySelectUI(CantalePlugin plugin, Player player, QuestScope scope) {
-        super(plugin, player, "§8[§6Cantale§8] §7Quêtes " + (scope == QuestScope.SOLO ? "Solo" : "Royaume"), 4);
+        super(plugin, player, "§6Quêtes · " + (scope == QuestScope.SOLO ? "Solo" : "Royaume"), 4);
         this.scope = scope;
     }
 
@@ -19,28 +20,28 @@ public class QuestCategorySelectUI extends BaseUI {
     protected void init() {
         fillEmpty();
         if (scope == QuestScope.SOLO) {
-            setItem(10, Material.SUNFLOWER, "§eJournalières",
-                    "§7Récompense : §fclé rare",
-                    "§7Set complet : §eclé épique",
+            setIcon(10, MenuIcons.key(CrateType.RARE), "§eJournalières",
+                    "§7Récompense · §fclé rare",
+                    "§7Série complète : §eclé épique",
                     "§eClic pour afficher");
-            setItem(12, Material.CLOCK, "§6Hebdomadaires",
-                    "§7Récompense : §eclé épique",
-                    "§7Set complet : §dclé mythique",
+            setIcon(12, MenuIcons.key(CrateType.EPIC), "§6Hebdomadaires",
+                    "§7Récompense · §eclé épique",
+                    "§7Série complète : §dclé mythique",
                     "§eClic pour afficher");
-            setItem(14, Material.MAP, "§bMensuelles",
-                    "§7Récompense : §eclé épique",
-                    "§7Set complet : §dclé mythique",
+            setIcon(14, MenuIcons.key(CrateType.EPIC), "§bMensuelles",
+                    "§7Récompense · §eclé épique",
+                    "§7Série complète : §dclé mythique",
                     "§eClic pour afficher");
-            setItem(16, Material.NETHER_STAR, "§dSaisonnières",
-                    "§7Récompense : §dclé mythique",
-                    "§7Set complet : §6ticket légendaire",
+            setIcon(16, MenuIcons.key(CrateType.MYTHIC), "§dSaisonnières",
+                    "§7Récompense · §dclé mythique",
+                    "§7Série complète : §6ticket légendaire",
                     "§eClic pour afficher");
         } else {
             setItem(10, Material.SUNFLOWER, "§eJournalières Royaume",
-                    "§7Prestige / Cantox collectifs",
+                    "§7Prestige du royaume et gains individuels",
                     "§eClic pour afficher");
             setItem(12, Material.CLOCK, "§6Hebdomadaires Royaume",
-                    "§7Récompenses collectives & Spawner chance",
+                    "§7Bonus de générateur pour le premier",
                     "§eClic pour afficher");
             setItem(14, Material.MAP, "§bMensuelles Royaume",
                     "§7Objectifs du mois",

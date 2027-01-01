@@ -100,7 +100,7 @@ commands:
     aliases: [auction, hdv]
   trade:
     description: Échanger avec un joueur
-    usage: /trade <joueur|accept|decline>
+    usage: /trade <joueur|accept|decline|money>
     aliases: [trades]
   customitem:
     description: Donner un item custom (admin / console)
@@ -165,7 +165,7 @@ commands:
     usage: /rtp
   mondes:
     description: Voyager entre Hub, Build, Ressources et Warzone
-    usage: /mondes [hub|build|ressources|warzone]
+    usage: /mondes [hub|build|ressources|warzone|bordure]
     aliases: [worlds, monde]
   prestige:
     description: Prestige joueur et prestige de royaume
@@ -183,8 +183,7 @@ commands:
     permission: cantale.admin
   npc:
     description: PNJ du hub (staff)
-    usage: /npc <create|remove|move|action|list>
-    permission: cantale.admin
+    usage: /npc <create|remove|move|skin|action|list>
   tpa:
     description: Demander à se téléporter vers un joueur (cooldown 30 s, warmup 3 s)
     usage: /tpa <joueur>
@@ -292,7 +291,7 @@ commands:
     usage: /saison [status|snapshot|close|reset]
   crate:
     description: Aperçu des caisses ; staff give/reload
-    usage: /crate preview [vote|rare|epic|mythic|legendary] | /crate give <joueur> <type> [quantité] | /crate reload
+    usage: /crate preview [type] | /crate station <list|vote|rare|epic|mythic> [reset] | /crate give <joueur> <type> [quantité] | /crate reload
   spawner:
     description: Acheter un spawner Cantale T1, ou give staff
     usage: /spawner buy <mob> | /spawner give <joueur> <mob> [tier]
@@ -302,8 +301,9 @@ commands:
     usage: /listemorts
     aliases: [list, morts, bans]
   events:
+    aliases: [event]
     description: Mini-jeux, tournois et KOTH d'event
-    usage: /events [join|spectate|leave|start|stop]
+    usage: /events [list|join|tp|spectate|leave|status|create|setspawn|pvp|open|close|delete|start|stop|pari]
   waradmin:
     description: Arbitrage staff des guerres et casus belli
     usage: /waradmin <approve|deny|start|stop|window|list>
@@ -340,7 +340,7 @@ commands:
     usage: /faq [question|page <numéro>|reload|preview|add|remove]
   shop:
     description: Boutique Admin (Cantox) — plancher de prix et sink économique
-    usage: /shop [buy|sell] <item> <quantité> | /shop reload
+    usage: /shop [buy|sell] <item> <quantité> | /shop custom | /shop guerre | /shop reload
     aliases: [adminshop]
   recolte:
     description: Déposer des récoltes pendant un événement de royaume HARVEST
@@ -351,7 +351,10 @@ commands:
     usage: /feed
   fly:
     description: Vol dans les claims de ton royaume (prestige P6 ou abonnement QoL)
-    usage: /fly
+    usage: /fly [temps]
+  cook:
+    description: Cuire la pile tenue en main (VIP et GOAT)
+    usage: /cook
   hat:
     description: Porter l'item en main sur la tête (VIP / GOAT)
     usage: /hat

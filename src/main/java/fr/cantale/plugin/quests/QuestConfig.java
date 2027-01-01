@@ -16,14 +16,14 @@ public class QuestConfig {
 
     private final CantalePlugin plugin;
     private int seasonDurationDays = 90;
-    private int soloDaily = 5;
-    private int soloWeekly = 3;
-    private int soloMonthly = 3;
-    private int soloSeasonal = 2;
-    private int factionDaily = 12;
-    private int factionWeekly = 6;
-    private int factionMonthly = 4;
-    private int factionSeasonal = 3;
+    private int soloDaily = 16;
+    private int soloWeekly = 12;
+    private int soloMonthly = 10;
+    private int soloSeasonal = 8;
+    private int factionDaily = 24;
+    private int factionWeekly = 16;
+    private int factionMonthly = 12;
+    private int factionSeasonal = 10;
     private double weeklyMult = 6.0;
     private double monthlyMult = 24.0;
     private double seasonalMult = 220.0;
@@ -56,17 +56,17 @@ public class QuestConfig {
         seasonDurationDays = Math.max(14, yaml.getInt("season.duration-days", 90));
         ConfigurationSection solo = yaml.getConfigurationSection("pools.solo");
         if (solo != null) {
-            soloDaily = Math.max(1, solo.getInt("daily", 5));
-            soloWeekly = Math.max(1, solo.getInt("weekly", 3));
-            soloMonthly = Math.max(1, solo.getInt("monthly", 3));
-            soloSeasonal = Math.max(1, solo.getInt("seasonal", 2));
+            soloDaily = Math.clamp(solo.getInt("daily", 16), 1, 45);
+            soloWeekly = Math.clamp(solo.getInt("weekly", 12), 1, 45);
+            soloMonthly = Math.clamp(solo.getInt("monthly", 10), 1, 45);
+            soloSeasonal = Math.clamp(solo.getInt("seasonal", 8), 1, 45);
         }
         ConfigurationSection fac = yaml.getConfigurationSection("pools.faction");
         if (fac != null) {
-            factionDaily = Math.max(1, fac.getInt("daily", 12));
-            factionWeekly = Math.max(1, fac.getInt("weekly", 6));
-            factionMonthly = Math.max(1, fac.getInt("monthly", 4));
-            factionSeasonal = Math.max(1, fac.getInt("seasonal", 3));
+            factionDaily = Math.clamp(fac.getInt("daily", 24), 1, 45);
+            factionWeekly = Math.clamp(fac.getInt("weekly", 16), 1, 45);
+            factionMonthly = Math.clamp(fac.getInt("monthly", 12), 1, 45);
+            factionSeasonal = Math.clamp(fac.getInt("seasonal", 10), 1, 45);
         }
         ConfigurationSection mult = yaml.getConfigurationSection("multipliers");
         if (mult != null) {

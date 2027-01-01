@@ -37,6 +37,8 @@ public final class CrateInteractionHandler {
 
     public void handleInteract(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND) {
+            if (crateManager.getCrateConfig().isConfiguredTreasureChest(event.getClickedBlock())
+                    || crateManager.isCrateItem(event.getItem())) denyVanillaUse(event);
             return;
         }
         if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) {
@@ -115,7 +117,7 @@ public final class CrateInteractionHandler {
 
         consumeOne(player, item);
         player.sendMessage("§8[§6Cantale§8] §7Tu glisses le §fCadeau du Roi §7dans la boîte aux lettres...");
-        crateManager.openMailbox(player, type);
+        crateManager.openCrate(player, type);
     }
 
     private void handleRareChest(PlayerInteractEvent event, Player player, ItemStack item, CrateType type) {
@@ -135,7 +137,7 @@ public final class CrateInteractionHandler {
         }
 
         consumeOne(player, item);
-        crateManager.openWithChestUI(player, type);
+        crateManager.openCrate(player, type);
     }
 
     private void handleThrowWaterWrongInteract(PlayerInteractEvent event, Player player, CrateType type) {
@@ -157,10 +159,12 @@ public final class CrateInteractionHandler {
         }
 
         UUID playerId = player.getUniqueId();
-        BukkitTask previous = pendingWaterChecks.remove(playerId);
-        if (previous != null) {
-            previous.cancel();
+        if (pendingWaterChecks.containsKey(playerId)) {
+            event.setCancelled(true);
+            player.sendMessage("§eAttends la fin de la première offrande.");
+            return;
         }
+        dropped.setOwner(playerId);
 
         final int[] ticks = {0};
         BukkitTask task = plugin.getServer().getScheduler().runTaskTimer(plugin, () -> {
@@ -174,12 +178,15 @@ public final class CrateInteractionHandler {
             if (isValidMythicWaterDrop(dropped)) {
                 cancelWaterCheck(playerId);
                 Location openAt = dropped.getLocation().clone();
-                dropped.remove();
-
-                if (crateManager.isOpening(player)) {
+                if (crateManager.isOpening(player) || dropped.getItemStack().getAmount() != 1
+                        || crateManager.getCrateType(dropped.getItemStack()) != type) {
+                    dropped.setOwner(playerId);
+                    dropped.setPickupDelay(0);
                     return;
                 }
-                crateManager.openWaterOffer(player, type, openAt);
+                dropped.remove();
+                openAt.getWorld().spawnParticle(org.bukkit.Particle.SPLASH, openAt, 35, .5, .4, .5);
+                crateManager.openCrate(player, type);
                 return;
             }
 
@@ -215,7 +222,8 @@ public final class CrateInteractionHandler {
         Block altar = event.getClickedBlock();
         Location effectLoc = altar.getLocation().add(0.5, 0.5, 0.5);
         consumeOne(player, item);
-        crateManager.openRitual(player, type, effectLoc);
+        effectLoc.getWorld().spawnParticle(org.bukkit.Particle.ENCHANT, effectLoc, 35, .5, .6, .5);
+        crateManager.openCrate(player, type);
     }
 
     private void handleLegendaryTicket(PlayerInteractEvent event, Player player, ItemStack item, CrateType type) {
@@ -225,7 +233,7 @@ public final class CrateInteractionHandler {
         }
 
         consumeOne(player, item);
-        crateManager.openTicket(player, type);
+        crateManager.openCrate(player, type);
     }
 
     /**

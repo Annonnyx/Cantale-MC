@@ -4,7 +4,21 @@
 
 Ce jeu de régression sert à comparer deux versions du moteur sur les mêmes messages. Les formulations sont synthétiques et les attentes sont proposées pour Cantale. Aucun historique de joueurs n’a été utilisé. Valider les attentes avec le support avant d’en faire un critère de livraison.
 
-## Après refonte locale
+## Contrôle du 1er janvier 2027
+
+Le [catalogue](../src/main/resources/faq.yml) compte 76 fiches et 587 formulations. Les réglages de réponse, les salons autorisés et les identifiants des fiches existantes sont conservés. Les nouvelles fiches couvrent les clés, les conditions de prestige, la Warzone, le Cœur, le casus belli, l’armure du Garde, le pass et les classements Discord.
+
+La [clôture avec remise à zéro](../src/main/java/fr/cantale/plugin/season/SeasonSoftResetService.java) efface la progression enregistrée des collections et les paliers réclamés. Le [gestionnaire des collections](../src/main/java/fr/cantale/plugin/collections/CollectionManager.java) relit aussi des statistiques existantes. Les votes, le record de Cantox, les réactions, le temps de jeu et les éliminations de monstres peuvent donc réapparaître. Le simple changement de période de 90 jours dans le calendrier des quêtes ne lance pas cette clôture.
+
+- Les 205 tests Maven passent, dont 23 pour la FAQ. Le [test de saison](../src/test/java/fr/cantale/plugin/chatbot/faq/FaqSeasonOneTest.java) vérifie la première ligne affichée en jeu, les seuils de clés et les récompenses. Il compare également les réponses aux questions en français sur les deux plateformes.
+- Les 587 formulations sont reconnues dans les deux ordres du catalogue avec les trois ponctuations du test. La série de 200 messages du lot 9 donne 100 réponses correctes aux 100 questions claires sur chaque plateforme, sans intervention dans les conversations sociales ni réponse arbitraire.
+- Le bot autonome a chargé les 76 fiches hors ligne. Les 76 messages enrichis Discord ont été construits avec JDA, puis les 587 formulations ont été recherchées dans chacun des deux salons configurés. Aucun message de test n’a été publié sur Discord.
+- Après sauvegarde, Cantale-test a confirmé le rechargement à chaud et neuf recherches en console. Le bot autonome a redémarré avec le même fichier et repris la synchronisation des statistiques. L’empreinte SHA-256 commune est `df270704579f182178883278baf8a79c82abe294bdaa0617281bd40210c25b3d`.
+- Les deux tests web et les compilations locale et VPS sont passés. Les pages [Collections](https://www.cantale.world/wiki/evenements/quetes-collections#collections), [Fin de saison](https://www.cantale.world/wiki/saison/classements-saison#soft-reset), À propos, Mondes et Discord ont été vérifiées sur le site public à 390 et 1 440 pixels.
+
+Aucune clôture de saison n’a été exécutée. Les vérifications portent sur le code et les réponses publiées, sans remise à zéro des données de jeu.
+
+## Après refonte locale du 30 décembre 2026
 
 Le [test du catalogue](../src/test/java/fr/cantale/plugin/chatbot/faq/FaqCatalogueTest.java) charge les ressources du plugin. Les 66 fiches ont 446 formulations. Chacune est testée sans ponctuation, avec un point d’interrogation collé et avec un espace avant celui-ci, dans les deux ordres du fichier. Aucun sujet manquant, incorrect ou dépendant de l’ordre. Les 70 messages de travail passent.
 

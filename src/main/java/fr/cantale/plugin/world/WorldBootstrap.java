@@ -18,9 +18,9 @@ public final class WorldBootstrap {
 
     public static void ensure(CantalePlugin plugin) {
         ensureOne(plugin, WorldTopology.HUB, WorldType.FLAT, false);
-        ensureOne(plugin, WorldTopology.FACTIONS, WorldType.AMPLIFIED, true);
+        ensureOne(plugin, WorldTopology.FACTIONS, WorldType.NORMAL, true);
         ensureOne(plugin, WorldTopology.RESOURCES, WorldType.NORMAL, true);
-        ensureOne(plugin, WorldTopology.WARZONE, WorldType.AMPLIFIED, true);
+        ensureOne(plugin, WorldTopology.WARZONE, WorldType.NORMAL, true);
     }
 
     private static void ensureOne(CantalePlugin plugin, String name, WorldType type, boolean structures) {
@@ -49,6 +49,14 @@ public final class WorldBootstrap {
         }
         String name = world.getName();
         world.setPVP(WorldRules.worldPvpFlag(name));
+        if (WorldRules.isHub(name)) {
+            for (var rule : java.util.List.of(org.bukkit.GameRules.SPAWN_MOBS, org.bukkit.GameRules.SPAWN_MONSTERS,
+                    org.bukkit.GameRules.SPAWN_PATROLS, org.bukkit.GameRules.SPAWN_PHANTOMS, org.bukkit.GameRules.SPAWN_WARDENS,
+                    org.bukkit.GameRules.SPAWN_WANDERING_TRADERS, org.bukkit.GameRules.SPAWNER_BLOCKS_WORK,
+                    org.bukkit.GameRules.RAIDS)) {
+                if (Boolean.TRUE.equals(world.getGameRuleValue(rule))) world.setGameRule(rule, false);
+            }
+        }
         if (WorldRules.harvestBorderApplies(name)) {
             applyHarvestBorder(world);
         }

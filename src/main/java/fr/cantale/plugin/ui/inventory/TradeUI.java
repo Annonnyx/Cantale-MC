@@ -29,11 +29,11 @@ public class TradeUI extends BaseUI {
 
         TradeManager tm = plugin.getTradeManager();
         if (tm.hasActiveTrade(player.getUniqueId())) {
-            setItem(22, Material.EMERALD, "§aReprendre l'échange", "§7Rouvrir la fenêtre d'échange");
+            setItem(13, Material.EMERALD, "§aReprendre l'échange", "§7Rouvrir la fenêtre d'échange");
         } else if (tm.hasPendingRequest(player.getUniqueId())) {
-            setItem(22, Material.EMERALD, "§aAccepter la demande", "§7Ouvrir l'échange proposé");
+            setItem(13, Material.EMERALD, "§aAccepter la demande", "§7Ouvrir l'échange proposé");
         } else {
-            setItem(22, Material.REDSTONE, "§cAucun échange en cours", "§7Utilisez /trade <joueur>");
+            setItem(13, Material.REDSTONE, "§cAucun échange en cours", "§7Utilisez /trade <joueur>");
         }
 
         addNavigationBar(true, false);
@@ -41,13 +41,9 @@ public class TradeUI extends BaseUI {
 
     @Override
     protected void handleClick(int slot) {
-        NavigationManager nav = plugin.getUIManager().getNavigationManager();
-        
         if (slot == 11) {
-            nav.openUI(player, new PlayerSelectorUI(plugin, player, "§7Sélectionner un joueur", target -> {
-                player.closeInventory();
-                player.performCommand("trade " + target.getName());
-            }, "Échanger avec"));
+            player.closeInventory();
+            player.performCommand("trade");
         } else if (slot == 15) {
             player.closeInventory();
             if (plugin.getTradeManager().hasActiveTrade(player.getUniqueId())) {
@@ -55,7 +51,7 @@ public class TradeUI extends BaseUI {
             } else {
                 player.sendMessage("§8[§6Cantale§8] §cAucun échange en cours — §f/trade <joueur>");
             }
-        } else if (slot == 22) {
+        } else if (slot == 13) {
             TradeManager tm = plugin.getTradeManager();
             if (tm.hasActiveTrade(player.getUniqueId())) {
                 player.closeInventory();

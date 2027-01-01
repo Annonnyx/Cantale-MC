@@ -120,6 +120,7 @@ public class QuestTrackListener implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         lastBlock.remove(event.getPlayer().getUniqueId());
+        teleportSkip.remove(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -185,15 +186,7 @@ public class QuestTrackListener implements Listener {
         for (var meta : entity.getMetadata("wildstacker:amount")) {
             if (meta.value() instanceof Number num) return Math.max(1, num.intValue());
         }
-        if (entity.customName() != null) {
-            String plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(entity.customName());
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("[xX×](\\d+)").matcher(plain);
-            if (m.find()) {
-                try {
-                    return Math.max(1, Integer.parseInt(m.group(1)));
-                } catch (NumberFormatException ignored) {}
-            }
-        }
+        // Le nom éditable d’une entité ne constitue jamais une quantité de monstres.
         return 1;
     }
 
@@ -206,7 +199,10 @@ public class QuestTrackListener implements Listener {
     public void onMove(PlayerMoveEvent event) {
         if (event.getTo() == null) return;
         UUID uuid = event.getPlayer().getUniqueId();
-        if (teleportSkip.remove(uuid)) return;
+        if (teleportSkip.remove(uuid)) {
+            lastBlock.remove(uuid);
+            return;
+        }
         if (event.getFrom().getBlockX() == event.getTo().getBlockX()
                 && event.getFrom().getBlockZ() == event.getTo().getBlockZ()) {
             return;

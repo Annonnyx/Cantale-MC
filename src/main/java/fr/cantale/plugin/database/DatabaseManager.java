@@ -447,6 +447,11 @@ public class DatabaseManager {
                 }
             }
             try {
+                stmt.execute("ALTER TABLE factions ADD COLUMN prestige_pending INTEGER NOT NULL DEFAULT 0");
+            } catch (SQLException e) {
+                if (!isDuplicateColumn(e)) throw e;
+            }
+            try {
                 stmt.execute("ALTER TABLE factions ADD COLUMN extra_homes INTEGER DEFAULT 0");
             } catch (SQLException e) {
                 if (!isDuplicateColumn(e)) {
@@ -473,6 +478,11 @@ public class DatabaseManager {
                     points INTEGER DEFAULT 0
                 )
                 """);
+            try {
+                stmt.execute("ALTER TABLE player_prestige ADD COLUMN pending_points INTEGER NOT NULL DEFAULT 0");
+            } catch (SQLException e) {
+                if (!isDuplicateColumn(e)) throw e;
+            }
             stmt.execute("""
                 CREATE TABLE IF NOT EXISTS heritage_chunks (
                     world VARCHAR(255) NOT NULL,
@@ -953,6 +963,11 @@ public class DatabaseManager {
                     PRIMARY KEY (owner_id, instance_id)
                 )
                 """);
+            try {
+                stmt.execute("ALTER TABLE quest_progress ADD COLUMN outcome VARCHAR(12) NOT NULL DEFAULT ''");
+            } catch (SQLException e) {
+                if (!isDuplicateColumn(e)) throw e;
+            }
             stmt.execute("""
                 CREATE TABLE IF NOT EXISTS quest_contributions (
                     instance_id VARCHAR(191) NOT NULL,

@@ -57,7 +57,7 @@ entries:
       - "f create"
     response: |
       Pour créer un royaume : /r create <nom> (alias /f).
-      Il faut 2 joueurs sans royaume dans un rayon de 32 blocs, créateur inclus. Coût : 0 Cantox.
+      Tu peux fonder seul et gratuitement. Utilise /mondes build puis /rtp pour trouver un terrain libre.
       Nom : 3–16 caractères (lettres, chiffres, _ et -).
       Le chunk actuel est claimé s'il est libre, dans le monde Build.
       Renommer (chef) : /r rename <nouveau_nom>.
@@ -95,6 +95,8 @@ entries:
       - "territoire royaume"
       - "comment claimer"
       - "claim chunk"
+      - "claims"
+      - "monde des claims"
       - "zone royaume"
       - "territoire"
       - "territoire faction"
@@ -107,7 +109,7 @@ entries:
       Hors guerre, un étranger ne pose pas, ne casse pas, n'ouvre pas les coffres.
 
   - id: grief_claim
-    title: "Signaler un grief"
+    title: "Siège et protection des claims"
     category: "Royaumes"
     triggers:
       - "grief"
@@ -121,12 +123,37 @@ entries:
       - "siege"
       - "sieges"
       - "comment sieger"
+      - "banniere de siege"
+      - "r banniere"
+      - "shop siege"
+      - "duree siege"
     response: |
-      Hors guerre, les claims sont protégés : un étranger ne pose pas et ne casse pas.
-      En guerre, l'assaut se fait pendant la fenêtre de siège 18h–22h (heure de Paris).
-      La casse à la main est interdite pendant le siège : kit de siège, TNT et outils de siège.
-      Objectif : le Cœur de royaume. Après une brèche, 15 minutes pour reconstruire.
-      Un claim renforcé et un chunk patrimoine restent protégés.
+      En guerre, un siège dure 20 minutes. La fenêtre normale va de 18 h à 22 h, heure de Paris.
+      Un officier ou le chef obtient la bannière avec /r banniere et la pose dans un claim ennemi non renforcé.
+      Achète les TNT de siège et le bélier dans /shop siege. La restauration des blocs touchés pendant le siège commence 30 minutes après sa fin.
+      Pour signaler un grief hors des règles, ouvre un ticket Discord avec le lieu et l’heure.
+
+  - id: coeur_royaume
+    title: "Cœur de royaume et pillage"
+    category: "Royaumes"
+    triggers:
+      - "coeur de royaume"
+      - "cœur de royaume"
+      - "coeur detruit"
+      - "cœur detruit"
+      - "coeur de royaume detruit"
+      - "destruction du coeur"
+      - "destruction du cœur"
+      - "temps pour piller"
+      - "reposer le coeur"
+      - "pillage"
+      - "duree pillage"
+      - "breche"
+    response: |
+      Si le Cœur tombe, les ennemis peuvent piller pendant 15 minutes au maximum, dans la limite des horaires de guerre.
+      Le pillage couvre le chunk du Cœur et les huit chunks voisins qui appartiennent au défenseur.
+      Un Cœur coûte 200 000 Cantox dans /shop siege. Il a 200 PV et gagne 20 PV par architecte, jusqu’à cinq architectes.
+      Pour le remplacer, attends 30 minutes et prévois un nouveau Cœur et 50 000 Cantox en banque.
 
   - id: royaume_spawn
     title: "Point de départ du royaume"
@@ -135,6 +162,7 @@ entries:
       - "spawn royaume"
       - "aller au spawn royaume"
       - "r spawn"
+      - "r setspawn"
       - "r go"
       - "f spawn"
       - "f go"
@@ -145,7 +173,7 @@ entries:
       - "retour base royaume"
     response: |
       Pour te téléporter au spawn de ton royaume : /r spawn (ou /r go)
-      Le chef peut le définir avec /r sethome ou /r setspawn dans un claim du royaume.
+      Le chef le fixe avec /r setspawn dans un claim du royaume. /r sethome <nom> crée un autre point de retour.
       Comme toute TP : 3 s immobile puis cooldown 30 s (sauf admin / mode trace).
 
   - id: royaume_warp
@@ -184,9 +212,9 @@ entries:
       - "homes royaume"
       - "homes equipe"
     response: |
-      Homes de royaume : /r sethome <nom> puis /r home <nom> (membres).
-      Homes perso : /home (set/delete selon ton grade).
-      Spawn de royaume : /r spawn. Warps publics : /rw.
+      Avec /r homes, consulte les points du royaume. Pour en rejoindre un, utilise /r home <nom>.
+      Par défaut, un officier ou le chef peut créer un point avec /r sethome <nom> et le retirer avec /r delhome <nom>.
+      Utilise /home pour tes points personnels, /r spawn pour le départ du royaume et /rw pour ses warps publics.
 
   - id: royaume_bank
     title: "Banque du royaume"
@@ -201,7 +229,7 @@ entries:
       - "f bank"
     response: |
       Banque : /r bank (GUI) | /r bank add|take <montant>
-      Déposer : Recrue+. Retirer : Officier ou chef.
+      Par défaut, les recrues peuvent déjà déposer. Les retraits sont réservés aux officiers et au chef.
       L'historique liste dépôts et retraits (qui / montant / date).
 
   - id: money
@@ -220,9 +248,9 @@ entries:
       - "thune"
       - "sous"
     response: |
-      La monnaie du serveur s'appelle les Cantox. Ils ne se vendent jamais contre de l'argent réel.
-      Tu en gagnes en votant (/vote), avec /daily, en vendant au /shop ou au /ah, en farmant, ou via /trade.
-      Les Couronnes sont une autre chose : points boutique cosmétiques, jamais des Cantox.
+      Gagne des Cantox avec /daily, /quetes, /collections ou en vendant tes ressources avec /sell hand.
+      Pour vendre aux joueurs, utilise /ah ou /trade. Consulte ton solde avec /bal.
+      Les Cantox ne s’achètent pas avec de l’argent réel. Les Couronnes ne se convertissent pas en Cantox.
 
   - id: couronnes
     title: "Boutique Couronnes"
@@ -237,12 +265,12 @@ entries:
       - "boutique premium"
       - "roulette boutique"
       - "roulette hebdomadaire"
+      - "couronnes fin de saison"
     response: |
-      Les Couronnes sont le solde boutique : cosmétiques et confort uniquement, jamais un avantage PvP.
-      Paliers : Commun 10, Rare 45, Épique 250, Mythique 1000. Légendaire : ticket d'or auprès du staff.
-      Abonnements : Aventurier 2,99 €, VIP 5,99 €, GOAT 13,99 € / mois. Paiement bientôt.
-      Roulette : 1 lancer / semaine sur cantale.world/boutique si compte lié. Jamais de Cantox.
-      Les Cantox ne s'achètent pas. Commande : /boutique (distincte de /shop).
+      Consulte tes Couronnes avec /boutique. Tu en gagnes en montant de rang avec /prestige.
+      Elles servent aux cosmétiques, aux options de confort et à certains objets et clés dans /shop custom.
+      Consulte tes lancers avec /boutique roulette et joue chaque semaine sur https://www.cantale.world/boutique avec ton compte lié.
+      Tu gardes tes Couronnes à la clôture de la saison. Elles ne se convertissent pas en Cantox.
 
   - id: balance
     title: "Consulter son solde"
@@ -277,8 +305,8 @@ entries:
       - "trade money"
       - "sous trade"
     response: |
-      Pour échanger avec un joueur : /trade <pseudo>
-      Tu peux ensuite ajouter des items et de l'argent avec /trade money <montant>.
+      Envoie /trade <pseudo>. L’autre joueur a 60 s pour faire /trade accept ou /trade decline.
+      Une fois la fenêtre ouverte, dépose tes objets et utilise /trade money <montant> pour les Cantox. Les deux joueurs confirment dans le menu.
 
   - id: auction
     title: "Hôtel des ventes"
@@ -292,10 +320,9 @@ entries:
       - "hdv"
       - "vendre aux joueurs"
     response: |
-      L'hôtel des ventes s'ouvre avec /ah.
-      Pour vendre l'item en main : /ah sell <quantité|all> <prix>
-      Pour acheter : /ah buy <id> [quantité]
-      Taxe HDV : 5 %. Le nombre d'annonces suit le prestige.
+      Ouvre l’hôtel des ventes avec /ah. Pour mettre en vente l’objet en main, tape /ah sell <quantité|all> <prix unitaire>.
+      Achète avec /ah buy <id> [quantité]. Le vendeur paie 5 % de taxe.
+      Retrouve tes annonces dans Mes ventes avec /ah my et annule une annonce avec /ah cancel <id>.
 
   - id: sell
     title: "Vendre au serveur"
@@ -306,11 +333,13 @@ entries:
       - "comment vendre des items"
       - "vendre ressources"
       - "vente en main"
+      - "vendre en main"
+      - "vendre objet en main"
       - "vente commande"
       - "revendre serveur"
     response: |
-      Pour vendre rapidement : /sell (item en main) ou /shop.
-      Les plafonds de vente suivent le prestige.
+      Tape /sell hand pour vendre la pile en main ou /sell all pour vendre tout ce que le serveur reprend dans ton inventaire.
+      Pour une quantité précise, utilise /sell hand <quantité>. Ton prestige augmente tes plafonds de vente.
 
   - id: rshop
     title: "Coffre-shop de royaume"
@@ -331,8 +360,8 @@ entries:
       - "shop"
       - "magasin cantox"
     response: |
-      Ouvre /shop pour acheter ou vendre en Cantox. Pour vendre l’objet en main, utilise /sell.
-      Pour les cosmétiques en Couronnes, ouvre /boutique.
+      Ouvre /shop pour acheter ou vendre en Cantox. Pour vendre la pile en main, utilise /sell hand.
+      Consulte /shop siege pour le matériel de guerre et /shop custom pour les objets spéciaux. Vérifie la monnaie affichée avant de confirmer.
 
   - id: daily
     title: "Récompense quotidienne"
@@ -345,8 +374,7 @@ entries:
       - "recompense du jour"
       - "prime quotidienne"
     response: |
-      Récupère ta récompense quotidienne avec /daily (ou /journalier).
-      Montant de base : 1 000 Cantox, sans bonus payant.
+      Tape /daily ou /journalier pour recevoir 1 000 Cantox et 25 points de prestige par jour, quel que soit ton grade.
 
   - id: teleport_home
     title: "Homes personnels"
@@ -360,10 +388,9 @@ entries:
       - "sauvegarder maison"
       - "enregistrer position"
     response: |
-      Pour te téléporter à un home : /home <nom>
-      Pour en créer un : /home set <nom>
-      Pour en supprimer un : /home delete <nom>
-      Toute TP : 3 s immobile puis cooldown 30 s (sauf admin / mode trace).
+      Crée un home avec /home set <nom> dans le Build, en terrain libre ou dans un claim de ton royaume.
+      Tape /home pour voir la liste, /home <nom> pour t’y rendre, /home delete <nom> pour le retirer.
+      Reste immobile 3 secondes. Attends 30 secondes entre deux téléportations.
 
   - id: teleport_warp
     title: "Warps publics"
@@ -398,12 +425,14 @@ entries:
     category: "Déplacements"
     triggers:
       - "rtp"
+      - "temps entre deux rtp"
+      - "delai rtp"
       - "teleportation aleatoire"
       - "random tp"
       - "tp au hasard"
     response: |
-      /rtp te dépose dans le monde Build ou le monde Ressources, jamais dans le Hub ni en Warzone.
-      Cooldown RTP : 5 min, plus 30 s entre toute TP. Warmup 3 s immobile.
+      Dans le Build, /rtp te dépose sur un terrain libre du Build. Depuis les autres mondes, tu arrives dans Ressources.
+      Reste immobile 3 secondes. Attends 5 minutes entre deux /rtp et 30 secondes entre deux téléportations.
 
   - id: teleport_tpa
     title: "Rejoindre un joueur"
@@ -431,16 +460,44 @@ entries:
       - "mondes"
       - "monde build"
       - "monde ressources"
-      - "warzone"
+      - "mondes build"
+      - "mondes ressources"
+      - "pvp build"
+      - "pvp hors claim"
+      - "pvp en dehors des claims"
+      - "pvp ressources"
+      - "bordure build"
       - "hub"
       - "comment changer de monde"
       - "quatre mondes"
       - "monde farm"
       - "mondes serveur"
     response: |
-      Quatre mondes : Hub (spawn, pas de PvP), Build (claims), Ressources (farm, pas de claims), Warzone (PvP forcé).
-      GUI : /mondes. /rtp seulement Build ou Ressources.
-      La Warzone a un warp dédié. Pas de claims en Ressources ni en Warzone.
+      Avec /mondes, choisis le Hub pour le départ, le Build pour ton royaume, Ressources pour récolter sans PvP ou la Warzone pour combattre.
+      Seul le Build accepte les claims et les homes. Sa bordure grandit avec la fréquentation. Consulte /mondes bordure.
+      Dans le Build, le PvP en terrain libre exige un événement PvP. Sur les claims en guerre, les horaires de siège s’appliquent.
+      Utilise /rtp depuis le Build ou Ressources. Les filons de Ressources se renouvellent toutes les 6 h.
+
+  - id: warzone
+    title: "Entrer en Warzone"
+    category: "Déplacements"
+    triggers:
+      - "warzone"
+      - "war zone"
+      - "mondes warzone"
+      - "monde warzone"
+      - "pvp warzone"
+      - "ou faire du pvp"
+      - "entrer en warzone"
+      - "home en warzone"
+      - "claim en warzone"
+      - "perdre son stuff en warzone"
+      - "ancien monde event"
+      - "monde event"
+    response: |
+      Tape /mondes warzone pour entrer en Warzone. Le PvP y est ouvert 24 h sur 24, même en dehors des sièges.
+      Lors d’une mort PvP ordinaire, ton adversaire récupère ton équipement. Les zones protégées et les mini-jeux gardent leurs propres règles.
+      La carte mesure 528 × 528 blocs. Les gisements se renouvellent toutes les 12 h. Impossible d’y poser un claim ou un home.
 
   - id: pickantaxe
     title: "Pickantaxe"
@@ -451,9 +508,8 @@ entries:
       - "pioche 3x3"
       - "comment avoir une pickantaxe"
     response: |
-      La Pickantaxe est une pioche custom avec une zone de minage (1x1, 3x3, 5x5 ou 7x7).
-      Fer, Diamant et Netherite. Compteur d'utilisations ; à 0 l'outil se brise.
-      Enchantements fixes. On l'obtient dans les caisses, giveaways et classements.
+      La Pickantaxe mine une zone de 1×1, 3×3, 5×5 ou 7×7 blocs selon le modèle.
+      Elle existe en fer, diamant et netherite. Elle se brise à la dernière utilisation. Retrouve les modèles 3×3 en diamant et netherite dans /shop custom.
 
   - id: cantaxe
     title: "Cantaxe"
@@ -463,8 +519,8 @@ entries:
       - "hache custom"
       - "comment avoir une cantaxe"
     response: |
-      La Cantaxe one-shot les arbres. Fer, Diamant, Netherite. Compteur d'utilisations.
-      On l'obtient dans les caisses, giveaways et classements.
+      La Cantaxe abat un arbre d’un coup. Tu peux acheter les modèles en fer, diamant et netherite dans /shop custom.
+      Surveille le nombre d’utilisations restantes sur l’outil.
 
   - id: multi_cantool
     title: "Multi-Cantool"
@@ -474,8 +530,8 @@ entries:
       - "multicantool"
       - "outil custom"
     response: |
-      Le Multi-Cantool combine pioche, hache et pelle. Variantes Fer, Diamant, Netherite.
-      On l'obtient dans les caisses, giveaways et classements.
+      Le Multi-Cantool réunit une pioche, une hache et une pelle. Il existe en fer, diamant et netherite.
+      Les modèles en diamant et netherite sont disponibles dans /shop custom.
 
   - id: cantalame
     title: "Cantalame"
@@ -485,8 +541,21 @@ entries:
       - "epee custom"
       - "epee evolutive"
     response: |
-      La Cantalame est une épée évolutive : elle gagne en puissance avec les kills uniques.
-      Interdite dans les mini-jeux. On l'obtient dans les caisses, giveaways et classements.
+      La Cantalame compte jusqu’à 100 éliminations, avec une limite de 3 par jour contre un même joueur pour chaque épée.
+      Elle gagne Tranchant I à 5 éliminations, V à 25 et X à 75. Elle est interdite en mini-jeu.
+      Tu peux l’acheter dans /shop custom pour 1 000 Couronnes.
+
+  - id: armure_garde
+    title: "Armure du Garde"
+    category: "Équipement"
+    triggers:
+      - "armure du garde"
+      - "bonus du garde"
+      - "set du garde"
+      - "pieces du garde"
+    response: |
+      L’armure complète du Garde ajoute 6 cœurs, 30 % de vitesse et 25 % de saut. Chaque pièce donne un quart du bonus.
+      L’armure n’augmente pas directement tes dégâts. En Warzone, le métier de Chevalier agit séparément.
 
   - id: custom_items
     title: "Objets personnalisés"
@@ -496,10 +565,11 @@ entries:
       - "items custom"
       - "comment avoir des items custom"
       - "items speciaux"
+      - "shop custom"
+      - "boutique custom"
     response: |
-      Items custom Cantale : Pickantaxe, Cantaxe, Multi-Cantool, Cantalame, armure du Garde.
-      On les obtient dans les caisses, giveaways et classements.
-      Ils ne se désenchantent pas et ne se modifient pas à l'enclume.
+      Ouvre /shop custom pour trouver des Pickantaxes, des Cantaxes, des Multi-Cantools, la Cantalame et les Statio-Lytras.
+      Vérifie les lots d’une caisse avec /crate preview rare, par exemple. Les équipements personnalisés ne se désenchantent pas et ne se modifient pas à l’enclume.
 
   - id: crates
     title: "Caisses et clés"
@@ -510,10 +580,19 @@ entries:
       - "crate"
       - "comment ouvrir une caisse"
       - "ouvrir une caisse"
+      - "cadeau du roi"
+      - "tresor public"
+      - "medaille du tournoi"
+      - "piece mythique"
+      - "ticket legendaire"
+      - "crate preview"
+      - "acheter des cles"
+      - "acheter des clefs"
     response: |
-      Caisses : vote, rare, épique, mythique, légendaire.
-      Tu gagnes des caisses en votant (/vote), puis /vote claim.
-      Les clés ne donnent jamais d'avantage PvP. Pas de vies, pas de runes.
+      Vérifie le lieu et les lots avec /crate preview <rareté>, par exemple /crate preview rare.
+      Au Hub, utilise le Cadeau du Roi sur un tonneau ou un métier à tisser, la clé rare au Trésor Public et la médaille épique sur une balise ou une table d’enchantement.
+      Jette une pièce mythique à la fois dans la fontaine. Pour un ticket légendaire, lie ton compte Discord avec /link puis fais un clic droit avec le ticket.
+      Utilise /vote claim pour retirer tes cadeaux en attente. Tu peux aussi acheter des clés dans /shop custom.
 
   - id: vote
     title: "Voter et recevoir sa récompense"
@@ -524,6 +603,9 @@ entries:
       - "sites de vote"
       - "comment voter"
       - "vote claim"
+      - "votes"
+      - "total de votes"
+      - "vote stats"
     response: |
       Vote pour Cantale sur les sites listés avec /vote.
       /vote claim récupère tes récompenses. /vote stats et /vote top affichent le suivi.
@@ -548,9 +630,9 @@ entries:
       - "deconnexion combat"
       - "combat tag"
     response: |
-      Le respawn est libre. Tu réapparais après chaque mort, sans limite de vies.
-      Le loot dépend du lieu : le tueur ramasse en Warzone et pendant un siège ; le PvE drop ; les events gardent l'inventaire.
-      Combat tag 20 s. Une déconnexion en combat compte comme une mort.
+      Tu peux réapparaître sans limite. Au Hub et pendant les mini-jeux, tu gardes ton inventaire.
+      En PvP ordinaire, le tueur reçoit tes objets en Warzone et sur les claims des royaumes en guerre pendant la fenêtre de siège.
+      Ailleurs, le butin tombé au sol te reste réservé 5 minutes. Si tu te déconnectes dans les 20 secondes de combat, les règles de mort du lieu s’appliquent.
 
   - id: parrain
     title: "Parrainage"
@@ -564,8 +646,7 @@ entries:
       - "indiquer invite"
       - "code parrainage"
     response: |
-      Pour remercier le joueur qui t'a invité : /parrain <joueur>
-      Une seule fois par compte. Vous gagnez tous les deux des Cantox et de la progression.
+      Utilise /parrain <joueur> une seule fois par compte. Ton parrain et toi gagnez chacun 500 Cantox et 80 points de prestige.
 
   - id: ranks
     title: "Grades et avantages"
@@ -580,10 +661,32 @@ entries:
       - "aventurier"
       - "comment avoir un grade"
     response: |
-      Abonnements : Aventurier, VIP, GOAT, plus le staff.
-      Aucun grade ne donne le droit de fouiller les coffres d'un autre royaume.
-      GOAT, P6 et l'abonnement QoL volent seulement dans les claims de leur royaume.
-      /boutique roulette et cantale.world/boutique. Daily : 1 000 Cantox pour tout le monde.
+      Consulte /boutique pour les abonnements Aventurier, VIP et GOAT. Le paiement en euros n’est pas encore ouvert.
+      VIP et GOAT donnent accès à /cook. GOAT permet aussi de voler dans les claims de ton royaume.
+      Les grades ne modifient ni les gains de /daily ni les droits d’accès aux coffres des autres royaumes.
+
+  - id: statio-lytras
+    title: "Vol dans les claims"
+    category: "Équipement"
+    triggers:
+      - "statio"
+      - "lytras"
+      - "comment voler"
+      - "temps de vol"
+      - "fly"
+    response: |
+      En survie, fais un clic droit avec une Statio-Lytras dans un claim de ton royaume, hors combat et hors événement. Chaque objet ajoute 15 minutes de vol.
+      Consulte /fly temps. Sortir du territoire coupe le vol et le temps continue de passer, même hors ligne. De retour chez toi, tape /fly.
+      Le prestige P6, GOAT et l’abonnement QoL permettent aussi de voler dans tes claims.
+
+  - id: cook
+    title: "Cuisson VIP"
+    category: "Équipement"
+    triggers:
+      - "cook"
+      - "cuisson rapide"
+    response: |
+      VIP et GOAT peuvent tenir une pile ordinaire compatible avec le four puis taper /cook. Cette cuisson ne donne ni expérience ni progression de quête.
 
   - id: events
     title: "Événements"
@@ -598,9 +701,10 @@ entries:
       - "mini jeux"
       - "horaires mini jeux"
     response: |
-      Mini-jeux du soir 20h30–22h30, tournois le week-end, events aléatoires.
-      Le KOTH n'existe que pendant un event annoncé.
-      /events liste les warps staff. Quêtes : /quetes. Collections : /collections.
+      Les mini-jeux sont programmés le mercredi, le vendredi et le dimanche entre 20 h 30 et 22 h 30, heure de Paris. Consulte /event status.
+      Des tournois ont lieu le week-end. Le KOTH est réservé aux événements annoncés.
+      Tape /event ou /events pour voir les destinations, /event join pour jouer, /event spectate pour regarder et /event leave pour sortir.
+      Rejoindre le point de départ d’un mini-jeu actif t’inscrit aussi.
 
   - id: prestige
     title: "Prestige"
@@ -613,10 +717,27 @@ entries:
       - "pouvoir royaumes"
       - "ancien pouvoir"
       - "pouvoir royaume"
+      - "atteindre p1"
+      - "passer p1"
     response: |
-      Deux prestiges : joueur (P0–P6) et royaume (R0–R5).
-      Le prestige royaume remplace l'ancien pouvoir : claims, homes, HDV, confort.
-      Commande : /prestige
+      Ouvre /prestige pour ton rang personnel (P0 à P6) et /r prestige pour le royaume (R0 à R5).
+      Pour passer P1, réunis 500 points, une quête rare terminée, une catégorie de collection au palier 1 et 5 000 Cantox. Confirme le paiement dans le menu.
+      Pour le royaume, chaque quête remportée vaut 50 points. Vérifie les claims et les victoires longues requis. Seul le chef peut confirmer le débit de la banque.
+      Les points en trop comptent pour le rang suivant.
+
+  - id: pass
+    title: "Pass de saison"
+    category: "Progression"
+    triggers:
+      - "pass"
+      - "pass de saison"
+      - "pass premium"
+      - "pass saisonnier"
+      - "equiper un cosmetique"
+    response: |
+      Ouvre /pass pour consulter ton expérience, ta progression sur les 6 paliers et tes cosmétiques équipés.
+      La piste premium donne uniquement des cosmétiques. La commande /pass premium la débloque pour 250 Couronnes.
+      Utilise /pass equip <identifiant> pour équiper un cosmétique débloqué.
 
   - id: metiers
     title: "Métiers"
@@ -630,9 +751,9 @@ entries:
       - "chevalier"
       - "skill"
     response: |
-      Trois métiers de royaume : Architecte, Négociant, Chevalier.
-      Choix : /r metier architecte|negociant|chevalier
-      Le premier choix est gratuit.
+      Utilise /r metier architecte, /r metier negociant ou /r metier chevalier. Le premier choix est gratuit.
+      L’Architecte renforce le Cœur, le Négociant réduit certains coûts et le Chevalier améliore le combat en Warzone.
+      Pour changer de métier, attends 6 h après ton choix et prévois 2 500 Cantox. Fais-le hors combat.
 
   - id: link
     title: "Lier Minecraft et Discord"
@@ -648,6 +769,7 @@ entries:
       - "relier minecraft discord"
       - "associer discord minecraft"
       - "lier console discord"
+      - "lier compte site"
     response: |
       Pour lier Minecraft et Discord : /link en jeu, puis /link <code> <pseudo Minecraft> sur Discord.
       Le code est valable 10 minutes. Ne le partage jamais dans le chat.
@@ -695,9 +817,35 @@ entries:
       - "message prive discord"
       - "rejoindre discord"
     response: |
-      Rejoins le Discord avec /discord en jeu.
-      Message privé : /discord mp <joueur ou @identifiant> <message>.
-      Message visible par tous : /discord public <message>.
+      Rejoins le Discord de Cantale sur https://discord.gg/65a9upGPHx
+      Depuis le jeu, utilise /discord mp <joueur> <message> pour un message privé ou /discord public <message> pour écrire en public.
+      Retrouve les statistiques et les classements sur https://www.cantale.world/discord
+
+  - id: stats_discord
+    title: "Statistiques et classements Discord"
+    category: "Connexion et aide"
+    triggers:
+      - "stats discord"
+      - "statistiques discord"
+      - "classement discord"
+      - "classements discord"
+      - "rang discord"
+      - "temps en vocal"
+      - "rang vocal"
+      - "classement vocal"
+      - "classement messages"
+      - "classement quiz"
+      - "messages envoyes"
+      - "roles discord"
+      - "membres discord"
+      - "annuaire discord"
+      - "quiz discord"
+      - "participer au quiz"
+      - "quiz"
+    response: |
+      Connecte-toi sur https://www.cantale.world/discord avec ton compte Discord pour voir ton rang et l’annuaire si tu es membre du serveur.
+      Compare les messages, le temps en vocal hors AFK, les bonnes réponses et les jours actifs sur la journée, 7, 30 ou 90 jours. Lance /quiz sur Discord pour participer.
+      La page affiche aussi les effectifs par rôle. Les visiteurs voient des classements anonymisés. Aucun compte Minecraft lié n’est nécessaire.
 
   - id: counting
     title: "Salon de comptage"
@@ -750,10 +898,9 @@ entries:
       - "bedrock"
       - "version"
     response: |
-      IP : play.cantale.world
-      Java de référence : 26.3. ViaVersion / ViaBackwards pour les autres versions Java supportées.
-      Bedrock est supporté (Geyser). Pas de minimap Fabric sur Bedrock : utilise /r map.
-      Java inférieur à 1.21 : non supporté.
+      Java 26.3 utilise play.cantale.world:25580. Sur Bedrock, entre play.cantale.world et le port 19132.
+      La version Java de référence est la 26.3. Les versions antérieures à la 1.21 ne sont pas prises en charge.
+      Sur Bedrock, utilise /r map pour consulter la carte des claims.
 
   - id: welcome
     title: "Premiers pas"
@@ -777,10 +924,11 @@ entries:
       - "ec"
       - "ender chest"
       - "pc2"
+      - "pc3"
     response: |
-      /pc ouvre ton coffre privé. /ec ouvre ton Ender Chest.
-      /ec : 27 slots dès P0, 54 slots dès prestige P3 ou abonnement QoL Couronnes.
-      /rshop : coffre-shop de royaume, un seul type d'item, achat x1 / x16 / x64.
+      Ouvre ton coffre privé avec /pc et ton coffre de l’Ender avec /ec.
+      Le coffre de l’Ender passe de 27 à 54 places à P3 ou avec un abonnement Aventurier, VIP, GOAT ou QoL.
+      Tu débloques /pc2 à P4 ou avec VIP ou GOAT, et /pc3 à P6 ou avec GOAT.
 
   - id: leaderboard
     title: "Classements"
@@ -795,9 +943,8 @@ entries:
       - "tops royaume"
       - "classement royaume"
     response: |
-      Quatre classements de royaume : PvP, Build, Économie, Events.
-      En jeu : /top. Profil joueur en secondaire.
-      Discord : /fleaderboard pour les royaumes, /leaderboard pour les joueurs.
+      Tape /top pour voir les quatre classements des royaumes. Choisis un seul tableau avec /top pvp, /top build, /top eco ou /top events.
+      Sur Discord, utilise /fleaderboard pour les royaumes et /leaderboard pour les joueurs Minecraft.
 
   - id: moderation
     title: "Règles et sanctions"
@@ -824,8 +971,8 @@ entries:
       - "prime joueur"
       - "chasse prime"
     response: |
-      Primes : /wanted. Tu peux poser une prime ou consulter la liste.
-      Les chasseurs reçoivent des pings. Pas de Serial Killer automatique.
+      Consulte les primes avec /wanted. Pour en poser une, utilise /wanted add <joueur> <montant> <raison>.
+      Tape /wanted join pour recevoir les alertes des chasseurs et /wanted leave pour arrêter.
 
   - id: spawners
     title: "Spawners"
@@ -836,11 +983,9 @@ entries:
       - "comment avoir un spawner"
       - "farm spawner"
     response: |
-      Spawners Cantale : caisses Rare / Épique / Mythique, pas les votes.
-      Pose dans les claims de ton royaume, y compris les claims renforcés.
-      Empilement jusqu'à x8. Soie = récupération du palier.
-      Au palier N, jusqu’à N mobs par cycle de 8 s par défaut. T8 = 1 mob/s en moyenne.
-      Le cycle est doublé pour les golems de fer et peut être ralenti selon la charge.
+      Achète un spawner avec /spawner buy <mob> ou gagne-le dans certaines caisses et à certains paliers de /collections.
+      Pose-le dans un claim de ton royaume, même renforcé. Tu peux l’améliorer jusqu’au palier 8 et le récupérer avec Toucher de soie.
+      Un spawner de palier 4 peut faire apparaître jusqu’à 4 créatures par cycle de 8 secondes. Le cycle est doublé pour les golems de fer et peut ralentir sous charge.
 
   - id: quetes
     title: "Quêtes"
@@ -853,38 +998,99 @@ entries:
       - "missions"
       - "quetes fac"
       - "quetes royaume"
+      - "abandonner une quete"
+      - "quete rare"
+      - "quetes rares"
     response: |
-      Quêtes solo : /quetes. Jour, semaine, saison.
-      Quêtes de royaume : /quetes royaume (alias fac).
-      Les téléportations ne comptent pas pour les quêtes de distance.
-      Saison : /saison (3 mois).
+      Ouvre /quetes pour choisir une quête solo par période (jour, semaine, mois et saison) ou /quetes royaume pour les courses collectives.
+      Chaque quête solo terminée rapporte 40 points de prestige. Une étoile bleue indique une quête rare avec un objectif augmenté de 25 % et 750 Cantox de bonus.
+      Clique sur la quête active pour confirmer son abandon. Elle reste indisponible jusqu’au renouvellement, mais tu peux en choisir une autre.
+      Les téléportations ne comptent pas dans les objectifs de distance.
 
   - id: collections
-    title: "Collections"
-    category: "Vie du serveur"
+    title: "Collections et récompenses"
+    category: "Progression"
     triggers:
       - "collections"
       - "collection"
-      - "comment marchent les collections"
+      - "progression collections"
       - "collections saison"
       - "conserver collections"
+      - "reset collections"
+      - "reset des collections en fin de saison"
+      - "collections fin de saison"
+      - "collections en fin de saison"
+      - "collections a la fin de la saison"
+      - "collections reset saison"
+      - "collections reset a chaque saison"
+      - "collections remises a zero"
+      - "reclamer un palier"
+      - "recompenses collections"
+      - "recompenses de mes paliers"
+      - "votes collections"
+      - "votes restent collections"
+      - "gagner des cles collections"
+      - "paliers collections"
     response: |
-      /collections : paliers long terme, jamais reset.
-      Cultures, minage, mobs, votes, quêtes, temps de jeu, etc.
-      Récompenses : Cantox, clés, spawners. Pas de vies.
+      Dans /collections, la progression et les paliers réclamés sont remis à zéro à la clôture de la saison.
+      Pour récupérer tes gains, choisis une catégorie, puis une entrée et clique sur un palier atteint. Selon le palier, tu obtiens des Cantox, des clés ou des spawners.
+      Certains compteurs peuvent réapparaître à partir de tes statistiques de jeu (votes, temps de jeu, record de Cantox, réactions du chat et monstres tués).
+
+  - id: collections_cles
+    title: "Collections de clés"
+    category: "Progression"
+    triggers:
+      - "collections cles"
+      - "collections de cles"
+      - "collection cle"
+      - "collection de cles"
+      - "collection de clefs"
+      - "collections de clefs"
+      - "paliers cles"
+      - "paliers clefs"
+      - "paliers collections de cles"
+      - "paliers collections de clefs"
+      - "collection caisses"
+      - "collections caisses"
+      - "caisses ouvertes"
+      - "ouvertures de caisses"
+      - "cles ouvertes"
+      - "clefs ouvertes"
+    response: |
+      Dans /collections, chaque ouverture compte à la fois pour le total et pour l’une des 5 raretés. Chacune a 12 paliers, réinitialisés à la clôture.
+      Le premier palier demande 10 ouvertures de vote, 5 rares, 3 épiques, 2 mythiques ou 1 légendaire selon la collection.
+      Le premier palier du total demande 15 ouvertures, toutes raretés confondues.
+
+  - id: collections_prestige
+    title: "Collections requises pour le prestige"
+    category: "Progression"
+    triggers:
+      - "collections prestige"
+      - "collection prestige"
+      - "categories prestige"
+      - "paliers pour le prestige"
+      - "collections pour monter de prestige"
+      - "categories de collections"
+      - "recompenses de collection pour le prestige"
+      - "collections pour passer p6"
+    response: |
+      Pour /prestige, une catégorie visible compte une seule fois dès qu’une entrée atteint le palier demandé, même si tu n’as pas réclamé la récompense.
+      Par exemple, le blé et les carottes comptent ensemble pour les cultures. Le diamant ajoute une autre catégorie, le minage.
+      P1 demande 1 catégorie au palier 1, P2 en demande 2 au palier 1. P3 et P4 demandent 3 puis 4 catégories au palier 2. P5 en demande 5 au palier 3 et P6 en demande 6 au palier 4.
 
   - id: saison
-    title: "Durée de la saison"
-    category: "Vie du serveur"
+    title: "Durée et fin de saison"
+    category: "Progression"
     triggers:
       - "saison"
       - "nouvelle saison"
       - "duree saison"
       - "reset saison"
+      - "soft reset"
     response: |
-      Une saison dure 3 mois. /saison affiche le numéro et la date de fin.
-      Soft reset : claims et économie de saison remis à plat ; cosmétiques et Couronnes conservés.
-      Staff : /saison start.
+      La saison dure 90 jours. Tape /saison pour consulter le jour en cours et la date de fin, à l’heure de Paris.
+      À la clôture avec remise à zéro, tu gardes tes Couronnes et tes cosmétiques. Ton solde revient à 10 000 Cantox, les banques des royaumes et l’hôtel des ventes sont vidés.
+      Les prestiges, les classements des royaumes, les quêtes et les collections sont réinitialisés. Certains compteurs de /collections sont recalculés à partir de tes statistiques.
 
   - id: claim_renforce
     title: "Claim renforcé"
@@ -916,13 +1122,26 @@ entries:
       - "r ally"
       - "alliance"
       - "guerre"
-      - "casus belli"
+      - "horaires guerre"
+      - "declarer guerre"
     response: |
-      Déclarer la guerre : /r war <royaume>. Mutuel : l'autre royaume doit aussi déclarer.
-      Paix : /r peace <royaume>. Capitulation : /r surrender <royaume>.
-      Alliance : /r ally <royaume>. Rompre : /r unally <royaume>.
-      Un kill en Warzone peut ouvrir un casus belli (restitution ou guerre).
-      Officier ou chef pour la diplomatie.
+      Déclare la guerre avec /r war <royaume>. L’autre royaume a 15 minutes pour répondre de même. Chaque banque paie alors 25 000 Cantox.
+      Dans le Build, les adversaires peuvent combattre sur les territoires concernés de 18 h à 22 h, heure de Paris. Utilise /shop siege pour préparer l’assaut.
+      Propose la paix avec /r peace <royaume> ou capitule avec /r surrender <royaume>. Pour une alliance, utilise /r ally puis /r unally pour la rompre.
+
+  - id: casus_belli
+    title: "Casus belli en Warzone"
+    category: "Royaumes"
+    triggers:
+      - "casus belli"
+      - "casus belli warzone"
+      - "restitution"
+      - "r war restitute"
+      - "r war accept casus"
+    response: |
+      Un casus belli donne au royaume victime 24 h pour demander une restitution avec /r war restitute ou choisir la guerre avec /r war accept-casus.
+      Il peut survenir en Warzone quand un joueur établi tue un nouveau d’un autre royaume, ou après 5 éliminations entre les mêmes royaumes dans le même sens en 24 h.
+      Un joueur est considéré comme nouveau pendant ses 7 premiers jours ou tant qu’il reste P0.
 
   - id: custom_item_disenchant
     title: "Désenchanter un objet"
@@ -1031,7 +1250,7 @@ entries:
       - "comment faire un serveur"
       - "creer un serveur minecraft"
     response: |
-      Cantale n'est pas un serveur à recréer. Pour jouer : play.cantale.world.
+      Pour jouer sur Cantale, ajoute play.cantale.world:25580 sur Java ou play.cantale.world avec le port 19132 sur Bedrock.
       Le support Cantale ne crée pas de serveurs privés.
 
   - id: mc_mods

@@ -125,7 +125,7 @@ public class CrateRewardTable {
         table.add(reward("Coffre de Lames", 5, 1500, List.of(itemManager.createCustomItem(CustomItemType.MULTI_CANTOOL_IRON_1X1)), 0));
         table.add(reward("Cadeau Exceptionnel", 1, 2500, List.of(new ItemStack(Material.GOLDEN_APPLE, 4)), 0, 1, "§dCadeau exceptionnel : 2500 Cantox et 1 Couronne !"));
         table.add(reward("Chance Légendaire", 0.5, 2500, List.of(itemManager.createCustomItem(CustomItemType.CANTALAME)), 0, "§6Une Cantalame t'obéit !"));
-        table.add(reward("Souffle Royal", 0.3, 0, List.of(itemManager.createCustomItem(CustomItemType.STATIO_LYTRAS)), 0, "§bUne Statio-Lytras ! Vol libre 15 min."));
+        table.add(reward("Souffle Royal", 0.3, 0, List.of(itemManager.createCustomItem(CustomItemType.STATIO_LYTRAS)), 0, "§bUne Statio-Lytras ! 15 min de vol dans tes claims."));
         table.add(reward("Livre Mending", 8, 0, List.of(enchantedBook(Enchantment.MENDING, 1)), 0, "§bLivre enchanté : Mending !"));
         table.add(reward("Livre Silk Touch", 6, 0, List.of(enchantedBook(Enchantment.SILK_TOUCH, 1)), 0, "§bLivre enchanté : Silk Touch !"));
         return table;

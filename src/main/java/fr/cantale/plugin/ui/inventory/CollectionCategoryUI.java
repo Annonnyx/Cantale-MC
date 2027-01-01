@@ -10,7 +10,7 @@ public class CollectionCategoryUI extends BaseUI {
     private final CollectionCategory category;
 
     public CollectionCategoryUI(CantalePlugin plugin, Player player, CollectionCategory category) {
-        super(plugin, player, "§8[§6Cantale§8] §7" + category.label(), 6);
+        super(plugin, player, MenuText.categoryTitle(MenuIcons.categoryLabel(category)), 6);
         this.category = category;
     }
 
@@ -21,19 +21,19 @@ public class CollectionCategoryUI extends BaseUI {
         for (String key : category.keys()) {
             if (slot >= 45) break;
             long amt = plugin.getCollectionManager().get(player.getUniqueId(), category.id(), key);
-            int next = nextTier(amt);
-            setItem(slot, Material.PAPER, "§e" + key,
+            int next = nextTier(key, amt);
+            setIcon(slot, MenuIcons.collection(category, key), "§e" + MenuIcons.label(category, key),
                     "§7Progression : §f" + amt,
-                    next >= 0 ? "§7Prochain palier : §f" + category.tiers().get(next) : "§aTous les paliers atteints",
+                    next >= 0 ? "§7Prochain palier : §f" + category.tiersFor(key).get(next) : "§aTous les paliers atteints",
                     "§7Clique pour voir / réclamer");
             slot++;
         }
         addNavigationBar(true, true);
     }
 
-    private int nextTier(long amt) {
-        for (int i = 0; i < category.tiers().size(); i++) {
-            if (amt < category.tiers().get(i)) return i;
+    private int nextTier(String key, long amt) {
+        for (int i = 0; i < category.tiersFor(key).size(); i++) {
+            if (amt < category.tiersFor(key).get(i)) return i;
         }
         return -1;
     }

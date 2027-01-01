@@ -14,13 +14,13 @@ public class QuestMainUI extends BaseUI {
     @Override
     protected void init() {
         fillEmpty();
-        setItem(11, Material.DIAMOND_SWORD, "§a🗡️ Quêtes Solo",
+        setItem(11, Material.DIAMOND_SWORD, "§aQuêtes solo",
                 "§7Quêtes individuelles",
-                "§7• Journalières, Hebdomadaires, Saisonnières",
+                "§7Jour, semaine, mois et saison",
                 "§eClic pour ouvrir le menu Solo");
-        setItem(15, Material.SHIELD, "§b🛡️ Quêtes de Royaume",
-                "§7Defis et courses de royaume",
-                "§7• Journalières, Hebdomadaires, Saisonnières",
+        setItem(15, Material.SHIELD, "§bQuêtes de royaume",
+                "§7Défis et courses de royaume",
+                "§7Jour, semaine, mois et saison",
                 "§eClic pour ouvrir le menu Royaume");
         addNavigationBar(true, true);
     }

@@ -26,27 +26,27 @@ public final class FlyCommand implements CommandExecutor {
             sender.sendMessage("§cCommande réservée aux joueurs.");
             return true;
         }
-        boolean statio = plugin.getStatioLytrasService() != null
-                && plugin.getStatioLytrasService().isActive(player.getUniqueId());
-        if (!canFly(player) && !statio) {
-            player.sendMessage("§8[§6Cantale§8] §cLe vol s'obtient au prestige P6, avec l'abonnement QoL Couronnes, ou une Statio-Lytras.");
+        var service = plugin.getStatioLytrasService();
+        if (args.length > 0) {
+            if (args[0].equalsIgnoreCase("temps")) service.showTime(player);
+            else player.sendMessage("§e/fly §7· activer ou couper le vol   §e/fly temps §7· consulter le solde");
             return true;
         }
-        if (!statio && !inOwnClaim(player)) {
-            player.sendMessage("§8[§6Cantale§8] §cLe vol n'est autorisé que dans les claims de ton royaume.");
-            return true;
+        if (service.nativeFlight(player)) {
+            player.sendMessage("§7Ton mode de jeu gère déjà le vol.");
+        } else if (player.getAllowFlight() || player.isFlying()) {
+            service.disable(player);
+            player.sendMessage(service.isActive(player.getUniqueId()) ? "§7Vol désactivé. Le temps de Statio-Lytras continue de s’écouler."
+                    : "§7Vol désactivé.");
+        } else if (!service.permitted(player, player.getLocation())) {
+            player.sendMessage("§cVol réservé aux claims de ton royaume, hors combat et hors événement.");
+        } else if (service.isActive(player.getUniqueId())) {
+            service.enable(player, true);
+        } else if (canFly(player)) {
+            service.enable(player, false);
+        } else {
+            player.sendMessage("§cIl faut le prestige P6, un abonnement compatible ou une Statio-Lytras.");
         }
-        if (statio && plugin.getCombatTagManager() != null
-                && plugin.getCombatTagManager().isInCombat(player.getUniqueId())) {
-            player.sendMessage("§8[§6Cantale§8] §cPas de vol Statio-Lytras en combat.");
-            return true;
-        }
-        boolean enable = !player.getAllowFlight();
-        player.setAllowFlight(enable);
-        player.setFlying(enable);
-        player.sendMessage(enable
-                ? (statio ? "§8[§6Cantale§8] §aVol Statio-Lytras activé." : "§8[§6Cantale§8] §aVol activé dans tes claims.")
-                : "§8[§6Cantale§8] §7Vol désactivé.");
         return true;
     }
 
@@ -63,17 +63,17 @@ public final class FlyCommand implements CommandExecutor {
                 && plugin.getCouronnesManager().hasQolSubscription(player.getUniqueId())) {
             return true;
         }
-        if (plugin.getStatioLytrasService() != null
-                && plugin.getStatioLytrasService().isActive(player.getUniqueId())) {
-            return true;
-        }
         return plugin.getSubscriptionManager() != null
                 && fr.cantale.plugin.rank.SubscriptionRules.flyInOwnClaims(
                         plugin.getSubscriptionManager().perkRank(player.getUniqueId()));
     }
 
     public boolean inOwnClaim(Player player) {
-        if (plugin.getFactionManager() == null) {
+        return inOwnClaim(player, player.getLocation());
+    }
+
+    public boolean inOwnClaim(Player player, org.bukkit.Location pos) {
+        if (pos == null || pos.getWorld() == null || plugin.getFactionManager() == null) {
             return false;
         }
         Faction faction = plugin.getFactionManager().getPlayerFaction(player.getUniqueId());
@@ -81,9 +81,7 @@ public final class FlyCommand implements CommandExecutor {
             return false;
         }
         Claim claim = plugin.getFactionManager().getClaimAt(
-                player.getWorld().getName(),
-                player.getLocation().getChunk().getX(),
-                player.getLocation().getChunk().getZ());
+                pos.getWorld().getName(), pos.getBlockX() >> 4, pos.getBlockZ() >> 4);
         return claim != null && claim.getFactionId() == faction.getId();
     }
 }

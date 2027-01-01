@@ -49,27 +49,29 @@ public class QuestDAO {
         return null;
     }
 
-    public void saveProgress(String ownerId, String instanceId, int amount, boolean accepted, boolean completed) {
-        String sql = plugin.getDatabaseManager().isSQLite()
-                ? "INSERT OR REPLACE INTO quest_progress (owner_id, instance_id, amount, accepted, completed) VALUES (?, ?, ?, ?, ?)"
-                : "INSERT INTO quest_progress (owner_id, instance_id, amount, accepted, completed) VALUES (?, ?, ?, ?, ?) "
-                + "ON DUPLICATE KEY UPDATE amount = VALUES(amount), accepted = VALUES(accepted), completed = VALUES(completed)";
-        try (Connection conn = plugin.getDatabaseManager().getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, ownerId);
-            stmt.setString(2, instanceId);
-            stmt.setInt(3, amount);
-            stmt.setInt(4, accepted ? 1 : 0);
-            stmt.setInt(5, completed ? 1 : 0);
-            stmt.executeUpdate();
+    public boolean saveProgress(String owner, String id, int amount, boolean accepted, boolean completed) {
+        try (Connection conn = plugin.getDatabaseManager().getConnection()) {
+            if (conn == null) return false;
+            QuestProgressStore.save(conn, plugin.getDatabaseManager().isSQLite(), owner, id, amount, accepted, completed);
+            return true;
         } catch (SQLException e) {
-            plugin.getLogger().severe("[Quêtes] saveProgress : " + e.getMessage());
+            plugin.getLogger().severe("[Quêtes] sauvegarde : " + e.getMessage());
+            return false;
         }
     }
 
-    public List<ProgressRow> loadProgress(String ownerPrefix) {
+    public boolean finishSolo(String owner, GeneratedQuest quest, int amount, boolean abandon) {
+        try (Connection conn = plugin.getDatabaseManager().getConnection()) {
+            return conn != null && QuestProgressStore.finish(conn, owner, quest, amount, abandon);
+        } catch (SQLException e) {
+            plugin.getLogger().severe("[Quêtes] validation : " + e.getMessage());
+            return false;
+        }
+    }
+
+    public java.util.Optional<List<ProgressRow>> loadProgress(String ownerPrefix) {
         List<ProgressRow> rows = new ArrayList<>();
-        String sql = "SELECT owner_id, instance_id, amount, accepted, completed FROM quest_progress WHERE owner_id LIKE ?";
+        String sql = "SELECT owner_id, instance_id, amount, accepted, completed, outcome FROM quest_progress WHERE owner_id LIKE ?";
         try (Connection conn = plugin.getDatabaseManager().getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, ownerPrefix + "%");
@@ -80,13 +82,14 @@ public class QuestDAO {
                         rs.getString("instance_id"),
                         rs.getInt("amount"),
                         rs.getInt("accepted") != 0,
-                        rs.getInt("completed") != 0
+                        rs.getInt("completed") != 0, "ABANDONED".equals(rs.getString("outcome"))
                 ));
             }
         } catch (SQLException e) {
             plugin.getLogger().severe("[Quêtes] loadProgress : " + e.getMessage());
+            return java.util.Optional.empty();
         }
-        return rows;
+        return java.util.Optional.of(rows);
     }
 
     public void saveContribution(String instanceId, UUID uuid, int amount) {
@@ -154,5 +157,5 @@ public class QuestDAO {
         return map;
     }
 
-    public record ProgressRow(String ownerId, String instanceId, int amount, boolean accepted, boolean completed) {}
+    public record ProgressRow(String ownerId, String instanceId, int amount, boolean accepted, boolean completed, boolean abandoned) {}
 }

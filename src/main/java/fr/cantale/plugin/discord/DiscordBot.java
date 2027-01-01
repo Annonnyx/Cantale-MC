@@ -45,11 +45,15 @@ public class DiscordBot {
     private final BotControls controls;
     public BotControls controls() { return controls; }
     private final BotStore store;
+    private final DiscordActivity activity;
+    public DiscordActivity activity() { return activity; }
     public BotStore store() { return store; }
     private final java.util.concurrent.atomic.AtomicBoolean started = new java.util.concurrent.atomic.AtomicBoolean();
 
     public DiscordBot(DiscordHost plugin, DiscordConfig config, FaqCore faqCore) {
         this.store = new BotStore(plugin);
+        // En réseau, le service autonome est l'unique collecteur, pas les relais Paper.
+        this.activity = plugin.embedded() && plugin.sharedRelay() ? null : new DiscordActivity(plugin, config);
         this.controls = BotControls.from(config);
         this.plugin = plugin;
         this.config = config;
@@ -160,6 +164,7 @@ public class DiscordBot {
 
                 jda = JDABuilder.createDefault(config.getToken())
                     .setEnabledIntents(DiscordCapabilities.intents(config.getToken(), plugin.getLogger()))
+                    .enableCache(net.dv8tion.jda.api.utils.cache.CacheFlag.VOICE_STATE)
                     .addEventListeners(
                         verificationListener,
                         new ModListener(plugin, config, this::routeApproved),
@@ -178,6 +183,10 @@ public class DiscordBot {
 
                 Guild guild = jda.getGuildById(config.getGuildId());
                 if (guild != null) {
+                    if (activity != null) {
+                        jda.addEventListener(activity);
+                        plugin.runTimerAsync(() -> activity.flush(jda, false), 1, 600);
+                    }
                     audit(guild);
                     plugin.getLogger().info("[Discord] Guild trouvé: " + guild.getName() + " (ID: " + guild.getId() + ")");
                     slashCommandManager = new SlashCommandManager(plugin, config, faqCore);
@@ -314,6 +323,9 @@ public class DiscordBot {
     private final DiscordDelivery delivery = new DiscordDelivery(java.time.Clock.systemUTC());
 
     private void routeApproved(net.dv8tion.jda.api.events.message.MessageReceivedEvent event) {
+        if (activity != null && event.getChannel() instanceof net.dv8tion.jda.api.entities.channel.concrete.TextChannel ch
+                && DiscordChannels.eligible(ch, config) && !event.getMessage().getType().isSystem())
+            activity.message(event.getMessageIdLong(), event.getAuthor().getId(), event.getMessage().getTimeCreated().toInstant().toEpochMilli());
         if (jda == null || !jda.getGatewayIntents().contains(GatewayIntent.MESSAGE_CONTENT)) return;
         if (event.getChannel().getIdLong()==config.getCountingChannelId()) {
             if (countingListener!=null) countingListener.onMessageReceived(event);
@@ -343,6 +355,7 @@ public class DiscordBot {
     }
 
     public void stop() {
+        if (activity != null && jda != null) activity.flush(jda, true);
         store.close();
         if (supabaseSync != null) {
             supabaseSync.stop();

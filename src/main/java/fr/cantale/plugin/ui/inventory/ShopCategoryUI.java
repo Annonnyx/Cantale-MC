@@ -4,7 +4,7 @@ import fr.cantale.plugin.CantalePlugin;
 import fr.cantale.plugin.shop.ShopCategory;
 import fr.cantale.plugin.shop.ShopItem;
 import fr.cantale.plugin.shop.ShopManager;
-import org.bukkit.ChatColor;
+import fr.cantale.plugin.lang.ItemNames;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -42,10 +42,10 @@ public class ShopCategoryUI extends BaseUI {
     private static String buildTitle(CantalePlugin plugin, String categoryId) {
         for (ShopCategory category : plugin.getShopManager().getConfig().getCategories()) {
             if (category.getId().equals(categoryId)) {
-                return "§8[§6Cantale§8] §7Shop — " + ChatColor.translateAlternateColorCodes('&', category.getDisplayName());
+                return MenuText.categoryTitle(category.getDisplayName());
             }
         }
-        return "§8[§6Cantale§8] §7Shop";
+        return "§6Boutique";
     }
 
     /**
@@ -73,7 +73,11 @@ public class ShopCategoryUI extends BaseUI {
         this.items = plugin.getShopManager().getConfig().getItemsInCategory(categoryId);
 
         double balance = plugin.getEconomyManager().getBalance(player);
-        setItem(4, Material.GOLD_INGOT, "§6§lVotre solde", "§e" + (long) balance + " Cantox");
+        setIcon(4, MenuIcons.money(), "§6§lVotre solde", "§e" + (long) balance + " Cantox");
+        if ("GUERRE".equals(categoryId)) {
+            setItem(2, Material.RED_BANNER, "§cArsenal de siège",
+                    "§7Cœur, bélier et TNT de siège", "§eOuvrir les achats et les règles de guerre");
+        }
         setItem(6, sellMode ? Material.HOPPER : Material.CHEST,
                 sellMode ? "§c§lMode vente" : "§a§lMode achat",
                 "§7Clic simple : bascule achat / vente",
@@ -86,24 +90,19 @@ public class ShopCategoryUI extends BaseUI {
             setItem(GRID_START + (i - from), shopItem.getMaterial(), buildDisplayName(shopItem), buildLore(shopItem));
         }
 
-        setItem(size - 9, Material.ARROW, "§7§l← Retour", "§7Revenir aux catégories");
+        setItem(size - 9, Material.ARROW, "§fRetour", "§7Revenir aux catégories");
         if (page > 0) {
-            setItem(size - 6, Material.PAPER, "§e§l← Page précédente");
+            setItem(size - 6, Material.PAPER, "§ePage précédente");
         }
-        setItem(size - 5, Material.BARRIER, "§c§l✕ Fermer");
+        setItem(size - 5, Material.BARRIER, "§cFermer");
         if (to < items.size()) {
-            setItem(size - 4, Material.PAPER, "§e§lPage suivante →");
+            setItem(size - 4, Material.PAPER, "§ePage suivante");
         }
-        setItem(size - 1, Material.COMPASS, "§e§l↻ Actualiser");
+        setItem(size - 1, Material.COMPASS, "§eActualiser");
     }
 
     private String buildDisplayName(ShopItem item) {
-        // Nom Material (ex. HOPPER) — reconnaissable à la recherche visuelle / /shop buy
-        String name = item.getMaterial().name();
-        if (item.getMaterial() == Material.HOPPER) {
-            return "§eHopper §8(HOPPER)";
-        }
-        return "§e" + name;
+        return "§e" + ItemNames.french(item.getMaterial().name());
     }
 
     private String[] buildLore(ShopItem item) {
@@ -114,20 +113,25 @@ public class ShopCategoryUI extends BaseUI {
             int remainingBuy = plugin.getShopManager().getRemainingBuyToday(player, item.getMaterial());
             if (remainingBuy >= 0) lore.add("§7Achat restant aujourd'hui : §e" + remainingBuy);
         } else {
-            lore.add("§8Non achetable au shop");
+            lore.add("§7Achat indisponible");
         }
         if (item.isSellEnabled()) {
             lore.add("§cVente : §6" + format(item.getSellPrice()) + " Cantox/u");
             int remainingSell = plugin.getShopManager().getRemainingSellToday(player, item.getMaterial());
             if (remainingSell >= 0) lore.add("§7Vente restante aujourd'hui : §e" + remainingSell);
         } else {
-            lore.add("§8Non rachetable par le shop");
+            lore.add("§7Vente indisponible");
         }
         lore.add("");
-        if (item.isBuyEnabled()) lore.add("§7Clic gauche : acheter 1 §8| §7Shift+gauche : acheter 64");
-        if (item.isSellEnabled()) lore.add("§7Clic droit : vendre 1 §8| §7Shift+droit : vendre tout");
-        if (sellMode && item.isSellEnabled()) lore.add("§cMode vente : clic simple = vendre 1");
-        lore.add("§7Ou §e/sell");
+        if (item.isBuyEnabled() && !sellMode) {
+            lore.add("§fGauche §7acheter 1");
+            lore.add("§fMaj + gauche §7acheter 64");
+        }
+        if (item.isSellEnabled()) {
+            String click = sellMode ? "gauche ou droit" : "droit";
+            lore.add("§fClic " + click + " §7vendre 1");
+            lore.add("§fMaj + clic " + click + " §7tout vendre");
+        } else if (sellMode) lore.add("§cPasse en mode achat.");
         return lore.toArray(new String[0]);
     }
 
@@ -178,6 +182,10 @@ public class ShopCategoryUI extends BaseUI {
             init();
             return;
         }
+        if (slot == 2 && "GUERRE".equals(categoryId)) {
+            plugin.getUIManager().getNavigationManager().openUI(player, new SiegeShopUI(plugin, player));
+            return;
+        }
         if (slot == 6) {
             sellMode = !sellMode;
             init();
@@ -185,7 +193,7 @@ public class ShopCategoryUI extends BaseUI {
         }
 
         int index = page * PAGE_SIZE + (slot - GRID_START);
-        if (slot < GRID_START || index < 0 || index >= items.size()) return;
+        if ((!event.isLeftClick() && !event.isRightClick()) || slot < GRID_START || slot >= GRID_START + PAGE_SIZE || index < 0 || index >= items.size()) return;
         ShopItem shopItem = items.get(index);
 
         boolean selling = sellMode || event.isRightClick();
@@ -207,7 +215,7 @@ public class ShopCategoryUI extends BaseUI {
         }
         String action = buying ? "Achat" : "Vente";
         String verb = buying ? "payé" : "reçu";
-        player.sendMessage("§8[§6Cantale§8] §a" + action + " : §e" + material.name() + " §7x" + result.getQuantity()
+        player.sendMessage("§8[§6Cantale§8] §a" + action + " : §e" + ItemNames.french(material.name()) + " §7x" + result.getQuantity()
                 + " §a— " + verb + " §6" + format(result.getTotal()) + " Cantox");
         init();
     }

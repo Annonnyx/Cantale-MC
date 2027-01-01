@@ -59,14 +59,22 @@ public class CollectionManager {
         return amounts.getOrDefault(uuid + ":" + category + ":" + key, 0L);
     }
 
+    /** Une catégorie compte une seule fois, même si plusieurs de ses entrées passent le seuil. */
+    public java.util.List<String> qualified(UUID uuid, int tier) {
+        return config.categories().values().stream()
+                .filter(cat -> !cat.hidden())
+                .filter(cat -> cat.keys().stream().anyMatch(k -> cat.reached(k, tier, get(uuid, cat.id(), k))))
+                .map(CollectionCategory::label).toList();
+    }
+
     public boolean isClaimed(UUID uuid, String category, String key, int tier) {
         return claimed.getOrDefault(uuid, Set.of()).contains(category + ":" + key + ":" + tier);
     }
 
     public boolean claim(Player player, String category, String key, int tierIndex) {
         CollectionCategory cat = config.categories().get(category);
-        if (cat == null || tierIndex < 0 || tierIndex >= cat.tiers().size()) return false;
-        long need = cat.tiers().get(tierIndex);
+        if (cat == null || !cat.keys().contains(key) || tierIndex < 0 || tierIndex >= cat.tiersFor(key).size()) return false;
+        long need = cat.tiersFor(key).get(tierIndex);
         if (get(player.getUniqueId(), category, key) < need) return false;
         String claimKey = category + ":" + key + ":" + tierIndex;
         Set<String> set = claimed.computeIfAbsent(player.getUniqueId(), id -> ConcurrentHashMap.newKeySet());
@@ -125,7 +133,8 @@ public class CollectionManager {
         });
     }
 
-    public void onCrateOpened(UUID uuid) {
+    public void onCrateOpened(UUID uuid, fr.cantale.plugin.crate.CrateType type) {
+        add(uuid, "keys", type.name(), 1);
         add(uuid, "keys", "TOTAL", 1);
     }
 

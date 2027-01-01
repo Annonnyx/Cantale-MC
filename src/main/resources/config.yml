@@ -100,9 +100,8 @@ afk:
 
 # ─── Royaumes (clés techniques factions.*) ───────────────────
 factions:
-  # Joueurs sans royaume, créateur inclus, dans un rayon de 32 blocs (/r create).
-  # Le défaut Java est le même : 2.
-  min-members-create: 2
+  # 1 pour autoriser la fondation solo. Au-delà, compte les joueurs libres à 32 blocs, créateur inclus.
+  min-members-create: 1
   # Chunks de départ (S1 : le quota réel vient du prestige royaume, R0 = 40)
   start-chunks: 40
   # Homes de départ par royaume (S1 : quota prestige, R0 = 1)
@@ -905,7 +904,7 @@ runes:
 # plugins/CantalePlugin/config.yml si le fichier live existe déjà.
 # Clés absentes = défauts Java (mêmes valeurs).
 # Les mondes sont créés au démarrage s'ils manquent. Un monde déjà présent n'est pas effacé.
-# world_factions et world_warzone : relief amplifié (falaises / vallées). Pas de datapack versionné.
+# Nouveau terrain normal. /mondes bordure pour le Build. Warzone et Ressources de 528 blocs de côté.
 # Terres sauvages : filons reposés toutes les 6 h. Gisements de warzone : toutes les 12 h.
 # Le reset ne vide pas l'inventaire et ne supprime pas le dossier du monde.
 siege:

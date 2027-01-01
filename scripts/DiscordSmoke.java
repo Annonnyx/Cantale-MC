@@ -22,7 +22,18 @@ public class DiscordSmoke {
         host.setDiscordBot(bot);
         host.attachLinkService(new DiscordLinkService(host));
         try {
-            if (faq.getEntries().size()!=66 || faq.lookup("/link",null).answer()==null) throw new AssertionError("FAQ");
+            // Vérifier ce que le bot peut répondre, indépendamment du nombre de fiches publiées.
+            for (var check : java.util.Map.of(
+                    "/link", "link",
+                    "/collections", "collections",
+                    "Les collections restent à la fin de saison ?", "collections",
+                    "Combien de paliers pour les clés ?", "collections_cles",
+                    "Où voir mon classement Discord ?", "stats_discord",
+                    "/mondes warzone", "warzone").entrySet()) {
+                var answer = faq.lookup(check.getKey(), null).answer();
+                if (answer == null || !check.getValue().equals(answer.getId()))
+                    throw new AssertionError("FAQ · " + check.getKey());
+            }
             int forms=0;
             for (var section : BotControls.Section.values()) {
                 var state = bot.controls().state();

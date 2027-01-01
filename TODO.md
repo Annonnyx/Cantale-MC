@@ -3,6 +3,77 @@
 > **Saison 1 (refonte)** — la todo séquencée d’implémentation est dans [`docs/TODO_SAISON_1.md`](docs/TODO_SAISON_1.md). Source de vérité : [`docs/CAHIER_DES_CHARGES_REFONTE.md`](docs/CAHIER_DES_CHARGES_REFONTE.md) v1.1. Le contenu historique ci-dessous est conservé.
 > Preview site : `http://localhost:3010` · planches DA : `http://localhost:3010/design` (7 planches). Live : L’Oriflamme, fond plat, header sombre. Wiki et vitrine alignés sur le serveur S1 fini. Observatoire `/stats` : KPI + courbes ECharts, filtres, états vides. Plugin compilé Paper 26.3 / Java 25 (`docs/PORTAGE_PAPER_26_3.md`). FAQ S1, `/guide`, `/mondes`, `/faq` joueur, kit, respawn libre, prestige P/R, homes de royaume, `/r perms`, claim renforcé, patrimoine, alliance mutuelle, PNJ hub, `/sell`, `/boutique`, daily 1 000, spawners 8 s. Bot Discord : `/help` `/aide` S1, sanctions en jeu relayées vers mod-logs. Lot 5 livré (`/rshop`, `/ec` 54, caisses S1, items Vie/Rune hors gameplay). Lots 6–7 plugin : loot par lieu, guerre mutuelle, casus belli, fenêtre 18h–22h, kit de siège, `/top` 4 boards, saison 90 j, soft reset. Site : prestige / diplomatie live, 4 classements S1, `/connexion` Bedrock Floodgate. Pack S1 sources + zip (SHA-1 `3de371b22fcd9af4c6a568c3e6cfeb1c4f131ed0`). Fabric 26.3 compilé (`ClientMod/build/libs/cantale-client-1.0.0.jar`). Boutique : abonnements 2,99 / 5,99 / 13,99 € (Aventurier bleu, VIP rouge, GOAT doré), tableau comparatif, roulette hebdo, paiement bientôt. Site public sur VPS Ubuntu avec Nginx et Next.js. L’ancien déploiement Vercel est historique. Mondes S1 alignés CDC : PvP par monde, homes Build, coffres farm Ressources, bordure 528, RTP zone / hors claims, timer `/mondes`. Homes perso : 3 / 5 / 8 / 13 selon grade. Shop `/shop custom` : slots, clés, outils, Statio-Lytras. Restent : paiement réel, jars Via / Geyser / Floodgate / Grim, retest bêta, recette CDC §20, boot serveur, SHA pack live, refonte visuelle quêtes / collections.
 
+## Vérification Minecraft du 1er janvier 2027
+
+- [x] Compiler le plugin avec Java 25 et Maven 3.9.6 dans un répertoire neuf. Les 205 tests passent sans erreur ni test ignoré. Les 42 tests rejoués sur MySQL couvrent les transactions du bot, le prestige, les sièges et les arènes.
+- [x] Vérifier le [JAR du plugin](target/cantale-plugin-1.0.0-SNAPSHOT.jar) et ses ressources. SHA-256 `498562e534ea87a5b637ee1a2fb8d8458bb636fdd5f703c9c48a9713d96f704b`. Le module RecetteCantale reste séparé.
+- [x] Tester le bot autonome hors ligne avec 45 commandes, 12 formulaires et 76 fiches. Reconstruire Braise et vérifier son identité avec le pack de Cantale-test. SHA-1 `53c1edfe1ae26649847a11fe2035123a9fcda879`.
+- [ ] Avant ouverture, corriger et tester `FactionDAO.removeOldestClaims` sur des données jetables. MySQL 26.10 refuse la requête dès sa préparation avec l’erreur 1235. Aucun retrait exécuté lors de cette vérification.
+
+## Communication Discord · Saison 1
+
+- [x] Mettre en ligne la [page Discord](https://www.cantale.world/discord) et le bot après sauvegarde. Compteurs par jour, classements de messages, de vocal, de quiz et d’assiduité, rang personnel, annuaire des membres et effectifs par rôle. [Fonctionnement et contrôles](docs/STATISTIQUES_DISCORD.md).
+- [x] Aligner le site sur les mondes du plugin. Vérifier la Warzone, le PvP dans le Build, les commandes, les royaumes solo, le prestige, les collections, le siège, les caisses et les objets. Contrôler 78 pages et variantes en préproduction puis en HTTPS.
+- [x] Vérifier les 201 tests Java, les agrégats sur MySQL et SQLite, les tests web, la compilation et les vues visiteur et membre de 320 à 1 440 pixels. Vérifier les services et la synchronisation sur le VPS.
+- [x] Aligner la [FAQ](src/main/resources/faq.yml) et le [wiki des collections](https://www.cantale.world/wiki/evenements/quetes-collections#collections) sur la saison de 90 jours. Expliquer la remise à zéro à la clôture, les compteurs recalculés, les clés, les récompenses et les catégories requises pour le prestige.
+- [x] Vérifier les 76 fiches et les 587 formulations sur Minecraft et Discord. Recharger Cantale-test, publier la FAQ du bot et les textes du site après sauvegarde, puis contrôler la reprise des statistiques et les pages publiques. [Recette du 1er janvier](docs/RECETTE_FAQ_S1.md#contrôle-du-1er-janvier-2027).
+
+- [x] Reprendre les séparateurs, les emojis et les rubriques d’origine dans la [présentation Discord](docs/PARTENARIAT_DISCORD.md). Présenter Cantale et les nouveautés de la saison 1 dans un seul message avec les liens de partenariat, de recrutement et les accès Java et Bedrock.
+
+## Recette du 31 décembre · lisibilité et interactions
+
+- [x] Relever l’état initial du rapport et de son complément. Les stations vote et rare sont présentes, les huit créatures ont les mêmes identifiants que dans les deux sauvegardes antérieures.
+- [x] Raccourcir les titres, franciser les articles et collections, améliorer le guide et les informations de quêtes.
+- [x] Espacer les huit PNJ d’origine et tester séparément les apparitions du Hub. Huit identifiants uniques après sauvegarde. Sur le banc isolé, 21 apparitions refusées.
+- [x] Simuler les seuils de la Cantalame sur une copie et exercer la liaison et les tickets Discord hors ligne.
+- [x] Reproduire sur Paper isolé le décalage 20/25 et la perte du minerai central, vérifier les six orientations et comparer le fer naturel avec et sans Toucher de soie. Corriger la double demande de connexion de FactionDAO observée sur SQLite.
+- [x] Afficher l’annulation dans Mes ventes et distinguer l’annonce personnelle du marché public.
+- [x] Recompiler, vérifier les régressions et installer sur Cantale-test après préavis et sauvegarde. Inventaire, montants et progressions contrôlés.
+- [x] Vérifier la confirmation du mode trace, l’avertissement sur l’inventaire, l’annulation et la perte des droits avec un joueur simulé.
+- [x] Consigner les [résultats, limites et commandes de recette](docs/RECETTE_31_DECEMBRE_2026.md). 199 tests Maven réussis, dont 22 dans le paquet Discord. Dix tests rejoués sur MySQL temporaire. Deux sauvegardes, JAR contrôlé et module local séparé.
+- [x] Retour du joueur sur Statio-Lytras. Deux utilisations cumulées à environ 29 min 43 s, vol coupé au Hub et en Wilderness, réactivation en claim et refus de /fly hors claim.
+- [x] Corriger le faux bilan de taxe. MySQL a refusé la requête de retrait et le journal signale l’échec. Les 40 claims de tesyt ont été contrôlés en base.
+- [ ] Recette client avec et sans pack. Revoir le cadrage de la récompense, les glyphes, le guide et les noms des PNJ de jour et de nuit. Surveiller les créatures par identifiant. Refaire le mur, le fer naturel et les échanges de cases du Multi-Cantool en créatif.
+- [ ] Avec un second compte et un joueur sans privilèges, vérifier le PvP réel des Cantalames, les protections, les courses et leurs égalités, l’économie, les échanges et le vol en combat, à expiration et après reconnexion.
+- [ ] Valider les salons, permissions effectives, rôles, tickets et pont de chat sur une guilde Discord de recette isolée.
+- [x] Reproduire sur une base jetable le refus de la requête de retrait des claims impayés. Les 40 claims de tesyt restent hors du périmètre de la recette.
+
+## Vol, royaumes et services du Hub
+
+- [x] Examiner les archives et la configuration active. Braise ne comprend pas les deux objets demandés et les autres archives partagent les mêmes icônes. Les quatre emplacements de récompense sont vides.
+- [x] Intégrer deux nouvelles icônes, limiter le vol aux claims du royaume et afficher le temps restant.
+- [x] Ajouter les objectifs et le paiement de prestige de royaume, simplifier les demandes d’échange et ajouter la cuisson VIP.
+- [x] Différencier les paliers des clefs et les animations. Rendre les emplacements configurables en jeu.
+- [x] Personnaliser et déplacer les PNJ du Hub. Bloquer les apparitions de créatures en préservant les PNJ Cantale.
+- [x] Vérifier les 181 tests Maven et rejouer les 10 tests ciblés sur MySQL. Confirmer les deux sauvegardes locales des mondes et des 83 tables, le JAR, la FAQ, les paliers et le téléchargement de Braise par le client 26.3.
+- [x] Corriger les copies persistantes des PNJ du Hub. Après redémarrage et sauvegarde, huit identifiants uniques pour huit PNJ en base, contre 56 entités auparavant. Vérifier les règles de spawn du Hub et du Build.
+- [x] Documenter les tarifs, les commandes et les emplacements dans le [guide du serveur de test](docs/RETOURS_JEU_S1.md#prestige-de-royaume).
+- [ ] Recette en jeu avec deux comptes. Contrôler le rendu des icônes et skins, la coupure de vol en limite de claim, la cuisson VIP, l’échange, les cinq animations, le déplacement des stations et le suivi Discord du ticket légendaire.
+
+## Retours de jeu S1 sur Cantale-test
+
+[Guide des commandes, du prestige et des guerres](docs/RETOURS_JEU_S1.md)
+
+- [x] Vérifier la compilation Java 25 et les 173 tests Maven. Rejouer les tests de progression et de restauration des impacts sur MySQL dans des tables temporaires. Vérifier la protection contre une réduction involontaire de la bordure depuis la console.
+
+- [x] Relever les bordures avant intervention. Build amplifié de 59 999 968 blocs de côté, Warzone amplifiée de 528, conservation d’inventaire désactivée. Le seuil des deux fondateurs vient du cahier S1.
+- [x] Coder la fondation solo selon le seuil configuré, le relief normal des nouveaux mondes et la bordure progressive du Build avec commandes ADMIN/OWNER. Compléter l’aide des organisateurs.
+- [x] Corriger les aperçus du shop et des collections, les compteurs par clef et le modèle porté du Garde. Générer Braise avec Cantox et prestige et contrôler les ressources en 26.3.
+- [x] Diversifier les tirages, signaler les rares et permettre l’abandon d’une quête personnelle jusqu’au renouvellement sans remplacement.
+- [x] Créer le menu de prestige personnel, les critères cumulés et une transaction unique pour le paiement et les Couronnes. Vérifier les scénarios de progression sur SQLite et MySQL.
+- [x] Examiner les combats et le butin. Relier la boutique au matériel de siège, corriger la pose du cœur et les contrôles de guerre des armes.
+- [x] Appliquer les réglages S1 dans le projet et sur Cantale-test après accord. Création solo, alias `/event`, 100 objectifs, 5 types de clefs et total, arsenal, 6 articles de guerre, FAQ.
+- [x] Sauvegarder les mondes, le plugin, les réglages, Braise et les 83 tables MySQL. Archiver les deux anciennes dimensions dans `sauvegarde-avant-retours-s1-20261231-1211`. Recréer uniquement Build et Warzone et vérifier le relief normal sur disque.
+- [x] Déployer sur Paper 26.3. Vérifier `/event status`, `/events status`, `/mondes bordure`, les tailles 2 048 et 528, la règle de mort, les migrations SQL, la quête en cours et les 8 tirages. Vérifier le transfert réel du pack avec le client 26.3, SHA-1 `d0c19ebc6c5d9b38692be8cb7e97a2ecf01881a8`.
+- [ ] En jeu, contrôler les icônes et les deux couches de l’armure en F5, l’abandon et l’achat de prestige. À plusieurs, vérifier le butin de Warzone et jouer un siège complet.
+
+## Pack Braise sur Cantale-test
+
+- [x] Comparer les archives au client Minecraft Java 26.3 installé. Le fond de coffre du pack précédent fait 176 × 222 et celui de l’inventaire 176 × 166. Les deux fonds de Braise utilisent le canevas de 256 × 256 attendu et le format du client, 97.1.
+- [x] Conserver les 196 fichiers de `Cantale-S1-26.3.zip` et compléter une copie avec le modèle des Statio-Lytras pour la valeur 22. Vérifier les 27 objets actifs, les 5 caisses, les variantes d’outils et le retour aux modèles du jeu pour les autres valeurs. Le client 26.3 décode les définitions du pack de test.
+- [x] Installer le pack facultatif sur `Cantale-test` après sauvegarde. Le lanceur local `Demarrer-Cantale.command` démarre le service du ZIP sur `127.0.0.1:25566` avec Paper sur `127.0.0.1:25565`. Ping vérifié. Le téléchargeur de Minecraft 26.3 a récupéré les 10 060 042 octets et le jeu déclare le pack compatible. SHA-1 de test `b12b261a590e5a9a3fcec9fa9b6888d7921cebc2`. Seuls l’URL, l’identifiant et le SHA-1 du pack ont changé dans les propriétés locales.
+- [ ] Vérifier en jeu la grille du menu principal, l’inventaire et les objets de la boutique après reconnexion.
+
 ## Arènes manuelles et annonces GitHub
 
 - [x] Vérifier le mode combattant, les exceptions de PvP et la lecture du dépôt public par le service Discord. Salon identifié sur la guilde Cantale.
@@ -10,7 +81,9 @@
 - [x] Délimiter les fosses et les tribunes, protéger le public, isoler les équipes et organiser les manches depuis les commandes admin.
 - [x] Sécuriser les inventaires, kits, éliminations, déconnexions et retours en jeu.
 - [x] [Guide d’arbitrage et exemple de 2 contre 2](docs/ARENE_COMBATTANT.md). Compilation Maven et 160 tests réussis sous SQLite, puis sur trois bases MySQL. Contrôle du registre des commandes, des limites, des tirs alliés, de la victoire par équipe, du décompte et de la persistance du kit.
-- [ ] Recette en jeu après installation de Paper. Vérifier inventaires, morts, déconnexions, reprise après crash, déplacements et attaques dans les deux sens avec de vrais comptes. Le VPS héberge uniquement le bot Discord.
+- [x] Installer le plugin de `ac77db7` sur `Cantale-test` local (Paper 26.3 build 278). Sauvegarde vérifiée du monde, des réglages, des deux anciens JAR et des 70 tables MySQL. JAR installé de SHA-256 `de10b07684c17f667467d57b15a2bed14740c03f871b3a4930b077206f9e5557`.
+- [x] Démarrer Paper et vérifier le ping Minecraft local, l’activation de Cantale, les 83 tables après migration, `/arene list`, `/combattant list` sans arène sélectionnée et `/events status`. Grade ADMIN accordé au compte de test dans la base locale, sans OP. FAQ rechargée avec 66 fiches et réponses contrôlées pour les royaumes, `/rshop` et `/shop`.
+- [ ] Recette en jeu à plusieurs comptes. Vérifier inventaires, morts, déconnexions, reprise après crash, déplacements et attaques dans les deux sens avec de vrais comptes.
 
 ## Warps, événements et animation communautaire
 
@@ -28,7 +101,7 @@
 - [x] Publier les sources sur GitHub dans [7c9e029](https://github.com/Annonnyx/Cantale-MC/commit/7c9e029d5254af09178ae52c8b93bb1fefc6133c). Sauvegarde privée du JAR précédent, des ressources, de l’unité et de neuf tables MariaDB vérifiée avant installation.
 - [x] Déployer le service autonome le 30 décembre 2026 à 23 h 52 UTC. JAR SHA-256 `413c0e67df6621cce4226155def2fee1faa73cb21dab9b65d793f4f2799237e4`. MySQL, Redis, contenu et membres connectés. Les deux tables InnoDB et l’index de modération sont présents. Les trois fichiers YAML sont identiques à la sauvegarde.
 - [x] Vérifier les 45 commandes via l’API Discord après synchronisation. Aucune commande manquante, aucun écart de description, d’options ou de permissions par défaut. `/modstats` exige le droit de modérer. `/bot-etat` et `/rappel-bump` restent réservées aux administrateurs. Les trois commandes joueur sont enregistrées. Les identifiants VIP et GOAT sont toujours à zéro.
-- [ ] Installer le plugin Paper sur le serveur de jeu lorsqu’il sera disponible. Le déploiement VPS concerne uniquement Discord. Les défis en direct et les mises en jeu nécessitent Paper et la base partagée.
+- [ ] Déployer le plugin Paper sur le serveur de production. Le serveur local de test utilise sa propre base MySQL. Les défis en direct et les mises en jeu avec le bot Discord du VPS nécessitent la base partagée.
 
 ## Bots de réponse, Minecraft et Discord — 30 décembre 2026
 

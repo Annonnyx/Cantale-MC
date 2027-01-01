@@ -1,7 +1,6 @@
 package fr.cantale.plugin.ui.inventory;
 
 import fr.cantale.plugin.CantalePlugin;
-import fr.cantale.plugin.crate.CrateManager;
 import fr.cantale.plugin.crate.CrateReward;
 import fr.cantale.plugin.crate.CrateType;
 import org.bukkit.Bukkit;
@@ -18,7 +17,7 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Menu coffre animé pour l'ouverture du Trésor Public (RARE).
+ * Menu animé commun aux cinq raretés.
  * Les items défilent au centre puis la récompense réelle est révélée.
  */
 public class CrateOpenUI extends BaseUI {
@@ -33,17 +32,16 @@ public class CrateOpenUI extends BaseUI {
             Material.TRIPWIRE_HOOK, Material.CHEST, Material.NETHERITE_INGOT
     };
 
-    private final CrateManager crateManager;
+    private final Runnable delivery;
     private final CrateType type;
     private final CrateReward reward;
     private BukkitTask spinTask;
     private boolean finished;
     private boolean rewardDelivered;
 
-    public CrateOpenUI(CantalePlugin plugin, Player player, CrateManager crateManager,
-                       CrateType type, CrateReward reward) {
-        super(plugin, player, "&8⚔ &9Trésor Public &8⚔", 3);
-        this.crateManager = crateManager;
+    public CrateOpenUI(CantalePlugin plugin, Player player, CrateType type, CrateReward reward, Runnable delivery) {
+        super(plugin, player, "§6" + type.getDisplayName(), 3);
+        this.delivery = delivery;
         this.type = type;
         this.reward = reward;
     }
@@ -51,28 +49,44 @@ public class CrateOpenUI extends BaseUI {
     @Override
     protected void init() {
         fillFrame();
-        setItem(CENTER, Material.CHEST, "§9§lOuverture...", "§7La clef tourne dans la serrure...");
+        setIcon(CENTER, MenuIcons.key(type), type.getItemName(), "§7Ouverture en cours…");
         startSpin();
     }
 
     private void fillFrame() {
-        Material pane = Material.BLUE_STAINED_GLASS_PANE;
+        Material pane = switch (type) {
+            case VOTE -> Material.GREEN_STAINED_GLASS_PANE;
+            case RARE -> Material.BLUE_STAINED_GLASS_PANE;
+            case EPIC -> Material.PURPLE_STAINED_GLASS_PANE;
+            case MYTHIC -> Material.MAGENTA_STAINED_GLASS_PANE;
+            case LEGENDARY -> Material.ORANGE_STAINED_GLASS_PANE;
+        };
         for (int i = 0; i < size; i++) {
             if (i == CENTER) continue;
             setItem(i, pane, " ");
         }
         // Accents coins
-        setItem(0, Material.LIGHT_BLUE_STAINED_GLASS_PANE, " ");
-        setItem(8, Material.LIGHT_BLUE_STAINED_GLASS_PANE, " ");
-        setItem(18, Material.LIGHT_BLUE_STAINED_GLASS_PANE, " ");
-        setItem(26, Material.LIGHT_BLUE_STAINED_GLASS_PANE, " ");
+        setItem(0, accent(), " ");
+        setItem(8, accent(), " ");
+        setItem(18, accent(), " ");
+        setItem(26, accent(), " ");
+    }
+
+    private Material accent() {
+        return switch (type) {
+            case VOTE -> Material.LIME_STAINED_GLASS_PANE;
+            case RARE -> Material.LIGHT_BLUE_STAINED_GLASS_PANE;
+            case EPIC -> Material.MAGENTA_STAINED_GLASS_PANE;
+            case MYTHIC -> Material.PINK_STAINED_GLASS_PANE;
+            case LEGENDARY -> Material.YELLOW_STAINED_GLASS_PANE;
+        };
     }
 
     private void startSpin() {
         final int[] tick = {0};
         spinTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             if (!player.isOnline() || finished) {
-                cancelSpin();
+                finishNow();
                 return;
             }
 
@@ -104,8 +118,7 @@ public class CrateOpenUI extends BaseUI {
         ItemStack display = buildRewardDisplay();
         inventory.setItem(CENTER, display);
 
-        // Contours verts pour la révélation
-        Material win = Material.LIME_STAINED_GLASS_PANE;
+        Material win = accent();
         for (int i : new int[]{4, 12, 14, 22}) {
             setItem(i, win, "§a§l✦");
         }
@@ -128,7 +141,7 @@ public class CrateOpenUI extends BaseUI {
         } else if (reward.couronnes() > 0) {
             display = new ItemStack(Material.AMETHYST_SHARD);
         } else if (reward.cantox() > 0) {
-            display = new ItemStack(Material.GOLD_INGOT);
+            display = MenuIcons.money();
         } else {
             display = new ItemStack(Material.CHEST);
         }
@@ -138,7 +151,7 @@ public class CrateOpenUI extends BaseUI {
             String title = reward.message() != null ? reward.message() : "§e" + reward.name();
             meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', title));
             List<String> lore = new ArrayList<>();
-            lore.add(ChatColor.GRAY + "Récompense du Trésor Public");
+            lore.add(ChatColor.GRAY + "Récompense · " + type.getItemName());
             if (reward.cantox() > 0) {
                 lore.add(ChatColor.YELLOW + "+" + reward.cantox() + " Cantox");
             }
@@ -154,8 +167,13 @@ public class CrateOpenUI extends BaseUI {
     private void deliverReward() {
         if (rewardDelivered) return;
         rewardDelivered = true;
-        crateManager.deliverReward(player, type, reward, player.getLocation());
-        crateManager.clearOpening(player);
+        delivery.run();
+    }
+
+    public void finishNow() {
+        cancelSpin();
+        finished = true;
+        deliverReward();
     }
 
     private void cancelSpin() {

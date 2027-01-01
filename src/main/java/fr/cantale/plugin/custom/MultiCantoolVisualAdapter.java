@@ -73,6 +73,12 @@ public class MultiCantoolVisualAdapter implements Listener {
 
     public void updateVisual(Player player) {
         UUID uuid = player.getUniqueId();
+        // L’inventaire créatif renvoie des piles client au serveur. N’y injecter aucun aperçu
+        // et ne pas forcer de resynchronisation pendant les échanges de cases.
+        if (player.getGameMode() == org.bukkit.GameMode.CREATIVE) {
+            lastVisual.remove(uuid);
+            return;
+        }
         ItemStack hand = player.getInventory().getItemInMainHand();
 
         if (!customItemManager.isCustomItem(hand)) {

@@ -44,7 +44,8 @@ public class MyAuctionListingsUI extends BaseUI {
                 AuctionListing listing = listings.get(i);
                 int slot = LISTING_SLOTS[i];
                 slotToListingId.put(slot, listing.getId());
-                setItem(slot, AuctionUI.buildListingIcon(listing));
+                setItem(slot, AuctionUI.buildListingIcon(listing,
+                        ListingAction.forViewer(true, listing.getSellerUuid().equals(player.getUniqueId()))));
             }
         }
 
@@ -57,7 +58,7 @@ public class MyAuctionListingsUI extends BaseUI {
         if (listingId == null) return;
 
         AuctionListing listing = plugin.getAuctionManager().getListing(listingId);
-        if (listing == null) {
+        if (listing == null || !listing.getSellerUuid().equals(player.getUniqueId()) || listing.isSold() || listing.isExpired()) {
             init();
             return;
         }
@@ -65,8 +66,8 @@ public class MyAuctionListingsUI extends BaseUI {
         plugin.getUIManager().getNavigationManager().openUI(player,
                 new ConfirmDialogUI(plugin, player,
                         "§7Annuler la vente",
-                        "Annuler §e" + listing.getItemType().name()
-                                + " §7x" + listing.getQuantity() + " §7et récupérer l'item ?",
+                        "Annuler §e" + fr.cantale.plugin.lang.ItemNames.french(listing.getItemType().name())
+                                + " §7x" + listing.getQuantity() + " §7et récupérer l’objet ?",
                         confirmed -> {
                             if (!confirmed) {
                                 plugin.getUIManager().goBack(player);

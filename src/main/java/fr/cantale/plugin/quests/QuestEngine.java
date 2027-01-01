@@ -30,6 +30,8 @@ public class QuestEngine {
     private final Map<String, List<GeneratedQuest>> pools = new ConcurrentHashMap<>();
     private final Map<UUID, Map<QuestPeriod, String>> accepted = new ConcurrentHashMap<>();
     private final Map<String, Integer> amounts = new ConcurrentHashMap<>();
+    private final Set<UUID> loadedPlayers = ConcurrentHashMap.newKeySet();
+    private final Set<String> abandoned = ConcurrentHashMap.newKeySet();
     private final Set<String> completed = ConcurrentHashMap.newKeySet();
     private final Set<String> setClaimed = ConcurrentHashMap.newKeySet();
     private final Map<String, Integer> winners = new ConcurrentHashMap<>();
@@ -49,7 +51,7 @@ public class QuestEngine {
     public void start() {
         seasons.loadOrStart();
         winners.putAll(dao.loadWinners());
-        for (QuestDAO.ProgressRow row : dao.loadProgress("f:")) {
+        for (QuestDAO.ProgressRow row : dao.loadProgress("f:").orElse(List.of())) {
             amounts.put(row.ownerId() + "|" + row.instanceId(), row.amount());
             if (row.completed()) completed.add(row.ownerId() + "|" + row.instanceId());
         }
@@ -106,20 +108,56 @@ public class QuestEngine {
         return contributions.getOrDefault(instanceId, Map.of());
     }
 
-    public boolean acceptSolo(Player player, String instanceId) {
-        GeneratedQuest quest = byId(instanceId);
-        if (quest == null || quest.scope() != QuestScope.SOLO) return false;
+    public List<GeneratedQuest> available(UUID uuid, QuestPeriod period) {
+        return pool(QuestScope.SOLO, period).stream()
+                .filter(q -> !abandoned.contains(ownerKey(uuid.toString(), q.id()))).toList();
+    }
+
+    public boolean abandonSolo(Player player, String id) {
         UUID uuid = player.getUniqueId();
-        String current = acceptedId(uuid, quest.period());
-        if (current != null && !current.equals(instanceId) && !isCompleted(uuid.toString(), current)) {
-            player.sendMessage("§8[§6Quêtes§8] §cTu as déjà une quête " + quest.period().french().toLowerCase() + " en cours.");
-            return false;
-        }
-        accepted.computeIfAbsent(uuid, id -> new EnumMap<>(QuestPeriod.class)).put(quest.period(), instanceId);
-        markDirty(uuid.toString(), instanceId, true, false);
-        player.sendMessage("§8[§6Quêtes§8] §aQuête acceptée : §e" + quest.title()
-                + " §7(§f" + quest.amount() + "§7).");
+        GeneratedQuest q = byId(id);
+        if (q == null || q.scope() != QuestScope.SOLO || !id.equals(acceptedId(uuid, q.period()))
+                || !pool(QuestScope.SOLO, q.period()).contains(q) || isCompleted(uuid.toString(), id)) return false;
+        if (!dao.finishSolo(uuid.toString(), q, progress(uuid.toString(), id), true)) return false;
+        abandoned.add(ownerKey(uuid.toString(), id));
+        accepted.get(uuid).remove(q.period(), id);
         return true;
+    }
+
+    public enum Acceptance {
+        ACCEPTED("§aQuête acceptée"), BUSY("§cUne quête de cette période est active"),
+        LOADING("§eChargement en cours, réessaie"), EXPIRED("§eQuête indisponible ou renouvelée"),
+        FAILED("§cEnregistrement impossible, réessaie");
+
+        public final String message;
+        Acceptance(String message) { this.message = message; }
+    }
+
+    /** Conserve le point d’entrée pour les intégrations qui attendent un booléen. */
+    public boolean acceptSolo(Player player, String instanceId) {
+        var result = tryAcceptSolo(player, instanceId);
+        player.sendMessage(result.message);
+        return result == Acceptance.ACCEPTED;
+    }
+
+    public Acceptance tryAcceptSolo(Player player, String instanceId) {
+        GeneratedQuest quest = byId(instanceId);
+        if (quest == null || quest.scope() != QuestScope.SOLO) return Acceptance.EXPIRED;
+        UUID uuid = player.getUniqueId();
+        if (!loadedPlayers.contains(uuid)) {
+            loadPlayer(uuid);
+            return Acceptance.LOADING;
+        }
+        if (!pool(QuestScope.SOLO, quest.period()).contains(quest)
+                || abandoned.contains(ownerKey(uuid.toString(), instanceId)) || isCompleted(uuid.toString(), instanceId))
+            return Acceptance.EXPIRED;
+        String current = acceptedId(uuid, quest.period());
+        if (current != null && !current.equals(instanceId) && byId(current) != null && !isCompleted(uuid.toString(), current))
+            return Acceptance.BUSY;
+        if (!dao.saveProgress(uuid.toString(), instanceId, progress(uuid.toString(), instanceId), true, false))
+            return Acceptance.FAILED;
+        accepted.computeIfAbsent(uuid, id -> new EnumMap<>(QuestPeriod.class)).put(quest.period(), instanceId);
+        return Acceptance.ACCEPTED;
     }
 
     public void addProgress(Player player, QuestObjectiveType type, String targetKey, int amount) {
@@ -129,7 +167,7 @@ public class QuestEngine {
             String acceptedId = acceptedId(uuid, period);
             if (acceptedId != null) {
                 GeneratedQuest q = byId(acceptedId);
-                if (q != null && matches(q, type, targetKey) && !isCompleted(uuid.toString(), q.id())) {
+                if (q != null && pool(QuestScope.SOLO, period).contains(q) && matches(q, type, targetKey) && !isCompleted(uuid.toString(), q.id())) {
                     bump(uuid.toString(), q, amount, player);
                 }
             }
@@ -141,12 +179,21 @@ public class QuestEngine {
             for (GeneratedQuest q : pool(QuestScope.FACTION, period)) {
                 if (winners.containsKey(q.id())) continue;
                 if (!matches(q, type, targetKey)) continue;
-                bump(facOwner, q, amount, player);
-                contributions.computeIfAbsent(q.id(), id -> new ConcurrentHashMap<>())
-                        .merge(uuid, amount, Integer::sum);
+                // La dernière action doit figurer dans le classement avant le versement synchrone.
+                int credited = creditContribution(contributions.computeIfAbsent(q.id(), id -> new ConcurrentHashMap<>()),
+                        uuid, q.amount() - progress(facOwner, q.id()), amount);
+                if (credited == 0) continue;
                 dirty.add("c:" + q.id() + ":" + uuid);
+                bump(facOwner, q, credited, player);
             }
         }
+    }
+
+    static int creditContribution(Map<UUID, Integer> scores, UUID member, int remaining, int amount) {
+        int credited = Math.min(remaining, amount);
+        if (credited <= 0) return 0;
+        scores.merge(member, credited, Integer::sum);
+        return credited;
     }
 
     private boolean matches(GeneratedQuest q, QuestObjectiveType type, String targetKey) {
@@ -157,9 +204,15 @@ public class QuestEngine {
         String key = ownerKey(ownerId, quest.id());
         int next = Math.min(quest.amount(), amounts.merge(key, amount, Integer::sum));
         amounts.put(key, next);
+        boolean solo = quest.scope() == QuestScope.SOLO;
+        if (solo && next >= quest.amount() && !dao.finishSolo(ownerId, quest, next, false)) {
+            if (actor != null) actor.sendMessage("§cValidation impossible. Réessaie ou reconnecte-toi.");
+            return;
+        }
         boolean justDone = next >= quest.amount() && completed.add(key);
-        markDirty(ownerId, quest.id(), ownerId.indexOf('-') >= 0, justDone);
+        if (!solo || !justDone) markDirty(ownerId, quest.id(), solo, justDone);
         if (actor != null && justDone && quest.scope() == QuestScope.SOLO) {
+            accepted.get(actor.getUniqueId()).remove(quest.period(), quest.id());
             completeSolo(actor, quest);
         }
         if (justDone && quest.scope() == QuestScope.FACTION && ownerId.startsWith("f:")) {
@@ -170,6 +223,7 @@ public class QuestEngine {
 
     private void completeSolo(Player player, GeneratedQuest quest) {
         QuestRewards.givePeriodKey(plugin, player, quest.period());
+        if (quest.rare()) player.sendMessage("§bQuête rare validée pour le prestige.");
         if (quest.bonusCantox() > 0) {
             plugin.getEconomyManager().deposit(player, quest.bonusCantox());
             player.sendMessage("§8[§6Quêtes§8] §aBonus : §e" + quest.bonusCantox() + " Cantox");
@@ -295,6 +349,13 @@ public class QuestEngine {
                 if (q != null) loaded.add(q);
             }
             if (!loaded.isEmpty()) {
+                int target = Math.min(config.poolSize(scope, period), config.templates().size());
+                if (loaded.size() < target) {
+                    // Conserver les objectifs déjà acceptés et les gagnants, compléter le tirage en cours.
+                    QuestRotation.expand(loaded, generate(scope, period, id, id.hashCode(), false), target);
+                    dao.savePool(id, loaded.stream().map(GeneratedQuest::serialize)
+                            .collect(java.util.stream.Collectors.joining("\n")));
+                }
                 pools.put(id, loaded);
                 return;
             }
@@ -333,13 +394,12 @@ public class QuestEngine {
     }
 
     private List<GeneratedQuest> generate(QuestScope scope, QuestPeriod period, String poolId) {
-        return generate(scope, period, poolId, poolId.hashCode());
+        return generate(scope, period, poolId, poolId.hashCode(), true);
     }
 
-    private List<GeneratedQuest> generate(QuestScope scope, QuestPeriod period, String poolId, long seed) {
-        List<QuestTemplate> source = new ArrayList<>(config.templates());
+    private List<GeneratedQuest> generate(QuestScope scope, QuestPeriod period, String poolId, long seed, boolean rarities) {
         java.util.Random rng = new java.util.Random(seed);
-        java.util.Collections.shuffle(source, rng);
+        List<QuestTemplate> source = QuestRotation.shuffle(config.templates(), rng);
         int n = Math.min(config.poolSize(scope, period), source.size());
         List<GeneratedQuest> out = new ArrayList<>();
         double mult = config.amountMultiplier(period, scope);
@@ -352,13 +412,13 @@ public class QuestEngine {
                 base = Math.max(1, base + rng.nextInt(delta * 2 + 1) - delta);
             }
             int bonusC = 0;
-            int bonusL = 0;
             if (scope == QuestScope.SOLO && rng.nextDouble() * 100 < config.bonusChance()) {
                 bonusC = rng.nextInt(config.bonusCantoxMin(), config.bonusCantoxMax() + 1);
             }
             String instId = poolId + ":" + t.id();
-            out.add(new GeneratedQuest(instId, t.id(), t.title(), t.objective(), t.targetKey(),
-                    base, period, scope, bonusC, bonusL));
+            var quest = new GeneratedQuest(instId, t.id(), t.title(), t.objective(), t.targetKey(),
+                    base, period, scope, bonusC, 0, false);
+            out.add(rarities && i % 4 == 0 ? QuestRotation.asRare(quest) : quest);
         }
         return out;
     }
@@ -376,29 +436,34 @@ public class QuestEngine {
     }
 
     public void loadPlayer(UUID uuid) {
+        if (loadedPlayers.contains(uuid)) return;
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            for (QuestDAO.ProgressRow row : dao.loadProgress(uuid.toString())) {
-                amounts.put(ownerKey(row.ownerId(), row.instanceId()), row.amount());
-                if (row.completed()) completed.add(ownerKey(row.ownerId(), row.instanceId()));
-                if (row.accepted() && row.instanceId().contains(":")) {
-                    GeneratedQuest q = byId(row.instanceId());
-                    if (q != null && q.scope() == QuestScope.SOLO) {
-                        accepted.computeIfAbsent(uuid, id -> new EnumMap<>(QuestPeriod.class))
-                                .put(q.period(), q.id());
+            var rows = dao.loadProgress(uuid.toString());
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (rows.isEmpty() || !loadedPlayers.add(uuid)) return;
+                for (QuestDAO.ProgressRow row : rows.get()) {
+                    if (!row.instanceId().startsWith("SET:") && byId(row.instanceId()) == null) continue;
+                    String key = ownerKey(row.ownerId(), row.instanceId());
+                    amounts.put(key, row.amount());
+                    if (row.abandoned()) abandoned.add(key);
+                    if (row.completed()) completed.add(key);
+                    if (row.accepted() && !row.completed() && !row.abandoned()) {
+                        GeneratedQuest q = byId(row.instanceId());
+                        if (q != null && q.scope() == QuestScope.SOLO)
+                            accepted.computeIfAbsent(uuid, id -> new EnumMap<>(QuestPeriod.class)).put(q.period(), q.id());
                     }
+                    if (row.instanceId().startsWith("SET:")) setClaimed.add(uuid + ":" + row.instanceId());
                 }
-                if (row.instanceId().startsWith("SET:")) {
-                    setClaimed.add(uuid + ":SET:" + row.instanceId().substring(4));
-                }
-            }
+            });
         });
     }
 
     public void adminReroll(QuestScope scope, QuestPeriod period) {
         String id = poolId(scope, period);
         pools.remove(id);
-        List<GeneratedQuest> generated = generate(scope, period, id, System.nanoTime());
+        List<GeneratedQuest> generated = generate(scope, period, id, System.nanoTime(), true);
         pools.put(id, generated);
+        pruneStalePools();
         StringBuilder sb = new StringBuilder();
         for (GeneratedQuest q : generated) {
             if (!sb.isEmpty()) sb.append('\n');
@@ -420,7 +485,7 @@ public class QuestEngine {
                     boolean acc = "1".equals(p[2]);
                     boolean done = "1".equals(p[3]);
                     int amt = amounts.getOrDefault(ownerKey(owner, inst), 0);
-                    dao.saveProgress(owner, inst, amt, acc, done);
+                    if (!dao.saveProgress(owner, inst, amt, acc, done)) dirty.add(token);
                 } else if (token.startsWith("c:")) {
                     int last = token.lastIndexOf(':');
                     String uuidPart = token.substring(last + 1);

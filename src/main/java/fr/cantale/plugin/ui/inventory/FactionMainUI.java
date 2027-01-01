@@ -20,7 +20,7 @@ public class FactionMainUI extends BaseUI {
 
         if (faction == null) {
             setItem(4, Material.SHIELD, "§6§lPas de Royaume", "§7Vous n'êtes dans aucun royaume.");
-            setItem(20, Material.LIME_WOOL, "§aCréer un Royaume", "§7Coût: §60 §7Cantox · 2 joueurs", "§7Cliquez pour créer");
+            setItem(20, Material.LIME_WOOL, "§aCréer un Royaume", "§7Gratuit · " + (plugin.getConfigManager().getMinMembersCreate() == 1 ? "création solo" : plugin.getConfigManager().getMinMembersCreate() + " joueurs"), "§7Cliquez pour créer");
             setItem(24, Material.BOOK, "§eRejoindre un Royaume", "§7Voir les invitations");
         } else {
             setItem(4, Material.SHIELD, "§6§l" + faction.getName(),
@@ -31,9 +31,9 @@ public class FactionMainUI extends BaseUI {
 
             setItem(11, Material.PLAYER_HEAD, "§eMembres", "§7Voir / gérer les membres", "§7Promote, demote, kick");
             setItem(12, Material.GRASS_BLOCK, "§eClaims", "§7Liste des chunks claimés", "§7TP et unclaim");
-            setItem(13, Material.GOLD_INGOT, "§eBanque", "§7Déposer / Retirer", "§7Solde : §6" + (int) faction.getBalance() + " §7Cantox");
-            setItem(14, Material.NETHER_STAR, "§bPrestige",
-                    "§7Prestige : §b" + faction.getPrestige(),
+            setIcon(13, MenuIcons.money(), "§eBanque", "§7Déposer / Retirer", "§7Solde : §6" + (int) faction.getBalance() + " §7Cantox");
+            setIcon(14, MenuIcons.model(Material.NETHER_STAR, 8100), "§bPrestige du royaume",
+                    "§7Rang actuel · §bR" + fr.cantale.plugin.prestige.PrestigeRules.kingdomTier(faction.getPrestige()),
                     "§7Claims / homes / warps / rshop",
                     "§8Aussi : §7/r prestige");
             setItem(19, Material.CHEST, "§eShops de royaume",

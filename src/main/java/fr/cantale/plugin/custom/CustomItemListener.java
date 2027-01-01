@@ -24,6 +24,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.block.BlockFace;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -42,7 +43,9 @@ public class CustomItemListener implements Listener {
     private final FactionManager factionManager;
     private final CantalameManager cantalameManager;
     private final SerialKillerManager serialKillerManager;
-    private final Set<Material> protectedStorageBlocks;
+    private record Strike(Block block, BlockFace face) {}
+    private final Map<UUID, Strike> strikes = new java.util.HashMap<>();
+    private final Set<UUID> mining = new HashSet<>();
     /** Dernier chunk testé pour le vol Chèvre — claims = chunks, ignore le reste. */
     private final Map<UUID, String> lastChevreCheckChunk = new ConcurrentHashMap<>();
 
@@ -52,7 +55,6 @@ public class CustomItemListener implements Listener {
         this.factionManager = plugin.getFactionManager();
         this.cantalameManager = new CantalameManager(plugin);
         this.serialKillerManager = new SerialKillerManager(plugin);
-        this.protectedStorageBlocks = plugin.getConfigManager().getClaimProtectedStorageBlocks();
 
         // Adaptateur visuel : faux outil côté client uniquement.
         // Sûr tant que l'instaBreak serveur reste actif sur tous les blocs.
@@ -73,6 +75,12 @@ public class CustomItemListener implements Listener {
         if (!customItemManager.isCustomItem(tool)) return;
 
         CustomItemType type = customItemManager.getCustomItemType(tool);
+        if (type != null && type.isPickantise()) {
+            var face = event.getBlockFace();
+            if (face != null && face != BlockFace.SELF)
+                strikes.put(player.getUniqueId(), new Strike(event.getBlock(), face));
+            return;
+        }
         if (type == null || !type.isMultiCantool()) return;
 
         Block block = event.getBlock();
@@ -88,6 +96,13 @@ public class CustomItemListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {
         Player player = event.getPlayer();
+        if (mining.contains(player.getUniqueId())) {
+            // Les casses secondaires passent par les protections ordinaires sans consommer d’autre usage.
+            String name = event.getBlock().getType().name();
+            if (name.contains("SAND") || name.contains("GRAVEL") || name.contains("CONCRETE_POWDER"))
+                event.setDropItems(false);
+            return;
+        }
         ItemStack tool = player.getInventory().getItemInMainHand();
 
         if (!customItemManager.isCustomItem(tool)) return;
@@ -161,7 +176,7 @@ public class CustomItemListener implements Listener {
      */
     private boolean canBreakExtraBlock(Player player, Block block) {
         if (player.isOp() || player.hasPermission("cantale.admin")) return true;
-        // Bypass admin (/f bypass) : la casse à l'aire (Pickantise/Cantaxe/Multi-Cantool) ignore les claims.
+        // Dérogation staff pour les bûches de la Cantaxe.
         if (plugin.getAdminBypassManager().isBypassing(player)) return true;
         if (factionManager == null) return true;
 
@@ -225,65 +240,46 @@ public class CustomItemListener implements Listener {
         return true;
     }
 
+    @EventHandler
+    public void onAbort(org.bukkit.event.block.BlockDamageAbortEvent event) {
+        strikes.remove(event.getPlayer().getUniqueId());
+    }
+
     private void handlePickantise(BlockBreakEvent event, CustomItemType type) {
-        int radius = type.getMiningRadius();
-        if (radius <= 1) return;
-
-        Block center = event.getBlock();
-        Location centerLoc = center.getLocation();
         Player player = event.getPlayer();
-        Set<Block> blocksToBreak = new HashSet<>();
-
-        float yaw = player.getLocation().getYaw();
-        float pitch = player.getLocation().getPitch();
-
-        int spread = (radius - 1) / 2; // 1 pour 3x3, 2 pour 5x5, 3 pour 7x7
-
-        if (pitch > 45 || pitch < -45) {
-            // Regarde vers le haut ou le bas -> surface horizontale (X,Z)
-            for (int x = -spread; x <= spread; x++) {
-                for (int z = -spread; z <= spread; z++) {
-                    Block targetBlock = centerLoc.clone().add(x, 0, z).getBlock();
-                    if (targetBlock != center && isMineable(targetBlock.getType())) {
-                        blocksToBreak.add(targetBlock);
-                    }
-                }
-            }
-        } else {
-            // Regarde horizontalement -> surface verticale
-            int playerFeetY = player.getLocation().getBlockY();
-            int blockY = centerLoc.getBlockY();
-            int yBottom = playerFeetY - blockY;
-            int yTop = yBottom + (radius - 1);
-
-            float normalizedYaw = (yaw % 360 + 360) % 360;
-
-            if ((normalizedYaw >= 315 || normalizedYaw < 45) || (normalizedYaw >= 135 && normalizedYaw < 225)) {
-                for (int x = -spread; x <= spread; x++) {
-                    for (int y = yBottom; y <= yTop; y++) {
-                        Block targetBlock = centerLoc.clone().add(x, y, 0).getBlock();
-                        if (targetBlock != center && isMineable(targetBlock.getType())) {
-                            blocksToBreak.add(targetBlock);
-                        }
-                    }
-                }
-            } else {
-                for (int z = -spread; z <= spread; z++) {
-                    for (int y = yBottom; y <= yTop; y++) {
-                        Block targetBlock = centerLoc.clone().add(0, y, z).getBlock();
-                        if (targetBlock != center && isMineable(targetBlock.getType())) {
-                            blocksToBreak.add(targetBlock);
-                        }
-                    }
-                }
-            }
+        Strike strike = strikes.remove(player.getUniqueId());
+        int side = type.getMiningRadius();
+        if (side <= 1) return;
+        Block center = event.getBlock();
+        BlockFace face = strike != null && center.equals(strike.block()) ? strike.face() : null;
+        if (face == null) {
+            var hit = player.rayTraceBlocks(8);
+            if (hit != null && center.equals(hit.getHitBlock())) face = hit.getHitBlockFace();
         }
-
-        ItemStack tool = player.getInventory().getItemInMainHand();
-        for (Block block : blocksToBreak) {
-            // Toute la zone est minée pour 1 seule utilisation (décomptée une fois
-            // le coup terminé, dans onBlockBreak) — plus de coût par bloc.
-            breakExtraBlock(player, block, tool);
+        if (face == null || face == BlockFace.SELF) {
+            Location pose = player.getLocation();
+            face = MiningPlane.fallback(pose.getYaw(), pose.getPitch());
+        }
+        var world = center.getWorld();
+        mining.add(player.getUniqueId());
+        try {
+            for (var delta : MiningPlane.neighbors(side, face)) {
+                int y = center.getY() + delta.y();
+                if (y < world.getMinHeight() || y >= world.getMaxHeight()) continue;
+                int x = center.getX() + delta.x(), z = center.getZ() + delta.z();
+                if (!world.isChunkLoaded(x >> 4, z >> 4)) continue;
+                Block target = world.getBlockAt(x, y, z);
+                Material material = target.getType();
+                if (!isMineable(material) || material.getHardness() < 0 || target.getState() instanceof org.bukkit.block.TileState)
+                    continue;
+                if (plugin.getKingdomHeartManager() != null && plugin.getKingdomHeartManager().isHeartBlock(target))
+                    continue;
+                // Paper déclenche BlockBreakEvent pour chaque voisin (claims, patrimoine, warps, autres plugins).
+                // Le bloc central reste entièrement sous le contrôle de l’événement initial.
+                player.breakBlock(target);
+            }
+        } finally {
+            mining.remove(player.getUniqueId());
         }
     }
 
@@ -430,6 +426,7 @@ public class CustomItemListener implements Listener {
         
         CustomItemType type = customItemManager.getCustomItemType(item);
         if (type == CustomItemType.STATIO_LYTRAS) {
+            if (event.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) return;
             if (event.getAction() == org.bukkit.event.block.Action.RIGHT_CLICK_AIR
                     || event.getAction() == org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK) {
                 event.setCancelled(true);
@@ -610,12 +607,15 @@ public class CustomItemListener implements Listener {
         
         if (!cantalameManager.isCantalame(weapon)) return;
         
-        // Ajouter le kill à la Cantalame
+        int previous = cantalameManager.getKillCount(weapon);
         cantalameManager.addKill(weapon, victim);
         
         // Dropper la tête de la victime à l'endroit de sa mort
         dropPlayerHead(victim, victim.getLocation());
-        killer.sendMessage("§6[Cantalame] §7Kill ajouté ! §e" + cantalameManager.getKillCount(weapon) + "/100");
+        int current = cantalameManager.getKillCount(weapon);
+        String status = current > previous ? "Élimination ajoutée" : current >= 100
+                ? "Niveau maximum" : "Limite quotidienne pour cette victime";
+        killer.sendMessage("§6[Cantalame] §7" + status + " · §e" + current + "/100");
     }
 
     private void dropPlayerHead(Player victim, Location location) {
@@ -636,6 +636,7 @@ public class CustomItemListener implements Listener {
 
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
+        strikes.remove(event.getPlayer().getUniqueId());
         lastChevreCheckChunk.remove(event.getPlayer().getUniqueId());
     }
 }

@@ -66,7 +66,7 @@ categories:
     display-name: "&cRedstone & Mécanismes"
     icon: REDSTONE
   - id: GUERRE
-    display-name: "&4Guerre & PvP"
+    display-name: "&4Guerre, siège et PvP"
     icon: TNT
 
 patterns:
@@ -198,3 +198,10 @@ items:
   WITHER_SKELETON_SKULL: {category: GUERRE, buy: 50000, sell-enabled: false, daily-buy-cap: 6}
   ARROW: {category: GUERRE, buy: 60, sell-enabled: false}
   WHITE_BED: {category: GUERRE, buy: 780, sell-enabled: false}
+  # Les kits avec identité Cantale passent uniquement par le bouton Arsenal et /shop siege.
+  SHIELD: {category: GUERRE, buy: 1200, sell-enabled: false}
+  BOW: {category: GUERRE, buy: 900, sell-enabled: false}
+  CROSSBOW: {category: GUERRE, buy: 1800, sell-enabled: false}
+  SPECTRAL_ARROW: {category: GUERRE, buy: 120, sell-enabled: false}
+  FLINT_AND_STEEL: {category: GUERRE, buy: 480, sell-enabled: false}
+  COBWEB: {category: GUERRE, buy: 600, daily-buy-cap: 32, sell-enabled: false}

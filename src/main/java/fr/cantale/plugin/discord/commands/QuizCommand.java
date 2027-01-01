@@ -23,16 +23,20 @@ final class QuizCommand {
                 .setEphemeral(true).addActionRow(buttons).queue();
     }
 
-    static void answer(ButtonInteractionEvent event) {
+    static void answer(ButtonInteractionEvent event, fr.cantale.plugin.discord.DiscordActivity activity) {
         String[] parts = event.getComponentId().split(":");
         try {
             Quiz quiz = Quiz.BANK.get(Integer.parseInt(parts[1]));
             String answer = quiz.choices().get(Integer.parseInt(parts[2]));
             if (!answer.equals(event.getButton().getLabel()) || !event.getMessage().getContentRaw().endsWith(quiz.question()))
                 throw new IllegalArgumentException();
-            String result = quiz.accepts(answer) ? "Bravo !" : "La bonne réponse était **" + quiz.answer() + "**.";
+            boolean correct = quiz.accepts(answer);
+            String result = correct ? "Bravo !" : "La bonne réponse était **" + quiz.answer() + "**.";
             event.editMessage(quiz.question() + "\nTa réponse · " + answer + " · " + result + "\nRejouer avec `/quiz`.")
-                    .setComponents(List.of()).queue();
+                    .setComponents(List.of()).queue(ok -> {
+                        if (activity != null && event.getGuild() != null && !event.getUser().isBot())
+                            activity.quiz(event.getMessageIdLong(), event.getUser().getId(), correct, System.currentTimeMillis());
+                    });
         } catch (IllegalArgumentException | IndexOutOfBoundsException error) {
             event.reply("Question expirée. Relance `/quiz`.").setEphemeral(true).queue();
         }

@@ -20,6 +20,22 @@ public final class SiegeKitItems {
         return new NamespacedKey(plugin, PDC_KEY);
     }
 
+    public static void buy(CantalePlugin plugin, org.bukkit.entity.Player player, SiegeKitType type) {
+        var inv = player.getInventory();
+        int slot = inv.firstEmpty();
+        if (slot < 0) {
+            player.sendMessage("§cLibère un emplacement avant l’achat. Aucun débit.");
+            return;
+        }
+        var item = create(plugin, type);
+        if (!plugin.getEconomyManager().withdraw(player.getUniqueId(), type.price())) {
+            player.sendMessage("§cPaiement refusé · " + type.price() + " Cantox requis.");
+            return;
+        }
+        inv.setItem(slot, item);
+        player.sendMessage("§a" + type.display() + " acheté · §6−" + type.price() + " Cantox");
+    }
+
     public static ItemStack create(CantalePlugin plugin, SiegeKitType type) {
         ItemStack item = new ItemStack(type.material());
         ItemMeta meta = item.getItemMeta();
@@ -28,6 +44,7 @@ public final class SiegeKitItems {
             meta.setLore(List.of("§7Kit de siège Cantale", "§8" + type.id()));
             meta.getPersistentDataContainer().set(key(plugin), PersistentDataType.STRING, type.id());
             if (type == SiegeKitType.BATTERING_RAM) {
+                meta.setMaxStackSize(1);
                 meta.getPersistentDataContainer().set(
                         new NamespacedKey(plugin, RAM_CHARGES), PersistentDataType.INTEGER, 3);
                 meta.setLore(List.of("§7Canalisation sur un mur ennemi", "§7Charges : §e3"));

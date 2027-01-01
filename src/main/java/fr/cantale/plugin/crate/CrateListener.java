@@ -14,10 +14,17 @@ import org.bukkit.event.player.PlayerInteractEvent;
  */
 public class CrateListener implements Listener {
 
+    private final CrateManager manager;
     private final CrateInteractionHandler interactions;
 
     public CrateListener(CantalePlugin plugin, CrateManager crateManager) {
+        this.manager = crateManager;
         this.interactions = new CrateInteractionHandler(plugin, crateManager);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onQuit(org.bukkit.event.player.PlayerQuitEvent event) {
+        manager.finishNow(event.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.HIGH)

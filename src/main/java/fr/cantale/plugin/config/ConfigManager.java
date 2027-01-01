@@ -147,7 +147,7 @@ public class ConfigManager {
     }
 
     public int getMinMembersCreate() {
-        return config.getInt("factions.min-members-create", 2);
+        return Math.max(1, config.getInt("factions.min-members-create", 1));
     }
 
     public int getStartChunks() {

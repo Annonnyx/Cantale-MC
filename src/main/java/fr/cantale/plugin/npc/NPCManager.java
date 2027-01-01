@@ -10,6 +10,9 @@ import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Villager;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mannequin;
+import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.HashMap;
@@ -106,20 +109,89 @@ public class NPCManager {
             plugin.getLogger().warning("NPC #" + npc.getId() + " sans monde chargé.");
             return;
         }
-        loc.getWorld().spawn(loc, Villager.class, villager -> {
-            villager.setAI(false);
-            villager.setInvulnerable(true);
-            villager.setSilent(true);
-            villager.setPersistent(true);
-            villager.setRemoveWhenFarAway(false);
-            villager.setCollidable(false);
-            villager.setCustomNameVisible(true);
-            villager.setCustomName(ChatColor.translateAlternateColorCodes('&', "&6" + npc.getName()));
-            villager.getPersistentDataContainer().set(typeKey, PersistentDataType.STRING,
-                    npc.getType() == null ? "guide" : npc.getType().toLowerCase(Locale.ROOT));
-            villager.getPersistentDataContainer().set(new NamespacedKey(plugin, "hub_npc_id"),
-                    PersistentDataType.INTEGER, npc.getId());
-        });
+        if (npc.getId() <= 0) return;
+        // Réutiliser les informations SQL et éliminer les anciennes copies persistantes au même point.
+        despawn(npc);
+        String skin = npc.getSkin();
+        if (skin != null && skin.startsWith("player:") && validProfile(skin.substring(7))) {
+            loc.getWorld().spawn(loc, Mannequin.class, mannequin -> {
+                identify(npc, mannequin);
+                mannequin.setImmovable(true);
+                mannequin.setDescription(null);
+                mannequin.setProfile(ResolvableProfile.resolvableProfile().name(skin.substring(7)).build());
+            });
+        } else {
+            loc.getWorld().spawn(loc, Villager.class, villager -> {
+                identify(npc, villager);
+                villager.setAI(false);
+                villager.setRemoveWhenFarAway(false);
+                villager.setVillagerType(switch (npc.getType()) {
+                    case "quetes", "events" -> Villager.Type.TAIGA;
+                    case "guide" -> Villager.Type.SNOW;
+                    case "shop", "couronnes" -> Villager.Type.DESERT;
+                    case "hdv" -> Villager.Type.SAVANNA;
+                    case "wanted" -> Villager.Type.SWAMP;
+                    default -> Villager.Type.PLAINS;
+                });
+                villager.setProfession(switch (npc.getType()) {
+                    case "quetes" -> Villager.Profession.CARTOGRAPHER;
+                    case "collections" -> Villager.Profession.LIBRARIAN;
+                    case "events" -> Villager.Profession.ARMORER;
+                    case "wanted" -> Villager.Profession.WEAPONSMITH;
+                    case "shop" -> Villager.Profession.FARMER;
+                    case "hdv" -> Villager.Profession.LEATHERWORKER;
+                    case "couronnes" -> Villager.Profession.CLERIC;
+                    default -> Villager.Profession.FLETCHER;
+                });
+            });
+        }
+    }
+
+    private void identify(NPC npc, LivingEntity entity) {
+        entity.setInvulnerable(true);
+        entity.setSilent(true);
+        entity.setPersistent(true);
+        entity.setCollidable(false);
+        entity.setGravity(false);
+        entity.setCustomNameVisible(true);
+        entity.setCustomName(ChatColor.translateAlternateColorCodes('&', "&6" + npc.getName()));
+        entity.getPersistentDataContainer().set(typeKey, PersistentDataType.STRING,
+                npc.getType() == null ? "guide" : npc.getType().toLowerCase(Locale.ROOT));
+        entity.getPersistentDataContainer().set(new NamespacedKey(plugin, "hub_npc_id"), PersistentDataType.INTEGER, npc.getId());
+    }
+
+    public static boolean validProfile(String name) {
+        return name != null && name.matches("[a-zA-Z0-9_]{3,16}");
+    }
+
+    private NPC managed(Player player, int id) {
+        NPC npc = loadedNPCs.get(id);
+        if (npc != null && "hub".equals(npc.getOwnerUuid())) return npc;
+        player.sendMessage("§cPNJ du Hub introuvable. Utilise /npc list.");
+        return null;
+    }
+
+    public void skin(Player player, int id, String profile) {
+        NPC npc = managed(player, id);
+        if (npc == null) return;
+        boolean reset = profile.equalsIgnoreCase("reset");
+        if (!reset && !validProfile(profile)) {
+            player.sendMessage("§cUtilise le pseudo Java d’un joueur ou reset.");
+            return;
+        }
+        String skin = reset ? "default" : "player:" + profile;
+        try (var conn = plugin.getDatabaseManager().getConnection();
+             var stmt = conn.prepareStatement("UPDATE npcs SET skin=? WHERE id=? AND owner_uuid='hub'")) {
+            stmt.setString(1, skin);
+            stmt.setInt(2, id);
+            if (stmt.executeUpdate() != 1) { player.sendMessage("§cPNJ indisponible."); return; }
+            npc.setSkin(skin);
+            spawnNPC(npc);
+            player.sendMessage("§aApparence #" + id + " · " + (reset ? "tenue du métier" : profile));
+        } catch (java.sql.SQLException e) {
+            player.sendMessage("§cImpossible d’enregistrer l’apparence.");
+            plugin.getLogger().warning("[PNJ] " + e.getMessage());
+        }
     }
 
     public void ensureHubNpcs() {
@@ -136,7 +208,9 @@ public class NPCManager {
         Location spawn = hub.getSpawnLocation().clone().add(0.5, 0, 0.5);
         int i = 0;
         for (String type : HUB_TYPES) {
-            Location loc = spawn.clone().add((i % 4) * 2 - 3, 0, (i / 4) * 2 + 3);
+            var layout = HubLayout.position(i);
+            Location loc = spawn.clone().add(layout.dx(), 0, layout.dz());
+            loc.setYaw(layout.yaw());
             NPC npc = new NPC(0, displayName(type), "hub", type, loc, "default");
             saveNPC(npc);
             spawnNPC(npc);
@@ -151,8 +225,13 @@ public class NPCManager {
             player.sendMessage("§8[§6PNJ§8] §cType inconnu. " + String.join(", ", HUB_TYPES));
             return false;
         }
+        if (!WorldTopology.HUB.equals(player.getWorld().getName())) {
+            player.sendMessage("§cPlace-toi dans le Hub.");
+            return false;
+        }
         NPC npc = new NPC(0, name, "hub", normalized, player.getLocation(), "default");
         saveNPC(npc);
+        if (npc.getId() <= 0) { player.sendMessage("§cCréation refusée."); return false; }
         spawnNPC(npc);
         player.sendMessage("§8[§6PNJ§8] §aPNJ §e" + name + " §acréé.");
         return true;
@@ -164,12 +243,12 @@ public class NPCManager {
             player.sendMessage("§8[§6PNJ§8] §cAucun PNJ proche.");
             return false;
         }
-        despawn(npc);
         String sql = "DELETE FROM npcs WHERE id = ?";
         try (java.sql.Connection conn = plugin.getDatabaseManager().getConnection();
              java.sql.PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, npc.getId());
             stmt.executeUpdate();
+            despawn(npc);
             loadedNPCs.remove(npc.getId());
             player.sendMessage("§8[§6PNJ§8] §aPNJ retiré.");
             return true;
@@ -179,14 +258,16 @@ public class NPCManager {
         }
     }
 
-    public boolean moveNearest(Player player) {
-        NPC npc = nearest(player);
+    public boolean move(Player player, int id) {
+        if (!WorldTopology.HUB.equals(player.getWorld().getName())) {
+            player.sendMessage("§cPlace-toi au point d’arrivée dans le Hub.");
+            return false;
+        }
+        NPC npc = id == 0 ? nearest(player) : managed(player, id);
         if (npc == null) {
             player.sendMessage("§8[§6PNJ§8] §cAucun PNJ proche.");
             return false;
         }
-        despawn(npc);
-        npc.setLocation(player.getLocation());
         String sql = "UPDATE npcs SET world = ?, x = ?, y = ?, z = ?, yaw = ?, pitch = ? WHERE id = ?";
         try (java.sql.Connection conn = plugin.getDatabaseManager().getConnection();
              java.sql.PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -197,7 +278,9 @@ public class NPCManager {
             stmt.setFloat(5, player.getLocation().getYaw());
             stmt.setFloat(6, player.getLocation().getPitch());
             stmt.setInt(7, npc.getId());
-            stmt.executeUpdate();
+            if (stmt.executeUpdate() != 1) return false;
+            despawn(npc);
+            npc.setLocation(player.getLocation());
             spawnNPC(npc);
             player.sendMessage("§8[§6PNJ§8] §aPNJ déplacé.");
             return true;
@@ -218,14 +301,13 @@ public class NPCManager {
             player.sendMessage("§8[§6PNJ§8] §cType inconnu.");
             return false;
         }
-        npc.setType(normalized);
         String sql = "UPDATE npcs SET type = ? WHERE id = ?";
         try (java.sql.Connection conn = plugin.getDatabaseManager().getConnection();
              java.sql.PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, normalized);
             stmt.setInt(2, npc.getId());
-            stmt.executeUpdate();
-            despawn(npc);
+            if (stmt.executeUpdate() != 1) return false;
+            npc.setType(normalized);
             spawnNPC(npc);
             player.sendMessage("§8[§6PNJ§8] §aAction : §e" + normalized);
             return true;
@@ -256,7 +338,7 @@ public class NPCManager {
         NPC best = null;
         double bestDist = 16;
         for (NPC npc : loadedNPCs.values()) {
-            if (npc.getLocation() == null || npc.getLocation().getWorld() == null) {
+            if (!"hub".equals(npc.getOwnerUuid()) || npc.getLocation() == null || npc.getLocation().getWorld() == null) {
                 continue;
             }
             if (!npc.getLocation().getWorld().equals(player.getWorld())) {
@@ -276,13 +358,17 @@ public class NPCManager {
             return;
         }
         NamespacedKey idKey = new NamespacedKey(plugin, "hub_npc_id");
-        for (Entity entity : npc.getLocation().getWorld().getNearbyEntities(npc.getLocation(), 2, 2, 2)) {
-            if (!(entity instanceof Villager villager)) {
-                continue;
-            }
-            Integer id = villager.getPersistentDataContainer().get(idKey, PersistentDataType.INTEGER);
-            if (id != null && id == npc.getId()) {
-                villager.remove();
+        for (Entity entity : npc.getLocation().getChunk().getEntities()) {
+            Integer id = entity.getPersistentDataContainer().get(idKey, PersistentDataType.INTEGER);
+            if (id == null) continue;
+            // Une ancienne création sans clef SQL a laissé des doublons d’identifiant 0.
+            // Seuls les villageois de service Cantale de ce point peuvent être repris.
+            boolean legacy = id == 0 && entity instanceof Villager && "hub".equals(npc.getOwnerUuid())
+                    && WorldTopology.HUB.equals(entity.getWorld().getName())
+                    && entity.getPersistentDataContainer().has(typeKey, PersistentDataType.STRING)
+                    && entity.getLocation().distanceSquared(npc.getLocation()) < 0.25;
+            if (id == npc.getId() || legacy) {
+                entity.remove();
             }
         }
     }
@@ -294,7 +380,7 @@ public class NPCManager {
             case "collections" -> "Archiviste";
             case "guide" -> "Guide";
             case "hdv" -> "Commissaire HDV";
-            case "events" -> "Maître des events";
+            case "events" -> "Maître des événements";
             case "wanted" -> "Chasseur de primes";
             case "couronnes" -> "Changeur";
             default -> type;
@@ -348,7 +434,7 @@ public class NPCManager {
             return false;
         }
 
-        if (!npc.getOwnerUuid().equals(player.getUniqueId().toString())) {
+        if (!"hub".equals(npc.getOwnerUuid()) && !npc.getOwnerUuid().equals(player.getUniqueId().toString())) {
             player.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cCe NPC ne vous appartient pas."));
             return false;
         }
@@ -360,6 +446,7 @@ public class NPCManager {
             stmt.setInt(1, npcId);
             stmt.executeUpdate();
             
+            despawn(npc);
             loadedNPCs.remove(npcId);
             player.sendMessage(ChatColor.translateAlternateColorCodes('&', "&aNPC supprimé avec succès."));
             return true;
@@ -372,21 +459,18 @@ public class NPCManager {
     /**
      * Liste les NPCs d'un joueur
      */
+    public List<String> hubIds() {
+        return loadedNPCs.values().stream().filter(n -> "hub".equals(n.getOwnerUuid()))
+                .map(NPC::getId).sorted().map(String::valueOf).toList();
+    }
+
     public void listNPCs(Player player) {
-        UUID uuid = player.getUniqueId();
-        player.sendMessage(ChatColor.translateAlternateColorCodes('&', "&6=== Vos NPCs ==="));
-        
-        int count = 0;
-        for (NPC npc : loadedNPCs.values()) {
-            if (npc.getOwnerUuid().equals(uuid.toString())) {
-                count++;
-                player.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-                    "&e#" + npc.getId() + " &7- " + npc.getName() + " &7(" + npc.getType() + ")"));
-            }
-        }
-        
-        if (count == 0) {
-            player.sendMessage(ChatColor.translateAlternateColorCodes('&', "&7Vous n'avez aucun NPC."));
+        player.sendMessage("§6PNJ du Hub · /npc move <id> · /npc skin <id> <pseudo|reset>");
+        for (var npc : loadedNPCs.values()) {
+            if (!"hub".equals(npc.getOwnerUuid())) continue;
+            var at = npc.getLocation();
+            player.sendMessage("§e#" + npc.getId() + " " + npc.getName() + " §7· " + npc.getType() + " · "
+                    + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ() + " · " + npc.getSkin());
         }
     }
 

@@ -1227,7 +1227,7 @@ public class SlashCommandManager extends ListenerAdapter {
     public void onButtonInteraction(@NotNull ButtonInteractionEvent event) {
         if (event.getGuild() != null && event.getGuild().getIdLong() != config.getGuildId()) return;
         if (event.getGuild() != null && event.getComponentId().startsWith("quiz:")) {
-            QuizCommand.answer(event);
+            QuizCommand.answer(event, plugin.getDiscordBot().activity());
             return;
         }
         if (event.getGuild() != null && event.getComponentId().startsWith("feedback:")) {

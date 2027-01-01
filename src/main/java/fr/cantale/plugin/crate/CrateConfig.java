@@ -117,6 +117,7 @@ public class CrateConfig {
         loadStation(yaml.getConfigurationSection("altar"), altarLocations, altarBlocks,
                 List.of(Material.BEACON, Material.ENCHANTING_TABLE));
 
+        loadHubStations();
         plugin.getLogger().info("[Crate] Config chargée — mailbox=" + mailboxLocations.size()
                 + " chest=" + chestLocations.size()
                 + " fountainZones=" + fountainZones.size()
@@ -258,6 +259,83 @@ public class CrateConfig {
     }
 
     // ─── Mailbox (VOTE) ───
+
+    private org.bukkit.NamespacedKey stationKey(CrateType type) {
+        return new org.bukkit.NamespacedKey(plugin, "station_" + type.name().toLowerCase(Locale.ROOT));
+    }
+
+    private org.bukkit.World hub() {
+        return plugin.getServer().getWorld(fr.cantale.plugin.world.WorldTopology.HUB);
+    }
+
+    private int[] station(CrateType type) {
+        World hub = hub();
+        return hub == null ? null : hub.getPersistentDataContainer().get(stationKey(type),
+                org.bukkit.persistence.PersistentDataType.INTEGER_ARRAY);
+    }
+
+    /** Le point choisi en jeu prime sur les emplacements du fichier pour cette seule rareté. */
+    private void loadHubStations() {
+        for (CrateType type : CrateType.values()) {
+            int[] xyz = station(type);
+            if (xyz == null || xyz.length != 3 || type == CrateType.LEGENDARY) continue;
+            var point = new CrateLocation(hub().getName(), xyz[0], xyz[1], xyz[2], type.getDisplayName());
+            var locations = switch (type) {
+                case VOTE -> mailboxLocations;
+                case RARE -> chestLocations;
+                case EPIC -> altarLocations;
+                case MYTHIC -> {
+                    fountainZones.clear();
+                    fountainRadius = 3.0;
+                    yield fountainLocations;
+                }
+                default -> throw new IllegalStateException();
+            };
+            locations.clear();
+            locations.add(point);
+        }
+    }
+
+    public String describeStation(CrateType type) {
+        int[] xyz = station(type);
+        String at = xyz != null && xyz.length == 3 ? "Hub " + xyz[0] + " " + xyz[1] + " " + xyz[2] : switch (type) {
+            case VOTE -> hasMailboxLocations() ? "crate.yml" : "tout tonneau ou métier à tisser";
+            case RARE -> hasChestLocations() ? "crate.yml" : "clic droit libre";
+            case EPIC -> hasAltarLocations() ? "crate.yml" : "toute balise ou table d’enchantement";
+            case MYTHIC -> hasFountainRestriction() ? "crate.yml" : "toute eau ou chaudron rempli";
+            case LEGENDARY -> "clic droit direct · ticket Discord";
+        };
+        return type.getItemName() + " §7· " + at;
+    }
+
+    public String selectStation(CrateType type, Block target, boolean reset) {
+        var world = hub();
+        if (world == null || type == CrateType.LEGENDARY) return "§cAucune station pour ce type.";
+        var store = world.getPersistentDataContainer();
+        if (reset) {
+            store.remove(stationKey(type));
+        } else {
+            if (target == null || target.getWorld() != world) return "§cVise le bloc dans le Hub à 6 blocs maximum.";
+            Material mat = target.getType();
+            boolean valid = switch (type) {
+                case VOTE -> mailboxBlocks.contains(mat);
+                case RARE -> chestBlocks.contains(mat);
+                case EPIC -> altarBlocks.contains(mat);
+                case MYTHIC -> mat == Material.WATER || mat == Material.BUBBLE_COLUMN || mat == Material.WATER_CAULDRON;
+                default -> false;
+            };
+            if (!valid) return "§cBloc incompatible. " + type.getUsageHint();
+            if (target.getBlockData() instanceof org.bukkit.block.data.type.Chest chest
+                    && chest.getType() != org.bukkit.block.data.type.Chest.Type.SINGLE)
+                return "§cUtilise un coffre simple pour le Trésor Public.";
+            if (target.getState() instanceof org.bukkit.block.Container container && !container.getInventory().isEmpty())
+                return "§cChoisis un conteneur vide.";
+            store.set(stationKey(type), org.bukkit.persistence.PersistentDataType.INTEGER_ARRAY,
+                    new int[]{target.getX(), target.getY(), target.getZ()});
+        }
+        load();
+        return describeStation(type);
+    }
 
     public boolean hasMailboxLocations() {
         return !mailboxLocations.isEmpty();

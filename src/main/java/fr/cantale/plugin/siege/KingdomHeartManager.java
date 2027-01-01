@@ -31,6 +31,10 @@ public final class KingdomHeartManager {
 
     public record Heart(int factionId, String world, int x, int y, int z, int hp, int maxHp,
                         long destroyedAt, long breachUntil) {
+        boolean withinReach(String dimension, int originX, int originY, int originZ) {
+            return destroyedAt <= 0 && world.equals(dimension) && Math.abs(x - originX) <= 4
+                    && Math.abs(y - originY) <= 4 && Math.abs(z - originZ) <= 4;
+        }
     }
 
     private final CantalePlugin plugin;

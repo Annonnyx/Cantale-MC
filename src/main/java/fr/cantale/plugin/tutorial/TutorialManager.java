@@ -88,7 +88,7 @@ public class TutorialManager {
     private void sendTutorialStep(Player player, int progress) {
         String message = getTutorialMessage(progress);
         player.sendMessage(ChatColor.translateAlternateColorCodes('&',
-                "&6=== GUIDE CANTALE ==="));
+                "&6&lGuide Cantale &f" + (progress / 10 + 1) + "/10"));
         player.sendMessage(ChatColor.translateAlternateColorCodes('&', message));
         String[] topics = {"welcome", "mondes", "royaume_create", "royaume_claim", "money",
                 "mort_respawn", "prestige", "royaume_war", "events", "mc_mods"};
@@ -100,30 +100,30 @@ public class TutorialManager {
                 "&e/guide next &7pour continuer · &e/guide skip &7pour passer"));
     }
 
-    private String getTutorialMessage(int progress) {
+    static String getTutorialMessage(int progress) {
         switch (progress) {
             case 0:
-                return "&1&lBienvenue sur Cantale !\n&8Serveur survie / royaumes, chill-compétitif.\n&8Hub, PNJ, &3/cantale&8. Respawn libre.";
+                return "&e&lBienvenue sur Cantale !\n&fServeur survie / royaumes, chill-compétitif.\n&fHub, PNJ, &b/cantale&f. Respawn libre.";
             case 10:
-                return "&1&lLes quatre mondes\n&8Hub, Build, Ressources, Warzone.\n&8Ouvre &3/mondes&8. &3/rtp &8seulement Build ou Ressources.";
+                return "&e&lLes quatre mondes\n&fHub, Build, Ressources, Warzone.\n&fOuvre &b/mondes&f. &b/rtp &fseulement Build ou Ressources.";
             case 20:
-                return "&1&lLes Royaumes\n&8Crée avec &3/r create <nom> &8(2 joueurs) ou rejoins sur invitation.\n&8Chat : &3/rc&8. Menu : &3/r&8.";
+                return "&e&lLes Royaumes\n&fCrée avec &b/r create <nom> &fou rejoins sur invitation.\n&fChat : &b/rc&f. Menu : &b/r&f.";
             case 30:
-                return "&1&lClaims\n&8Monde Build : &3/r claim&8, &3/r map&8.\n&8Claim renforcé : &3/r claimrenforce&8. Home de royaume : &3/r sethome&8.";
+                return "&e&lClaims\n&fMonde Build : &b/r claim&f, &b/r map&f.\n&fClaim renforcé : &b/r claimrenforce&f. Home de royaume : &b/r sethome&f.";
             case 40:
-                return "&1&lÉconomie\n&8Cantox : &3/shop&8, &3/sell&8, &3/ah&8, &3/trade&8, &3/daily&8.\n&8Couronnes : boutique cosmétique, jamais des Cantox.";
+                return "&e&lÉconomie\n&fCantox : &b/shop&f, &b/sell&f, &b/ah&f, &b/trade <joueur>&f, &b/daily&f.\n&fCouronnes : boutique cosmétique, jamais des Cantox.";
             case 50:
-                return "&1&lWarzone\n&8PvP forcé, loot au tueur. Un kill peut ouvrir un casus belli.\n&8Pas de claim en Warzone.";
+                return "&e&lWarzone\n&fPvP actif. Le vainqueur peut récupérer ton équipement.\n&fPas de claim en Warzone.";
             case 60:
-                return "&1&lPrestige\n&8Prestige joueur et prestige royaume.\n&8Les quatre classements : PvP, Build, Économie, Events. &3/top&8.";
+                return "&e&lPrestige\n&f&b/prestige&f : points, quêtes rares, collections et Cantox.\n&fLes quatre classements : PvP, Build, Économie, Événements. &b/top&f.";
             case 70:
-                return "&1&lGuerre et siège\n&8Guerre déclarée par les joueurs. Assaut 18h–22h.\n&8Kit de siège, Cœur de royaume. Staff arbitre.";
+                return "&e&lGuerre et siège\n&fGuerre déclarée par les joueurs. Assaut 18h–22h.\n&f&b/shop siege&f pour le bélier, les TNT et le cœur.";
             case 80:
-                return "&1&lEvents\n&8Mini-jeux du soir, tournois, &3/vote&8, caisses.\n&8Quêtes : &3/quetes&8. Collections : &3/collections&8.";
+                return "&e&lÉvénements\n&fMini-jeux du soir, tournois, &b/vote&f, caisses.\n&fQuêtes : &b/quetes&f. Collections : &b/collections&f.";
             case 90:
-                return "&1&lRègles\n&8Pas de cheat. Minimaps tierces interdites.\n&8Bedrock supporté. Mod Fabric optionnel.\n&3Tu y es presque !";
+                return "&e&lRègles\n&fPas de cheat. Minimaps tierces interdites.\n&fBedrock supporté. Mod Fabric optionnel.\n&bTu y es presque !";
             default:
-                return "&3&lFélicitations !";
+                return "&b&lFélicitations !";
         }
     }
 }

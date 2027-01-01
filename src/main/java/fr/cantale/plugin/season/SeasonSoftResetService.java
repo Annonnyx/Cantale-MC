@@ -125,8 +125,9 @@ public final class SeasonSoftResetService {
     }
 
     private void resetPrestige() {
-        exec("UPDATE player_prestige SET points = 0");
-        exec("UPDATE factions SET prestige = 0");
+        exec("UPDATE player_prestige SET points = 0, pending_points = 0");
+        exec("UPDATE players SET prestige_crown_tier = 0");
+        exec("UPDATE factions SET prestige = 0, prestige_pending = 0");
     }
 
     private void resetRankings() {

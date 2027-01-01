@@ -13,13 +13,19 @@ public record GeneratedQuest(
         QuestPeriod period,
         QuestScope scope,
         int bonusCantox,
-        int bonusLives
+        int bonusLives,
+        boolean rare
 ) {
+    public GeneratedQuest(String id, String templateId, String title, QuestObjectiveType objective,
+                          String targetKey, int amount, QuestPeriod period, QuestScope scope,
+                          int bonusCantox, int bonusLives) {
+        this(id, templateId, title, objective, targetKey, amount, period, scope, bonusCantox, bonusLives, false);
+    }
     public String serialize() {
         return String.join("\t",
                 id, templateId, title, objective.name(), targetKey,
                 Integer.toString(amount), period.name(), scope.name(),
-                Integer.toString(bonusCantox), Integer.toString(bonusLives));
+                Integer.toString(bonusCantox), Integer.toString(bonusLives), Boolean.toString(rare));
     }
 
     public static GeneratedQuest deserialize(String line) {
@@ -33,7 +39,7 @@ public record GeneratedQuest(
                 QuestPeriod.valueOf(p[6]),
                 QuestScope.valueOf(p[7]),
                 Integer.parseInt(p[8]),
-                Integer.parseInt(p[9])
+                Integer.parseInt(p[9]), p.length >= 11 && Boolean.parseBoolean(p[10])
         );
     }
 }

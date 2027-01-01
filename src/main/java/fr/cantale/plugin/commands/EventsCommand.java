@@ -31,8 +31,16 @@ public class EventsCommand implements CommandExecutor, TabCompleter {
                 destinations.execute(player, args, true);
             }
             sender.sendMessage("§8[§6Events§8] §7" + (games == null ? "Moteur indisponible." : games.statusLine()));
-            sender.sendMessage("§7/events join [nom] · spectate · leave · pari");
-            if (destinations.admin(sender)) sender.sendMessage("§b/events start <type> [tournoi] [nom] · /events stop");
+            sender.sendMessage("§7/events join §f· jouer  §7/events spectate §f· regarder  §7/events leave §f· quitter");
+            sender.sendMessage("§7/events tp <nom> §f· inscrit aussi si le mini-jeu utilise ce point.");
+            sender.sendMessage("§7/events pari §f· consulter les paris");
+            if (destinations.admin(sender)) {
+                sender.sendMessage("§b/events create <nom> [rayon] §7· Crée un point ouvert ici.");
+                sender.sendMessage("§b/events setspawn <nom> §7· /events pvp <nom> <rayon sans PvP>");
+                sender.sendMessage("§b/events info <nom> §7· open / close / delete <nom>");
+                sender.sendMessage("§b/events start <type> [tournoi] [nom] §7· /events stop");
+                sender.sendMessage("§7Exemple · /events start parkour Course");
+            }
             return true;
         }
         String sub = args[0].toLowerCase(Locale.ROOT);

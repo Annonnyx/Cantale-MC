@@ -75,9 +75,9 @@ public class CustomItemManager {
         } else if (type.isGardeArmor()) {
             addGardeArmorLore(type, meta, lore);
         } else if (type.isStatioLytras()) {
-            lore.add(ChatColor.AQUA + "Clic droit : vol libre 15 min");
+            lore.add(ChatColor.AQUA + "Clic droit · 15 min de vol dans tes claims");
             lore.add(ChatColor.GRAY + "Consommable, non équipable");
-            lore.add(ChatColor.DARK_GRAY + "Le temps s'ajoute si un vol est déjà actif");
+            lore.add(ChatColor.DARK_GRAY + "Temps cumulable · /fly temps · hors combat");
         }
 
         // Compteur d'utilisations posé dès la création (seule jauge de l'outil).
@@ -229,6 +229,17 @@ public class CustomItemManager {
         );
 
         item.setItemMeta(meta);
+        if (type.isGardeArmor()) equipGardeModel(item);
+    }
+
+    // Conserve les propriétés vanilla du composant (emplacement, son, durabilité…).
+    static boolean equipGardeModel(ItemStack item) {
+        var key = io.papermc.paper.datacomponent.DataComponentTypes.EQUIPPABLE;
+        var current = item.getData(key);
+        var asset = new org.bukkit.NamespacedKey("cantale", "garde");
+        if (current == null || asset.equals(current.assetId())) return false;
+        item.setData(key, current.toBuilder().assetId(asset).build());
+        return true;
     }
 
     /** Résumé FR des enchantements réellement présents sur la meta (jamais inventé). */
@@ -475,7 +486,7 @@ public class CustomItemManager {
     /**
      * Get the CustomModelData ID for resource pack texture overrides.
      */
-    private int getCustomModelData(CustomItemType type) {
+    public static int getCustomModelData(CustomItemType type) {
         return switch (type) {
             case PICKANTAXE_IRON_1X1 -> 1001;
             case PICKANTAXE_IRON_3X3 -> 1002;
