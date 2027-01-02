@@ -675,11 +675,12 @@ public class SlashCommandManager extends ListenerAdapter {
         plugin.runAsync(() -> {
             try (java.sql.Connection conn = plugin.getDatabaseManager().getConnection();
                  java.sql.PreparedStatement stmt = conn.prepareStatement(
-                     "SELECT balance, kills, deaths FROM players WHERE LOWER(username) = LOWER(?)")) {
+                     "SELECT "+fr.cantale.plugin.database.WealthPrivacy.MASKED+", kills, deaths FROM players WHERE LOWER(username) = LOWER(?)")) {
                 stmt.setString(1, name);
                 java.sql.ResultSet rs = stmt.executeQuery();
                 if (rs.next()) {
                     double balance = rs.getDouble("balance");
+                    boolean hidden=rs.wasNull();
                     int kills = rs.getInt("kills");
                     int deaths = rs.getInt("deaths");
                     double kd = deaths > 0 ? (double) kills / deaths : kills;
@@ -687,7 +688,7 @@ public class SlashCommandManager extends ListenerAdapter {
                     EmbedBuilder embed = new EmbedBuilder()
                         .setColor(Color.BLUE)
                         .setTitle("🎮 Profil — " + name)
-                        .addField("💰 Cantox", String.format("%.0f", balance), true)
+                        .addField("💰 Cantox", hidden?"Privée":String.format("%.0f", balance), true)
                         .addField("⚔️ Kills", String.valueOf(kills), true)
                         .addField("💀 Deaths", String.valueOf(deaths), true)
                         .addField("📊 K/D", String.format("%.2f", kd), true)
@@ -771,7 +772,8 @@ public class SlashCommandManager extends ListenerAdapter {
                 default -> Color.GREEN;
             };
 
-            String sql = "SELECT username, " + column + " FROM players"
+            String sql = "SELECT username, " + column + " FROM "
+                    + (column.equals("balance")?fr.cantale.plugin.database.WealthPrivacy.PUBLIC_PLAYERS:"players")
                     + PublicRankingExclusions.whereExclude("username", "uuid")
                     + " ORDER BY " + column + " DESC LIMIT 10";
             java.util.List<String> lines = new java.util.ArrayList<>();

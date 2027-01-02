@@ -88,15 +88,8 @@ public class RankManager {
         fr.cantale.plugin.custom.CustomItemManager itemManager = plugin.getCustomItemManager();
         org.bukkit.inventory.ItemStack vieItem = itemManager.createCustomItem(fr.cantale.plugin.custom.CustomItemType.VIE);
 
-        // Give items to player (drop if inventory full)
-        for (int i = 0; i < livesCount; i++) {
-            if (player.getInventory().firstEmpty() != -1) {
-                player.getInventory().addItem(vieItem.clone());
-            } else {
-                player.getWorld().dropItemNaturally(player.getLocation(), vieItem.clone());
-            }
-        }
-
+        fr.cantale.plugin.crate.RewardReserve.give(plugin,player,"Prime mensuelle",
+                java.util.Collections.nCopies(livesCount,vieItem));
         setLastMonthlyLivesClaim(player.getUniqueId(), currentMonth);
         return livesCount;
     }

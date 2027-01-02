@@ -39,7 +39,9 @@ public final class KingdomPrestigeUI extends BaseUI {
         if (offer == null) { setItem(22, Material.BEACON, "§aRang maximum atteint"); return; }
         setItem(10, Material.EXPERIENCE_BOTTLE, "§6Prestige du royaume", progress(state.total(), offer.points()),
                 "§7Une quête de royaume gagnée rapporte 50 points.");
-        setIcon(12, MenuIcons.money(), "§6Banque du royaume", progress((long) state.bank(), offer.cost()),
+        setIcon(12, MenuIcons.money(), "§6Banque du royaume", plugin.getFactionPermissionManager()
+                .hasPermission(faction,player.getUniqueId(),fr.cantale.plugin.factions.permissions.FactionPermission.INFO_BANK)
+                ? progress((long) state.bank(), offer.cost()) : "§7Solde privé",
                 "§7Paiement en Cantox à la confirmation.");
         setItem(14, Material.GRASS_BLOCK, "§6Territoire", progress(state.claims(), offer.claims()), "§7Chunks revendiqués");
         setItem(16, Material.WRITABLE_BOOK, "§6Quêtes longues gagnées", progress(state.longWins(), offer.longWins()),

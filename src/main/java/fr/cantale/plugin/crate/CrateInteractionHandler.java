@@ -36,6 +36,10 @@ public final class CrateInteractionHandler {
     }
 
     public void handleInteract(PlayerInteractEvent event) {
+        if (plugin.getMinigameManager()!=null && plugin.getMinigameManager().isInEvent(event.getPlayer().getUniqueId())) {
+            if(crateManager.isCrateItem(event.getItem())) denyVanillaUse(event);
+            return;
+        }
         if (event.getHand() != EquipmentSlot.HAND) {
             if (crateManager.getCrateConfig().isConfiguredTreasureChest(event.getClickedBlock())
                     || crateManager.isCrateItem(event.getItem())) denyVanillaUse(event);
@@ -69,6 +73,12 @@ public final class CrateInteractionHandler {
 
         CrateType type = crateManager.getCrateType(item);
         if (type == null) {
+            return;
+        }
+
+        if (player.isSneaking() && (type == CrateType.VOTE || type == CrateType.RARE || type == CrateType.EPIC)) {
+            denyVanillaUse(event);
+            crateManager.openStack(player, clicked);
             return;
         }
 
@@ -122,6 +132,11 @@ public final class CrateInteractionHandler {
 
     private void handleRareChest(PlayerInteractEvent event, Player player, ItemStack item, CrateType type) {
         CrateConfig config = crateManager.getCrateConfig();
+        if (player.isSneaking()) {
+            denyVanillaUse(event);
+            crateManager.openStack(player, event.getClickedBlock());
+            return;
+        }
         if (config.hasChestLocations()) {
             if (event.getAction() != Action.RIGHT_CLICK_BLOCK
                     || !config.isValidTreasureChest(event.getClickedBlock())) {

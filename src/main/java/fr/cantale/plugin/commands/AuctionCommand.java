@@ -94,13 +94,31 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
 
         double pricePerUnit;
         try {
-            pricePerUnit = Double.parseDouble(args[2]);
+            pricePerUnit = Double.parseDouble(args[2].replace(',', '.'));
         } catch (NumberFormatException e) {
             player.sendMessage("§8[§6Cantale§8] §cPrix invalide.");
             return;
         }
 
-        auctionManager.sellItem(player, hand, quantity, pricePerUnit);
+        double total=quantity*pricePerUnit;
+        if(quantity>hand.getAmount() || !fr.cantale.plugin.auction.ListingPurchase.validPrice(pricePerUnit)){
+            player.sendMessage("§cVérifie la quantité et le prix unitaire (0,01 à 999 999 999,99 Cantox).");
+            return;
+        }
+        ItemStack snapshot=hand.clone();
+        int slot=player.getInventory().getHeldItemSlot();
+        double net=auctionManager.net(player.getUniqueId(),total);
+        String recap=fr.cantale.plugin.lang.ItemNames.french(snapshot.getType().name())+" · "+quantity+" × "+AuctionManager.formatPrice(pricePerUnit)+" = "+AuctionManager.formatPrice(total)
+                +" Cantox · Taxe "+AuctionManager.formatPrice(total-net)+" · Net "+AuctionManager.formatPrice(net)+" Cantox";
+        plugin.getUIManager().getNavigationManager().openUI(player,
+                new fr.cantale.plugin.ui.inventory.ConfirmDialogUI(plugin,player,"Publier le lot",recap,snapshot.asQuantity(quantity),accepted->{
+                    if(!accepted)return;
+                    if(player.getInventory().getHeldItemSlot()!=slot || !snapshot.equals(player.getInventory().getItemInMainHand())){
+                        player.sendMessage("§cTa pile a changé. Publication annulée.");
+                        return;
+                    }
+                    auctionManager.sellItem(player,snapshot,quantity,pricePerUnit);
+                }));
     }
 
     private void handleBuy(Player player, String[] args) {
@@ -117,7 +135,11 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        int quantity = 1;
+        AuctionListing listing=auctionManager.getListing(id);
+        if(listing==null || listing.isExpired() || listing.isSold()) {
+            plugin.messages().send(player,"auction.gone");return;
+        }
+        int quantity = listing.getQuantity();
         if (args.length >= 3) {
             try {
                 quantity = Integer.parseInt(args[2]);
@@ -127,7 +149,11 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
             }
         }
 
-        auctionManager.buyItem(player, id, quantity);
+        if(args.length>3 || quantity!=listing.getQuantity()){
+            player.sendMessage("§cLots entiers uniquement. Cette offre contient "+listing.getQuantity()+" objets.");
+            return;
+        }
+        new fr.cantale.plugin.ui.inventory.AuctionUI(plugin,player).confirmListing(id);
     }
 
     private void handleCancel(Player player, String[] args) {

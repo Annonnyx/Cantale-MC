@@ -42,6 +42,26 @@ function getPool(): mysql.Pool {
   return pool;
 }
 
+/** Les écritures liées utilisent la même connexion jusqu'à la validation. */
+export async function inTransaction<T>(work: (connection: mysql.PoolConnection) => Promise<T>): Promise<T> {
+  const connection = await getPool().getConnection();
+  try {
+    await connection.beginTransaction();
+    const result = await work(connection);
+    await connection.commit();
+    return result;
+  } catch (error) {
+    try {
+      await connection.rollback();
+    } catch {
+      connection.destroy();
+    }
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
 export type SqlValue = string | number | bigint | boolean | Date | Buffer | null;
 
 /**

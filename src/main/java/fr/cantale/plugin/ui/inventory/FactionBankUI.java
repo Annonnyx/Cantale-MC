@@ -61,7 +61,7 @@ public class FactionBankUI extends BaseUI {
                 "§7Quotas claims / warps",
                 "§7Aussi : §e/r prestige");
 
-        setItem(31, Material.BOOK, "§eHistorique",
+        if (canView) setItem(31, Material.BOOK, "§eHistorique",
                 "§7Voir les transactions",
                 "§7Dépôts et retraits");
 

@@ -237,7 +237,7 @@ export default function AboutPage() {
             [
               "gold",
               "Couronnes",
-              "Les Couronnes servent aux cosmétiques, aux options de confort et aux objets de /shop custom. Elles ne se convertissent pas en Cantox.",
+              "Les Couronnes servent aux cosmétiques et aux options de confort. Elles ne se convertissent pas en Cantox.",
               "couronnes-boutique",
             ],
           ].map(([icon, name, text, slug]) => (

@@ -93,7 +93,7 @@ public class DailyLeaderboardTask implements Runnable {
 
     private void sendMoneyLeaderboard(long channelId) {
         if (channelId == 0L) return;
-        List<Entry> top = queryTop("SELECT username, balance AS value FROM players"
+        List<Entry> top = queryTop("SELECT username, balance AS value FROM " + fr.cantale.plugin.database.WealthPrivacy.PUBLIC_PLAYERS
                 + PublicRankingExclusions.whereExclude("username", "uuid")
                 + " ORDER BY balance DESC LIMIT 10");
         EmbedBuilder embed = new EmbedBuilder()

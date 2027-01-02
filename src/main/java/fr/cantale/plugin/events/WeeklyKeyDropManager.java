@@ -116,12 +116,7 @@ public class WeeklyKeyDropManager {
         CrateType type = types.get(ThreadLocalRandom.current().nextInt(types.size()));
 
         ItemStack key = plugin.getCrateManager().createCrateItem(type);
-        var leftover = winner.getInventory().addItem(key);
-        if (!leftover.isEmpty()) {
-            for (ItemStack drop : leftover.values()) {
-                winner.getWorld().dropItemNaturally(winner.getLocation(), drop);
-            }
-        }
+        fr.cantale.plugin.crate.RewardReserve.give(plugin,winner,"Clé hebdomadaire",java.util.List.of(key));
 
         Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&',
                 "&8[&6Clé Hebdo&8] &e" + winner.getName()

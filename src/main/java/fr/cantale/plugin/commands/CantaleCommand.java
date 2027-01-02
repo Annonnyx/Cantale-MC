@@ -28,6 +28,15 @@ public class CantaleCommand implements CommandExecutor {
             return true;
         }
 
+        if (args.length == 1 && args[0].equalsIgnoreCase("pile")) {
+            plugin.getCrateManager().openStack(player, player.getTargetBlockExact(5));
+            return true;
+        }
+        if (args.length == 1 && (args[0].equalsIgnoreCase("reserve") || args[0].equalsIgnoreCase("réserve"))) {
+            plugin.getUIManager().getNavigationManager().openUI(player,
+                    new fr.cantale.plugin.ui.inventory.RewardReserveUI(plugin, player));
+            return true;
+        }
         plugin.getUIManager().openMainMenu(player);
         return true;
     }

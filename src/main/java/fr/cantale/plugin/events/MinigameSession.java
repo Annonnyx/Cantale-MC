@@ -1,9 +1,5 @@
 package fr.cantale.plugin.events;
 
-import org.bukkit.GameMode;
-import org.bukkit.Location;
-import org.bukkit.inventory.ItemStack;
-
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -18,12 +14,7 @@ final class MinigameSession {
     final int durationSeconds;
     final Set<UUID> players = ConcurrentHashMap.newKeySet();
     final Set<UUID> spectators = ConcurrentHashMap.newKeySet();
-    final Map<UUID, Location> returns = new ConcurrentHashMap<>();
-    final Map<UUID, ItemStack[]> inventories = new ConcurrentHashMap<>();
-    final Map<UUID, ItemStack[]> armor = new ConcurrentHashMap<>();
-    final Map<UUID, ItemStack> offhand = new ConcurrentHashMap<>();
-    final Map<UUID, GameMode> modes = new ConcurrentHashMap<>();
-    final Map<UUID, ItemStack> confiscatedCantalame = new ConcurrentHashMap<>();
+    MinigameManager.Loadout loadout;
     final Map<UUID, Long> lastMove = new ConcurrentHashMap<>();
     final Map<UUID, Integer> scores = new ConcurrentHashMap<>();
     volatile boolean running = true;

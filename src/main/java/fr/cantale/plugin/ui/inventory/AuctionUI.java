@@ -24,10 +24,11 @@ public class AuctionUI extends BaseUI {
     };
 
     private final CantalePlugin plugin;
+    private int page;
     private final Map<Integer, Integer> slotToListingId = new HashMap<>();
 
     public AuctionUI(CantalePlugin plugin, Player player) {
-        super(plugin, player, "§6Hôtel des ventes", 4);
+        super(plugin, player, "§6Hôtel des ventes", 5);
         this.plugin = plugin;
     }
 
@@ -43,12 +44,16 @@ public class AuctionUI extends BaseUI {
                 "§7Gérez vos annonces dans Mes ventes");
 
         List<AuctionListing> listings = plugin.getAuctionManager().getActiveListings();
+        int pages=Math.max(1,(listings.size()+LISTING_SLOTS.length-1)/LISTING_SLOTS.length);
+        page=Math.min(page,pages-1);
+        if(page>0)setItem(37,Material.ARROW,"§ePage précédente");
+        if(page+1<pages)setItem(43,Material.ARROW,"§ePage suivante");
         if (listings.isEmpty()) {
             setItem(22, Material.BARRIER, "§cAucune vente", "§7Aucune vente en cours");
         } else {
-            int n = Math.min(LISTING_SLOTS.length, listings.size());
+            int n = Math.min(LISTING_SLOTS.length, listings.size()-page*LISTING_SLOTS.length);
             for (int i = 0; i < n; i++) {
-                AuctionListing listing = listings.get(i);
+                AuctionListing listing = listings.get(i+page*LISTING_SLOTS.length);
                 int slot = LISTING_SLOTS[i];
                 slotToListingId.put(slot, listing.getId());
                 setItem(slot, buildListingIcon(listing, ListingAction.forViewer(false,
@@ -76,7 +81,7 @@ public class AuctionUI extends BaseUI {
             String unit = AuctionManager.formatPrice(listing.getPricePerUnit());
             double total = listing.getPricePerUnit() * listing.getQuantity();
             meta.setDisplayName(ChatColor.translateAlternateColorCodes('&',
-                    baseName + " §8· §6" + unit + "§7/u"));
+                    "§6"+AuctionManager.formatPrice(total)+" §7Ctx · "+baseName));
 
             List<String> lore = meta.hasLore() && meta.getLore() != null
                     ? new ArrayList<>(meta.getLore())
@@ -88,7 +93,7 @@ public class AuctionUI extends BaseUI {
             lore.add(c("§6Total : §e" + AuctionManager.formatPrice(total) + " §6Cantox"));
             lore.add(c("§8#" + listing.getId()));
             lore.add("");
-            lore.add(c(action.hint));
+            lore.add(c(listing.isExpired() ? "§6Expiré · clique pour récupérer le lot" : action.hint));
             meta.setLore(lore);
             item.setItemMeta(meta);
         }
@@ -101,6 +106,7 @@ public class AuctionUI extends BaseUI {
 
     @Override
     protected void handleClick(int slot) {
+        if(slot==37 || slot==43){page=Math.max(0,page+(slot==37?-1:1));init();return;}
         NavigationManager nav = plugin.getUIManager().getNavigationManager();
 
         if (slot == 30) {
@@ -116,6 +122,11 @@ public class AuctionUI extends BaseUI {
         Integer listingId = slotToListingId.get(slot);
         if (listingId == null) return;
 
+        confirmListing(listingId);
+    }
+
+    public void confirmListing(int listingId){
+        var nav = plugin.getUIManager().getNavigationManager();
         AuctionListing listing = plugin.getAuctionManager().getListing(listingId);
         if (listing == null || listing.isSold() || listing.isExpired()) {
             player.sendMessage("§8[§6Cantale§8] §cCette vente n'existe plus.");
@@ -143,6 +154,7 @@ public class AuctionUI extends BaseUI {
                 "Acheter §e" + itemLabel + " §7x" + finalQty
                         + " §7pour §6" + totalFmt + " §7Cantox"
                         + " §8(" + unit + "/u) §7?",
+                listing.getItem().asQuantity(finalQty),
                 confirmed -> {
                     if (!confirmed) {
                         plugin.getUIManager().goBack(player);

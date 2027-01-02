@@ -104,7 +104,7 @@ type LeaderboardRow = {
   prev_value: number | string | null;
 };
 
-type RankRow = { rank: number | string };
+type RankRow = { player_rank: number | string };
 
 type ViewerRow = { value: number | string | null; prev_value: number | string | null };
 
@@ -131,7 +131,7 @@ export async function getLeaderboard(options: {
   const safeLimit = clampLeaderboardLimit(options.limit ?? LEADERBOARD_DEFAULT_LIMIT);
   const viewerUuid = options.viewerUuid ?? null;
 
-  const core = await cachedQuery(
+  const core = metric === "cantox" ? await fetchLeaderboardCore(metric, period, safeLimit) : await cachedQuery(
     ["leaderboard-core", metric, period, String(safeLimit)],
     30,
     () => fetchLeaderboardCore(metric, period, safeLimit),
@@ -145,7 +145,7 @@ export async function getLeaderboard(options: {
     if (inTop) {
       viewer = { rank: inTop.rank, value: inTop.value, evolution: inTop.evolution };
     } else {
-      viewer = await cachedQuery(
+      viewer = metric === "cantox" ? await fetchViewerPosition(metric, period, viewerUuid) : await cachedQuery(
         ["leaderboard-viewer", metric, period, viewerUuid.toLowerCase()],
         30,
         () => fetchViewerPosition(metric, period, viewerUuid),
@@ -192,7 +192,8 @@ function leaderboardSql(metric: LeaderboardMetric, startSnapshot: string | null,
            : ""
        }`
     : "";
-  const joins = `${votesJoin} ${snapshotJoins}`;
+  const visibility = metric === "cantox" ? "INNER JOIN cantale_public_wealth w ON w.uuid = p.uuid" : "";
+  const joins = `${votesJoin} ${snapshotJoins} ${visibility}`;
   const currentTotal =
     def.source === "vote_stats" ? "COALESCE(v.total_votes, 0)" : `p.${def.column}`;
   const valueExpr = startSnapshot
@@ -268,7 +269,7 @@ async function fetchViewerPosition(
 
   const viewerValue = toNumber(viewerRow.value);
   const rankRows = await query<RankRow>(
-    `SELECT COUNT(*) + 1 AS rank FROM (
+    `SELECT COUNT(*) + 1 AS player_rank FROM (
        SELECT ${valueExpr} AS value FROM players p ${joins}
        WHERE ${excludeSql}
      ) ranked
@@ -276,7 +277,7 @@ async function fetchViewerPosition(
     { ...params, viewerValue },
   );
   return {
-    rank: toNumber(rankRows[0]?.rank),
+    rank: toNumber(rankRows[0]?.player_rank),
     value: viewerValue,
     evolution: toEvolution(viewerValue, viewerRow.prev_value),
   };

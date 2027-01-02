@@ -45,7 +45,7 @@ export async function getLeaderboard(type: LeaderboardType, limit = 10): Promise
     case "balance":
       rows = await db.query(
         `SELECT uuid, username, balance AS value FROM players
-         WHERE ${playersExclude}
+         WHERE ${playersExclude} AND uuid IN (SELECT uuid FROM cantale_public_wealth)
          ORDER BY balance DESC LIMIT ?`,
         [lim]
       );
@@ -60,7 +60,7 @@ export async function getLeaderboard(type: LeaderboardType, limit = 10): Promise
       break;
     case "votes":
       rows = await db.query(
-        `SELECT player_uuid AS uuid, player_name AS username, total_votes AS value, CAST(streak_days AS TEXT) AS extra
+        `SELECT player_uuid AS uuid, player_name AS username, total_votes AS value, CAST(streak_days AS CHAR) AS extra
          FROM vote_stats
          WHERE ${votesExclude}
          ORDER BY total_votes DESC LIMIT ?`,
@@ -72,7 +72,7 @@ export async function getLeaderboard(type: LeaderboardType, limit = 10): Promise
       // seuls leurs claims sont masqués, jamais la faction elle-même.
       rows = await db.query(
         `SELECT f.tag AS uuid, f.name AS username, f.power AS value,
-                CAST((SELECT COUNT(*) FROM faction_members fm WHERE fm.faction_id = f.id) AS TEXT) AS extra
+                CAST((SELECT COUNT(*) FROM faction_members fm WHERE fm.faction_id = f.id) AS CHAR) AS extra
          FROM factions f
          WHERE ${publicRankingExcludeFactionSql("f.name", "f.tag")}
          ORDER BY f.power DESC LIMIT ?`,

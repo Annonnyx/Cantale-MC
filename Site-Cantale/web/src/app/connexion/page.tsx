@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getSessionUser, type SessionUser } from "@/server/session";
-import { getPlayerByUuid, type Player } from "@/server/repo/players";
+import { getOwnPlayer, type Player } from "@/server/repo/players";
 import { getFactionByMemberUuid } from "@/server/repo/factions";
 import { getPlayerPrestige } from "@/server/repo/prestige";
 import { Stamp } from "@/components/ui/stamp";
@@ -245,7 +245,7 @@ function StatsGrid({ player }: { player: Player }) {
     { label: "Morts", value: new Intl.NumberFormat("fr-FR").format(player.deaths) },
     { label: "Série d'éliminations", value: new Intl.NumberFormat("fr-FR").format(player.killStreak) },
     { label: "Temps de jeu", value: formatPlaytime(player.playtime) },
-    { label: "Fortune", value: formatCantox(player.balance) },
+    { label: "Fortune", value: player.balance === null ? "Privée" : formatCantox(player.balance) },
     { label: "Réactions chat", value: new Intl.NumberFormat("fr-FR").format(player.chatReactions) },
   ];
   return (
@@ -266,7 +266,7 @@ async function ProfileView({ user }: { user: SessionUser }) {
   const uuid = user.mc?.uuid ?? "";
   const bedrock = Boolean(user.mc?.bedrock || (uuid && isFloodgateUuid(uuid)));
   const [player, faction, prestige] = await Promise.all([
-    uuid ? getPlayerByUuid(uuid).catch(() => null) : Promise.resolve(null),
+    uuid ? getOwnPlayer(user).catch(() => null) : Promise.resolve(null),
     uuid ? getFactionByMemberUuid(uuid).catch(() => null) : Promise.resolve(null),
     uuid ? getPlayerPrestige(uuid).catch(() => null) : Promise.resolve(null),
   ]);

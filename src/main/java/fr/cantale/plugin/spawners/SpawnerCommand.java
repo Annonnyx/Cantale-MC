@@ -76,7 +76,7 @@ public class SpawnerCommand implements CommandExecutor, TabCompleter {
         }
         tier = manager.clampTier(tier);
         ItemStack item = manager.createItem(mobOpt.get(), tier);
-        target.getInventory().addItem(item);
+        fr.cantale.plugin.crate.RewardReserve.give(plugin, target, "Staff", java.util.List.of(item));
         sender.sendMessage("§8[§6Cantale§8] §aDonné §e" + mobOpt.get().itemDisplayName(tier)
                 + " §aà §e" + target.getName());
         if (!sender.equals(target)) {

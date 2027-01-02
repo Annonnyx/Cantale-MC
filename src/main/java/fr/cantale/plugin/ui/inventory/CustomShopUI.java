@@ -30,18 +30,21 @@ public class CustomShopUI extends BaseUI {
     @Override
     protected void init() {
         fillEmpty();
-        int crowns = plugin.getCouronnesManager() == null ? 0
-                : plugin.getCouronnesManager().getBalance(player.getUniqueId());
         long cantox = plugin.getEconomyManager() == null ? 0
                 : (long) plugin.getEconomyManager().getBalance(player);
         setItem(4, Material.NETHER_STAR, "§d§lItems custom",
-                "§7Couronnes : §d" + crowns,
+                "§7Objets de jeu et extensions de prestige",
                 "§7Cantox : §e" + cantox,
                 "§7Slots perso : prestige max",
                 "§7Slots royaume : officier+, R5, banque");
         int count = Math.min(SLOTS.length, entries.size());
         for (int i = 0; i < count; i++) {
             CustomShopCatalog.Entry entry = entries.get(i);
+            if (entry.kind()==CustomShopCatalog.Kind.CUSTOM_ITEM || entry.kind()==CustomShopCatalog.Kind.CRATE) {
+                setIcon(SLOTS[i],MenuIcons.shop(entry),"§f"+entry.name(),"§6À obtenir en jouant",
+                        "§7Quêtes, récompenses ou échanges entre joueurs.","§eConsulter le guide");
+                continue;
+            }
             List<String> lore = new ArrayList<>();
             lore.add(priceLine(entry));
             for (String line : entry.lore()) {
@@ -60,15 +63,20 @@ public class CustomShopUI extends BaseUI {
                 continue;
             }
             CustomShopCatalog.Entry entry = entries.get(i);
-            String error = plugin.getCustomShopService() == null
-                    ? "Shop indisponible."
-                    : plugin.getCustomShopService().buy(player, entry);
-            if (error != null) {
-                player.sendMessage("§8[§6Cantale§8] §c" + error);
-            } else {
-                player.sendMessage("§8[§6Cantale§8] §aAcheté : §e" + entry.name() + "§a.");
+            if (entry.kind()==CustomShopCatalog.Kind.CUSTOM_ITEM || entry.kind()==CustomShopCatalog.Kind.CRATE) {
+                player.sendMessage("§6Guide · https://cantale.world/wiki/items");
+                return;
             }
-            init();
+            var nav=plugin.getUIManager().getNavigationManager();
+            nav.openUI(player,new ConfirmDialogUI(plugin,player,"Extension de prestige",
+                    entry.name()+" · "+priceLine(entry),ok->{
+                if(ok){
+                    String error=plugin.getCustomShopService()==null?"Boutique indisponible.":
+                            plugin.getCustomShopService().buy(player,entry);
+                    player.sendMessage(error==null?"§aExtension achetée · "+entry.name():"§c"+error);
+                }
+                nav.goBack(player);
+            }));
             return;
         }
     }

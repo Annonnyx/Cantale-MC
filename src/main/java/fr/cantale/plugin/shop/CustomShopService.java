@@ -15,7 +15,6 @@ import java.util.Map;
 public final class CustomShopService {
 
     private final CantalePlugin plugin;
-    private final CustomItemManager items = new CustomItemManager();
 
     public CustomShopService(CantalePlugin plugin) {
         this.plugin = plugin;
@@ -27,7 +26,7 @@ public final class CustomShopService {
         }
         return switch (entry.kind()) {
             case EXTRA_HOME -> buyExtraHome(player, entry);
-            case CUSTOM_ITEM, CRATE -> buyPersonalItem(player, entry);
+            case CUSTOM_ITEM, CRATE -> "Récompense de jeu uniquement. Consulte le guide.";
             case EXTRA_KINGDOM_HOME, EXTRA_RW, EXTRA_RSHOP -> buyKingdomSlot(player, entry);
         };
     }
@@ -46,29 +45,6 @@ public final class CustomShopService {
             plugin.getEconomyManager().deposit(player, entry.price());
             return "Impossible d'ajouter le slot.";
         }
-        return null;
-    }
-
-    private String buyPersonalItem(Player player, CustomShopCatalog.Entry entry) {
-        if (plugin.getCouronnesManager() == null
-                || !plugin.getCouronnesManager().withdraw(player.getUniqueId(), entry.price())) {
-            return "Il faut " + entry.price() + " Couronnes.";
-        }
-        ItemStack stack;
-        if (entry.kind() == CustomShopCatalog.Kind.CRATE) {
-            if (plugin.getCrateManager() == null || entry.crateType() == null) {
-                plugin.getCouronnesManager().deposit(player.getUniqueId(), entry.price());
-                return "Caisse indisponible.";
-            }
-            stack = plugin.getCrateManager().createCrateItem(entry.crateType());
-        } else {
-            stack = items.createCustomItem(entry.customType());
-        }
-        if (stack == null) {
-            plugin.getCouronnesManager().deposit(player.getUniqueId(), entry.price());
-            return "Article indisponible.";
-        }
-        giveOrDrop(player, stack);
         return null;
     }
 
@@ -130,11 +106,4 @@ public final class CustomShopService {
         return true;
     }
 
-    private static void giveOrDrop(Player player, ItemStack stack) {
-        if (stack == null) {
-            return;
-        }
-        Map<Integer, ItemStack> leftover = player.getInventory().addItem(stack);
-        leftover.values().forEach(item -> player.getWorld().dropItemNaturally(player.getLocation(), item));
-    }
 }

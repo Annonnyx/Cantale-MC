@@ -30,7 +30,9 @@ public class AuctionDAO {
              PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             stmt.setString(1, listing.getSellerUuid().toString());
             stmt.setString(2, listing.getSellerName());
-            stmt.setString(3, serializeItem(listing.getItem()));
+            String serialized=serializeItem(listing.getItem());
+            if(serialized==null || serialized.isBlank())return -1;
+            stmt.setString(3, serialized);
             stmt.setString(4, listing.getItemType().name());
             stmt.setInt(5, listing.getQuantity());
             stmt.setDouble(6, listing.getPricePerUnit());
@@ -65,13 +67,18 @@ public class AuctionDAO {
 
     public List<AuctionListing> getActiveListings() {
         List<AuctionListing> listings = new ArrayList<>();
-        String sql = "SELECT * FROM auction_listings WHERE buyer_uuid IS NULL AND expires_at > ? ORDER BY created_at DESC";
+        String sql = "SELECT * FROM auction_listings WHERE buyer_uuid IS NULL AND quantity > 0 ORDER BY created_at DESC";
         try (Connection conn = plugin.getDatabaseManager().getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setLong(1, System.currentTimeMillis() / 1000);
             ResultSet rs = stmt.executeQuery();
             while (rs.next()) {
-                listings.add(extractListing(rs));
+                try{
+                    var listing=extractListing(rs);
+                    if(listing.getItem()!=null && !listing.getItem().isEmpty())listings.add(listing);
+                    else plugin.getLogger().warning("Lot HDV illisible conservé en base · "+listing.getId());
+                }catch(IllegalArgumentException ex){
+                    plugin.getLogger().warning("Lot HDV incompatible conservé en base · "+rs.getInt("id"));
+                }
             }
         } catch (SQLException e) {
             plugin.getLogger().severe("Erreur getActiveListings : " + e.getMessage());
@@ -103,14 +110,15 @@ public class AuctionDAO {
         }
     }
 
-    public void deleteListing(int id) {
-        String sql = "DELETE FROM auction_listings WHERE id = ?";
+    public boolean deleteListing(int id) {
+        String sql = "DELETE FROM auction_listings WHERE id = ? AND buyer_uuid IS NULL";
         try (Connection conn = plugin.getDatabaseManager().getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, id);
-            stmt.executeUpdate();
+            return stmt.executeUpdate()==1;
         } catch (SQLException e) {
             plugin.getLogger().severe("Erreur deleteListing : " + e.getMessage());
+            return false;
         }
     }
 

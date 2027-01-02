@@ -1,6 +1,7 @@
 package fr.cantale.client.data;
 
 import com.google.gson.Gson;
+import fr.cantale.client.net.BraiseSession;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -290,29 +291,35 @@ public final class WaypointManager {
 		save();
 	}
 
-	public static boolean isShowClaims() { return showClaims; }
-	public static void toggleShowClaims() { setShowClaims(!showClaims); }
-	public static void setShowClaims(boolean value) { showClaims = value; save(); }
+	public static boolean isShowClaims() { return BraiseSession.active()?!BraiseSession.on("noClaims"):showClaims; }
+	public static void toggleShowClaims() { setShowClaims(!isShowClaims()); }
+	public static void setShowClaims(boolean value) {
+        if(BraiseSession.active()){BraiseSession.set("noClaims",value?0:1);return;} showClaims = value; save(); }
 
-	public static boolean isShowPublicWarps() { return showPublicWarps; }
-	public static void toggleShowPublicWarps() { setShowPublicWarps(!showPublicWarps); }
-	public static void setShowPublicWarps(boolean value) { showPublicWarps = value; save(); }
+	public static boolean isShowPublicWarps() { return BraiseSession.active()?!BraiseSession.on("noWarps"):showPublicWarps; }
+	public static void toggleShowPublicWarps() { setShowPublicWarps(!isShowPublicWarps()); }
+	public static void setShowPublicWarps(boolean value) {
+        if(BraiseSession.active()){BraiseSession.set("noWarps",value?0:1);return;} showPublicWarps = value; save(); }
 
-	public static boolean isShowPrivateHomes() { return showPrivateHomes; }
-	public static void toggleShowPrivateHomes() { setShowPrivateHomes(!showPrivateHomes); }
-	public static void setShowPrivateHomes(boolean value) { showPrivateHomes = value; save(); }
+	public static boolean isShowPrivateHomes() { return BraiseSession.active()?!BraiseSession.on("noHomes"):showPrivateHomes; }
+	public static void toggleShowPrivateHomes() { setShowPrivateHomes(!isShowPrivateHomes()); }
+	public static void setShowPrivateHomes(boolean value) {
+        if(BraiseSession.active()){BraiseSession.set("noHomes",value?0:1);return;} showPrivateHomes = value; save(); }
 
-	public static boolean isShowCustomWaypoints() { return showCustomWaypoints; }
-	public static void toggleShowCustomWaypoints() { setShowCustomWaypoints(!showCustomWaypoints); }
-	public static void setShowCustomWaypoints(boolean value) { showCustomWaypoints = value; save(); }
+	public static boolean isShowCustomWaypoints() { return BraiseSession.active()?!BraiseSession.on("noCustom"):showCustomWaypoints; }
+	public static void toggleShowCustomWaypoints() { setShowCustomWaypoints(!isShowCustomWaypoints()); }
+	public static void setShowCustomWaypoints(boolean value) {
+        if(BraiseSession.active()){BraiseSession.set("noCustom",value?0:1);return;} showCustomWaypoints = value; save(); }
 
-	public static boolean isShowFactionSpawn() { return showFactionSpawn; }
-	public static void toggleShowFactionSpawn() { setShowFactionSpawn(!showFactionSpawn); }
-	public static void setShowFactionSpawn(boolean value) { showFactionSpawn = value; save(); }
+	public static boolean isShowFactionSpawn() { return BraiseSession.active()?!BraiseSession.on("noSpawn"):showFactionSpawn; }
+	public static void toggleShowFactionSpawn() { setShowFactionSpawn(!isShowFactionSpawn()); }
+	public static void setShowFactionSpawn(boolean value) {
+        if(BraiseSession.active()){BraiseSession.set("noSpawn",value?0:1);return;} showFactionSpawn = value; save(); }
 
-	public static boolean isShowInWorld() { return showInWorld; }
-	public static void toggleShowInWorld() { setShowInWorld(!showInWorld); }
-	public static void setShowInWorld(boolean value) { showInWorld = value; save(); }
+	public static boolean isShowInWorld() { return BraiseSession.active()?!BraiseSession.on("noBeams"):showInWorld; }
+	public static void toggleShowInWorld() { setShowInWorld(!isShowInWorld()); }
+	public static void setShowInWorld(boolean value) {
+        if(BraiseSession.active()){BraiseSession.set("noBeams",value?0:1);return;} showInWorld = value; save(); }
 
 	private static void replaceWaypoints(List<CustomWaypoint> loaded) {
 		customWaypoints.clear();

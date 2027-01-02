@@ -57,6 +57,12 @@ public class FactionBankHistoryUI extends BaseUI {
     protected void init() {
         inventory.clear();
         fillEmpty();
+        if (!plugin.getFactionPermissionManager().hasPermission(faction, player.getUniqueId(),
+                fr.cantale.plugin.factions.permissions.FactionPermission.INFO_BANK)) {
+            setItem(22,Material.BARRIER,"§cHistorique privé");
+            addNavigationBar(true,false);
+            return;
+        }
 
         int total = bankManager.countHistory(faction.getId());
         int maxPage = total <= 0 ? 0 : (total - 1) / PAGE_SIZE;

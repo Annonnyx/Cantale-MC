@@ -438,34 +438,42 @@ public class FactionDAO {
         }
     }
 
-    public void addClaim(Claim claim) {
-        String sql = "INSERT INTO claims (faction_id, world, chunk_x, chunk_z, pasdic) VALUES (?, ?, ?, ?, ?)";
-        try (Connection conn = databaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            stmt.setInt(1, claim.getFactionId());
-            stmt.setString(2, claim.getWorld());
-            stmt.setInt(3, claim.getChunkX());
-            stmt.setInt(4, claim.getChunkZ());
-            stmt.setInt(5, claim.isPasdic() ? 1 : 0);
-            stmt.executeUpdate();
-
-            ResultSet rs = stmt.getGeneratedKeys();
-            if (rs.next()) {
-                claim.setId(rs.getInt(1));
-            }
-        } catch (SQLException e) {
-            plugin.getLogger().severe("Erreur addClaim : " + e.getMessage());
+    public boolean addClaim(Claim claim) {
+        String sql="INSERT INTO claims (faction_id,world,chunk_x,chunk_z,pasdic,created_at) VALUES (?,?,?,?,?,?)";
+        try(Connection conn=databaseManager.getConnection()){
+            return SqlTransaction.execute(conn,()->{
+                if(!TerritoryLedger.canAdd(conn,claim.getFactionId(),databaseManager.isSQLite()))return false;
+                try(var stmt=conn.prepareStatement(sql,Statement.RETURN_GENERATED_KEYS)){
+                    stmt.setInt(1,claim.getFactionId());
+                    stmt.setString(2,claim.getWorld());
+                    stmt.setInt(3,claim.getChunkX());
+                    stmt.setInt(4,claim.getChunkZ());
+                    stmt.setBoolean(5,claim.isPasdic());
+                    stmt.setLong(6,claim.getCreatedAt());
+                    if(stmt.executeUpdate()!=1)throw new SQLException("Insertion refusée");
+                    try(var rs=stmt.getGeneratedKeys()){
+                        if(!rs.next())throw new SQLException("Identifiant absent");
+                        claim.setId(rs.getInt(1));
+                    }
+                    return true;
+                }
+            });
+        }catch(SQLException ex){
+            plugin.getLogger().warning("Claim non enregistré "+ex.getMessage());
+            return false;
         }
     }
 
-    public void removeClaim(int claimId) {
-        String sql = "DELETE FROM claims WHERE id = ?";
-        try (Connection conn = databaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setInt(1, claimId);
-            stmt.executeUpdate();
-        } catch (SQLException e) {
-            plugin.getLogger().severe("Erreur removeClaim : " + e.getMessage());
+    public boolean removeClaim(int claimId) {
+        try(Connection conn=databaseManager.getConnection()){
+            if(conn==null)return false;
+            try(var stmt=conn.prepareStatement("DELETE FROM claims WHERE id=?")){
+                stmt.setInt(1,claimId);
+                return stmt.executeUpdate()==1;
+            }
+        }catch(SQLException ex){
+            plugin.getLogger().warning("Retrait refusé "+ex.getMessage());
+            return false;
         }
     }
 
@@ -567,18 +575,4 @@ public class FactionDAO {
         }
     }
 
-    /** Nombre effectivement retiré. Une erreur de stockage ne confirme aucun retrait. */
-    public int removeOldestClaims(int factionId, int count) {
-        if (count <= 0) return 0;
-        String sql = "DELETE FROM claims WHERE id IN (SELECT id FROM claims WHERE faction_id = ? ORDER BY created_at ASC LIMIT ?)";
-        try (Connection conn = databaseManager.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setInt(1, factionId);
-            stmt.setInt(2, count);
-            return stmt.executeUpdate();
-        } catch (SQLException e) {
-            plugin.getLogger().severe("Erreur removeOldestClaims : " + e.getMessage());
-            return -1;
-        }
-    }
 }

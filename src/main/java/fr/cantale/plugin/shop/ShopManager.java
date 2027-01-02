@@ -72,34 +72,21 @@ public class ShopManager {
             quantity = Math.min(quantity, remaining);
         }
 
-        double totalPrice = item.getBuyPrice() * quantity;
-        if (!plugin.getEconomyManager().hasEnough(player, totalPrice)) {
-            return ShopResult.fail("Solde Cantox insuffisant (besoin : " + format(totalPrice) + " Cantox).");
+        ItemStack stack = new ItemStack(material);
+        int space=0;
+        for(var slot:player.getInventory().getStorageContents()){
+            if(slot==null || slot.isEmpty())space+=stack.getMaxStackSize();
+            else if(slot.isSimilar(stack))space+=Math.max(0,stack.getMaxStackSize()-slot.getAmount());
         }
-
-        // Débite d'abord, puis ajuste si l'inventaire ne peut pas tout accueillir.
-        plugin.getEconomyManager().withdraw(player, totalPrice);
-
-        ItemStack stack = new ItemStack(material, quantity);
-        Map<Integer, ItemStack> leftover = player.getInventory().addItem(stack);
-        int notAdded = leftover.values().stream().mapToInt(ItemStack::getAmount).sum();
-        int actuallyBought = quantity - notAdded;
-
-        if (actuallyBought <= 0) {
-            plugin.getEconomyManager().deposit(player, totalPrice);
-            return ShopResult.fail("Inventaire plein.");
+        int actuallyBought=Math.min(quantity,space);
+        if(actuallyBought==0)return ShopResult.fail("Inventaire plein.");
+        double totalPrice=item.getBuyPrice()*actuallyBought;
+        if(totalPrice<=0 || !shopDAO.trade(player.getUniqueId(),material,actuallyBought,-totalPrice,item.getDailyBuyCap(),0))
+            return ShopResult.fail("Achat refusé. Vérifie ton solde et tes plafonds.");
+        for(int left=actuallyBought;left>0;left-=stack.getMaxStackSize()){
+            stack.setAmount(Math.min(stack.getMaxStackSize(),left));
+            player.getInventory().addItem(stack.clone());
         }
-
-        if (notAdded > 0) {
-            double refund = item.getBuyPrice() * notAdded;
-            plugin.getEconomyManager().deposit(player, refund);
-            totalPrice -= refund;
-        }
-
-        if (item.getDailyBuyCap() > 0) {
-            shopDAO.addBought(player.getUniqueId(), material, actuallyBought);
-        }
-
         plugin.getActionLogger().logAction("SHOP_BUY", player.getName(),
                 material.name() + " x" + actuallyBought + " pour " + format(totalPrice) + " Cantox");
 
@@ -110,6 +97,10 @@ public class ShopManager {
      * Vend {@code quantity} exemplaires de {@code material} depuis l'inventaire de {@code player} au shop.
      */
     public ShopResult sell(Player player, Material material, int quantity) {
+        return sell(player,material,quantity,false);
+    }
+
+    public ShopResult sell(Player player, Material material, int quantity, boolean handOnly) {
         if (quantity <= 0) return ShopResult.fail("Quantité invalide.");
 
         ShopItem item = config.resolve(material);
@@ -126,7 +117,8 @@ public class ShopManager {
             quantity = Math.min(quantity, remaining);
         }
 
-        int available = countSellable(player, material);
+        var hand=player.getInventory().getItemInMainHand();
+        int available = handOnly ? (isSellableStack(hand,material)?hand.getAmount():0) : countSellable(player, material);
         if (available <= 0) {
             return ShopResult.fail("Vous n'avez pas cet item (ou il est protégé/personnalisé).");
         }
@@ -149,16 +141,16 @@ public class ShopManager {
             quantity = Math.min(quantity, maxByValue);
         }
 
-        removeSellable(player, material, quantity);
-
-        double totalPrice = item.getSellPrice() * quantity;
-        plugin.getEconomyManager().deposit(player, totalPrice);
-
-        if (item.getDailySellCap() > 0) {
-            shopDAO.addSold(player.getUniqueId(), material, quantity);
-        }
-        shopDAO.addSoldValue(player.getUniqueId(), (int) Math.round(totalPrice));
-
+        double totalPrice=item.getSellPrice()*quantity;
+        int cap=item.getDailySellCap()>0 ? prestigeSellCap(player,item.getDailySellCap()) : 0;
+        if(totalPrice<=0 || !shopDAO.trade(player.getUniqueId(),material,quantity,totalPrice,cap,valueCap))
+            return ShopResult.fail("Vente non validée. Objets conservés.");
+        if(handOnly){
+            if(quantity==hand.getAmount())player.getInventory().setItemInMainHand(null);
+            else hand.setAmount(hand.getAmount()-quantity);
+        }else removeSellable(player,material,quantity);
+        if(plugin.getCollectionManager()!=null)plugin.getCollectionManager().set(player.getUniqueId(),
+                "money","PEAK",(long)plugin.getEconomyManager().getBalance(player));
         plugin.getActionLogger().logAction("SHOP_SELL", player.getName(),
                 material.name() + " x" + quantity + " pour " + format(totalPrice) + " Cantox");
 
@@ -194,6 +186,9 @@ public class ShopManager {
         if (sold <= 0) {
             return ShopResult.fail("Rien à vendre dans l'inventaire.");
         }
+        int remaining=0;
+        for(var stack:player.getInventory().getStorageContents()) if(stack!=null)remaining+=stack.getAmount();
+        player.sendMessage("§6Vente · §f"+sold+" objets vendus · +"+format(earned)+" Cantox · "+remaining+" objets conservés");
         return ShopResult.success(sold, earned);
     }
 
@@ -224,7 +219,7 @@ public class ShopManager {
     private boolean isSellableStack(ItemStack stack, Material material) {
         if (stack == null || stack.getType() != material) return false;
         if (plugin.getCustomItemManager().isCustomItem(stack)) return false;
-        return !(stack.hasItemMeta() && stack.getItemMeta().hasDisplayName());
+        return !stack.hasItemMeta();
     }
 
     private static String format(double amount) {

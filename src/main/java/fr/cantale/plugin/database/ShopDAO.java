@@ -32,64 +32,77 @@ public class ShopDAO {
         return getUsage(uuid, material)[1];
     }
 
+    private static String today() {
+        return LocalDate.now(java.time.ZoneId.of("Europe/Paris")).toString();
+    }
+
     private int[] getUsage(UUID uuid, Material material) {
-        String today = LocalDate.now().toString();
-        String sql = "SELECT limit_date, sold_qty, bought_qty FROM shop_daily_limits WHERE player_uuid = ? AND material = ?";
-        try (Connection conn = plugin.getDatabaseManager().getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, uuid.toString());
-            stmt.setString(2, material.name());
-            ResultSet rs = stmt.executeQuery();
-            if (rs.next() && today.equals(rs.getString("limit_date"))) {
-                return new int[]{rs.getInt("sold_qty"), rs.getInt("bought_qty")};
-            }
-        } catch (SQLException e) {
-            plugin.getLogger().severe("[Shop] Erreur getUsage : " + e.getMessage());
+        try (Connection conn = plugin.getDatabaseManager().getConnection()) {
+            return read(conn,uuid,material,today());
+        } catch (SQLException ex) {
+            plugin.getLogger().warning("[Shop] Plafonds indisponibles "+ex.getMessage());
+            // Une lecture en erreur ne remet pas les plafonds à zéro.
+            return new int[]{Integer.MAX_VALUE,Integer.MAX_VALUE};
         }
-        return new int[]{0, 0};
     }
 
-    public void addSold(UUID uuid, Material material, int quantity) {
-        upsert(uuid, material, quantity, 0);
-    }
-
-    /** Cantox déjà gagnés au shop aujourd'hui (compteur global, hors plafond par item). */
     public int getSoldValueToday(UUID uuid) {
         return getSoldToday(uuid, Material.AIR);
     }
 
-    public void addSoldValue(UUID uuid, int cantox) {
-        if (cantox <= 0) {
-            return;
+    private static int[] read(Connection conn,UUID id,Material material,String date) throws SQLException {
+        if(conn==null)throw new SQLException("Connexion indisponible");
+        try (var ps=conn.prepareStatement("""
+                SELECT sold_qty,bought_qty FROM shop_daily_limits
+                WHERE player_uuid=? AND material=? AND limit_date=?
+                """)){
+            ps.setString(1,id.toString());
+            ps.setString(2,material.name());
+            ps.setString(3,date);
+            try(var rs=ps.executeQuery()){
+                return rs.next()?new int[]{rs.getInt(1),rs.getInt(2)}:new int[2];
+            }
         }
-        upsert(uuid, Material.AIR, cantox, 0);
     }
 
-    public void addBought(UUID uuid, Material material, int quantity) {
-        upsert(uuid, material, 0, quantity);
+    /** Le débit ou crédit verrouille le portefeuille avant la relecture des deux plafonds. */
+    public boolean trade(UUID id,Material material,int qty,double delta,int itemCap,int valueCap) {
+        if(!Double.isFinite(delta) || delta==0 || qty<=0 || material.isAir())return false;
+        String date=today();
+        try(var c=plugin.getDatabaseManager().getConnection()){
+            return SqlTransaction.execute(c,()->{
+                if(!PlayerBalanceRepository.applyDelta(c,id,delta))return false;
+                int[] usage=read(c,id,material,date);
+                boolean sale=delta>0;
+                int column=sale?0:1;
+                if(itemCap>0 && qty>itemCap-usage[column])throw new SQLException("Limite atteinte");
+                usage[column]=Math.addExact(usage[column],qty);
+                store(c,id,material,date,usage);
+                if(sale){
+                    int[] value=read(c,id,Material.AIR,date);
+                    if(delta>valueCap-value[0])throw new SQLException("Plafond atteint");
+                    value[0]+=Math.toIntExact(Math.round(delta));
+                    store(c,id,Material.AIR,date,value);
+                }
+                return true;
+            });
+        }catch(SQLException | ArithmeticException ex){
+            plugin.getLogger().warning("[Shop] Transaction non validée "+ex.getMessage());
+            return false;
+        }
     }
 
-    private void upsert(UUID uuid, Material material, int soldDelta, int boughtDelta) {
-        String today = LocalDate.now().toString();
-        int[] current = getUsage(uuid, material); // déjà remis à zéro si jour différent
-        int newSold = current[0] + soldDelta;
-        int newBought = current[1] + boughtDelta;
-
-        String sql = plugin.getDatabaseManager().isSQLite()
-                ? "INSERT OR REPLACE INTO shop_daily_limits (player_uuid, material, limit_date, sold_qty, bought_qty) VALUES (?, ?, ?, ?, ?)"
-                : "INSERT INTO shop_daily_limits (player_uuid, material, limit_date, sold_qty, bought_qty) VALUES (?, ?, ?, ?, ?) " +
-                  "ON DUPLICATE KEY UPDATE limit_date = VALUES(limit_date), sold_qty = VALUES(sold_qty), bought_qty = VALUES(bought_qty)";
-
-        try (Connection conn = plugin.getDatabaseManager().getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, uuid.toString());
-            stmt.setString(2, material.name());
-            stmt.setString(3, today);
-            stmt.setInt(4, newSold);
-            stmt.setInt(5, newBought);
-            stmt.executeUpdate();
-        } catch (SQLException e) {
-            plugin.getLogger().severe("[Shop] Erreur upsert daily limit : " + e.getMessage());
+    private void store(Connection conn,UUID id,Material material,String date,int[] usage)throws SQLException{
+        String sql=plugin.getDatabaseManager().upsertSql(
+                "shop_daily_limits (player_uuid, material, limit_date, sold_qty, bought_qty)",
+                "?, ?, ?, ?, ?","limit_date=VALUES(limit_date),sold_qty=VALUES(sold_qty),bought_qty=VALUES(bought_qty)");
+        try(var ps=conn.prepareStatement(sql)){
+            ps.setString(1,id.toString());
+            ps.setString(2,material.name());
+            ps.setString(3,date);
+            ps.setInt(4,usage[0]);
+            ps.setInt(5,usage[1]);
+            ps.executeUpdate();
         }
     }
 }

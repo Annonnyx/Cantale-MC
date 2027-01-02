@@ -78,13 +78,16 @@ public final class SeasonPassService implements Listener {
             if (conn == null) {
                 return "Base indisponible.";
             }
-            if (SeasonPassRepository.hasPremium(conn, player.getUniqueId())) {
-                return "Piste Couronnes déjà débloquée.";
-            }
-            if (!plugin.getCouronnesManager().withdraw(player.getUniqueId(), cost)) {
-                return "Solde Couronnes insuffisant (" + cost + ").";
-            }
-            SeasonPassRepository.unlockPremium(conn, player.getUniqueId(), System.currentTimeMillis() / 1000L);
+            String error=fr.cantale.plugin.database.SqlTransaction.execute(conn,()->{
+                if(SeasonPassRepository.hasPremium(conn,player.getUniqueId()))return "Piste Couronnes déjà débloquée.";
+                try(var ps=conn.prepareStatement("UPDATE players SET couronnes=couronnes-? WHERE uuid=? AND couronnes>=?")){
+                    ps.setInt(1,cost);ps.setString(2,player.getUniqueId().toString());ps.setInt(3,cost);
+                    if(ps.executeUpdate()!=1)return "Solde Couronnes insuffisant ("+cost+").";
+                }
+                SeasonPassRepository.unlockPremium(conn,player.getUniqueId(),System.currentTimeMillis()/1000L);
+                return null;
+            });
+            if(error!=null)return error;
             refresh(player.getUniqueId());
             publish();
             return null;

@@ -2,7 +2,7 @@ package fr.cantale.client.render;
 
 import java.util.Arrays;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.LinkedHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 import net.minecraft.world.level.block.state.BlockState;
@@ -28,7 +28,7 @@ public final class TerrainSampler {
 	public static final TerrainSampler INSTANCE = new TerrainSampler();
 
 	/** Couleur des zones non chargées. */
-	private static final int UNKNOWN = 0xFF26262E;
+	static final int UNKNOWN = 0xFF231C19;
 	/** Fraîcheur max des chunks proches du joueur (suivi des constructions). */
 	private static final long REFRESH_NEAR_MS = 10_000;
 	/** Rayon (en chunks) du rafraîchissement autour du joueur. */
@@ -37,7 +37,12 @@ public final class TerrainSampler {
 	private record ChunkColors(int[] colors, long sampledAt) {
 	}
 
-	private final Map<Long, ChunkColors> cache = new ConcurrentHashMap<>();
+	// Échantillonnage et maintenance sur le thread client. Limite la mémoire lors des longs trajets.
+	private final Map<Long, ChunkColors> cache = new LinkedHashMap<>(512, 0.75f, true) {
+		@Override protected boolean removeEldestEntry(Map.Entry<Long, ChunkColors> eldest) {
+			return size() > 8192;
+		}
+	};
 	private final AtomicLong version = new AtomicLong();
 
 	private ClientLevel lastWorld;
@@ -46,24 +51,31 @@ public final class TerrainSampler {
 	private TerrainSampler() {
 	}
 
+	/** Une zone reçue du serveur remplace sa dernière image, même si le joueur reste immobile. */
+	public void onLoad(ClientLevel world, LevelChunk chunk) {
+		if (world != lastWorld) return;
+		var pos = chunk.getPos();
+		cache.remove(pack(pos.x(), pos.z()));
+		version.incrementAndGet();
+	}
+
 	/** Incrémenté quand le terrain change : les vues se repeignent. */
 	public long version() {
 		return version.get();
 	}
 
-	/** Couleur ARGB de la colonne (localX, localZ) du chunk (chunkX, chunkZ). */
-	public int columnColor(ClientLevel world, int chunkX, int chunkZ, int localX, int localZ) {
+	/** Une consultation par tronçon de ligne. Le tableau retourné est en lecture seule. */
+	int[] chunkColors(ClientLevel world, int chunkX, int chunkZ) {
 		long key = pack(chunkX, chunkZ);
 		ChunkColors colors = cache.get(key);
 		if (colors == null) {
 			colors = sampleChunk(world, chunkX, chunkZ);
 			if (colors == null) {
-				// Chunk non chargé : inconnu, et non mémorisé (retenté à la prochaine frame)
-				return UNKNOWN;
+				return null;
 			}
 			cache.put(key, colors);
 		}
-		return colors.colors()[localZ * 16 + localX];
+		return colors.colors();
 	}
 
 	/** Maintenance périodique : reset au changement de monde + refresh autour du joueur. */
@@ -88,7 +100,7 @@ public final class TerrainSampler {
 					ChunkColors fresh = sampleChunk(world, playerChunkX + dx, playerChunkZ + dz);
 					if (fresh != null) {
 						cache.put(key, fresh);
-						version.incrementAndGet();
+						if (!Arrays.equals(existing.colors(), fresh.colors())) version.incrementAndGet();
 					}
 				}
 			}

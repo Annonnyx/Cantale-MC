@@ -79,8 +79,10 @@ public class CollectionManager {
         String claimKey = category + ":" + key + ":" + tierIndex;
         Set<String> set = claimed.computeIfAbsent(player.getUniqueId(), id -> ConcurrentHashMap.newKeySet());
         if (!set.add(claimKey)) return false;
-        Bukkit.getScheduler().runTaskAsynchronously(plugin,
-                () -> dao.claim(player.getUniqueId(), category, key, tierIndex));
+        if (!dao.claim(player.getUniqueId(),category,key,tierIndex)) {
+            set.remove(claimKey);
+            return false;
+        }
         CollectionReward reward = tierIndex < cat.rewards().size()
                 ? cat.rewards().get(tierIndex) : cat.rewards().get(cat.rewards().size() - 1);
         if (reward.cantox() > 0) plugin.getEconomyManager().deposit(player, reward.cantox());
@@ -91,11 +93,12 @@ public class CollectionManager {
         if (reward.spawner() != null) {
             ItemStack sp = plugin.getSpawnerManager().rollSpawnerOfRarity(reward.spawner());
             if (sp != null) {
-                var leftover = player.getInventory().addItem(sp);
-                leftover.values().forEach(it -> player.getWorld().dropItemNaturally(player.getLocation(), it));
+                fr.cantale.plugin.crate.RewardReserve.give(plugin,player,"Collection",java.util.List.of(sp));
             }
         }
-        player.sendMessage("§8[§6Collections§8] §aPalier " + (tierIndex + 1) + " réclamé !");
+        String recap="§8[§6Collections§8] §aPalier "+(tierIndex+1)+" réclamé !";
+        if(plugin.getClientMapBridge()==null || !plugin.getClientMapBridge().notice(player,recap,false))
+            player.sendMessage(recap);
         return true;
     }
 

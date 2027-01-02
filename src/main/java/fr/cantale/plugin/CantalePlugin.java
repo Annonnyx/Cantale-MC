@@ -469,6 +469,7 @@ public class CantalePlugin extends JavaPlugin {
         this.uiManager = new UIManager(this);
         this.customItemManager = new CustomItemManager();
         this.crateManager = new fr.cantale.plugin.crate.CrateManager(this);
+        getServer().getPluginManager().registerEvents(new fr.cantale.plugin.crate.RewardReserve(this), this);
         this.legendaryTicketManager = new fr.cantale.plugin.crate.LegendaryTicketManager(this);
         this.fortifiedChunkDAO = new fr.cantale.plugin.database.FortifiedChunkDAO(this);
         this.shopManager = new fr.cantale.plugin.shop.ShopManager(this);
@@ -530,8 +531,8 @@ public class CantalePlugin extends JavaPlugin {
         new fr.cantale.plugin.tasks.PlaytimeSyncTask(this)
                 .runTaskTimer(this, 20L * 60, 20L * 60 * 5);
 
-        // Démarrer Taxe de territoire (tous les jours = 24 heures)
-        new TerritoryTaxTask(this).runTaskTimer(this, 20L * 60 * 5, 20L * 60 * 60 * 24);
+        // L'échéance par royaume est persistée. Cette tâche vérifie uniquement les échéances dues.
+        new TerritoryTaxTask(this).runTaskTimer(this, 20L * 60 * 5, 20L * 60);
 
         // Démarrer taxe du mode secret (intervalle configuré, par défaut 20 min)
         int secretIntervalMinutes = configManager.getSecretChargeIntervalMinutes();

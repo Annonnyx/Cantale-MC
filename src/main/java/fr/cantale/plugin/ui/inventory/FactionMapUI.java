@@ -404,7 +404,7 @@ public class FactionMapUI extends BaseUI {
             player.sendMessage("§8[§6Cantale§8] §aChunk §e(" + chunkX + ", " + chunkZ + ") §aclaimé !");
             init();
         } else {
-            player.sendMessage("§8[§6Cantale§8] §cImpossible de claimer ce chunk.");
+            player.sendMessage(factionManager.claimRefusal(faction.getId()));
         }
     }
 

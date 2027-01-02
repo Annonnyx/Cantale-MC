@@ -7,14 +7,14 @@ import org.bukkit.entity.Player;
 import java.util.List;
 
 /**
- * Menu principal de la Boutique Admin : sélection d'une catégorie.
+ * Menu principal de la Marché du serveur : sélection d'une catégorie.
  */
 public class ShopMainUI extends BaseUI {
 
     private final CantalePlugin plugin;
 
     public ShopMainUI(CantalePlugin plugin, Player player) {
-        super(plugin, player, "§6Boutique Admin", 4);
+        super(plugin, player, "§6Marché du serveur", 4);
         this.plugin = plugin;
     }
 
@@ -23,7 +23,7 @@ public class ShopMainUI extends BaseUI {
         fillEmpty();
 
         double balance = plugin.getEconomyManager().getBalance(player);
-        setIcon(4, MenuIcons.money(), "§6§lBoutique Admin",
+        setIcon(4, MenuIcons.money(), "§6§lMarché du serveur",
                 "§7Votre solde : §e" + (long) balance + " Cantox",
                 "§7Plancher de prix garanti — pas le marché réel",
                 "§7Le vrai marché entre joueurs, c'est §e/ah");
@@ -43,13 +43,15 @@ public class ShopMainUI extends BaseUI {
         int customSlot = 9 * (customRow + 1) + 1 + customCol;
         setIcon(customSlot, MenuIcons.custom(fr.cantale.plugin.custom.CustomItemType.CANTALAME), "§dItems custom",
                 "§7Outils, clés, Statio-Lytras, slots",
-                "§7Couronnes, ou Cantox / banque selon l'article");
+                "§7Guide en jeu et extensions en Cantox");
 
+        setItem(6,org.bukkit.Material.HOPPER,"§6Tout vendre maintenant","§7Vente immédiate des objets éligibles");
         addNavigationBar(false, true);
     }
 
     @Override
     protected void handleClick(int slot) {
+        if(slot==6){close();player.performCommand("sell all");return;}
         List<ShopCategory> categories = plugin.getShopManager().getConfig().getCategories();
         for (int i = 0; i < categories.size(); i++) {
             int row = i / 7;

@@ -18,6 +18,8 @@ public class FactionPermsUI extends BaseUI {
 
     private final Faction faction;
     private FactionRank selected;
+    private boolean compare;
+    private static final FactionRank[] GRADES={FactionRank.RECRUIT,FactionRank.MEMBER,FactionRank.VETERAN,FactionRank.OFFICER};
 
     public FactionPermsUI(CantalePlugin plugin, Player player, Faction faction) {
         super(plugin, player, "&8[&6Royaume&8] &7Permissions", 6);
@@ -35,10 +37,20 @@ public class FactionPermsUI extends BaseUI {
         setItem(5, Material.NETHERITE_HELMET, "&6Chef", "&7Toutes les permissions", "&8Non modifiable");
 
         FactionPermissionManager manager = plugin.getFactionPermissionManager();
+        setItem(7,Material.BOOK,compare?"§6Vue par grade":"§6Tableau comparatif","§7Conserver le grade sélectionné");
         List<FactionPermission> visible = visiblePermissions();
         for (int i = 0; i < visible.size() && i < 36; i++) {
             FactionPermission perm = visible.get(i);
             boolean on = manager.hasPermission(faction.getId(), selected, perm);
+            if(compare) {
+                List<String> lines=new ArrayList<>();
+                for(var grade:GRADES)lines.add("§f"+grade.getDisplayName()+" · "+
+                        (manager.hasPermission(faction.getId(),grade,perm)?"§aOui":"§cNon"));
+                lines.add("§6Chef · Oui");
+                lines.add("§7Modifier pour "+selected.getDisplayName());
+                setItem(9+i,on?Material.LIME_DYE:Material.GRAY_DYE,"§f"+label(perm),lines.toArray(String[]::new));
+                continue;
+            }
             setItem(9 + i, on ? Material.LIME_DYE : Material.GRAY_DYE,
                     (on ? "&a" : "&c") + label(perm),
                     "&7Grade : &e" + selected.getDisplayName(),
@@ -55,6 +67,7 @@ public class FactionPermsUI extends BaseUI {
 
     @Override
     protected void handleClick(int slot) {
+        if (slot == 7) {compare=!compare;refresh();return;}
         if (slot == 1) {
             selected = FactionRank.RECRUIT;
             refresh();
@@ -90,8 +103,19 @@ public class FactionPermsUI extends BaseUI {
         }
         FactionPermission perm = visible.get(index);
         boolean next = !plugin.getFactionPermissionManager().hasPermission(faction.getId(), selected, perm);
-        plugin.getFactionPermissionManager().setPermission(faction.getId(), selected, perm, next);
-        refresh();
+        FactionRank rank=selected;
+        long players=faction.getMembers().stream().filter(id->faction.getMemberRank(id)==rank).count();
+        var nav=plugin.getUIManager().getNavigationManager();
+        nav.openUI(player,new ConfirmDialogUI(plugin,player,"Permissions · "+rank.getDisplayName(),
+                (next?"Activer ":"Désactiver ")+label(perm)+" · "+players+" membre(s) et futurs membres",confirmed->{
+            var manager=plugin.getFactionPermissionManager();
+            if(confirmed && (plugin.getFactionManager().getPlayerFaction(player.getUniqueId())!=faction ||
+                    !manager.hasPermission(faction,player.getUniqueId(),FactionPermission.SET_PERMS) ||
+                    manager.hasPermission(faction.getId(),rank,perm)==next ||
+                    !manager.setPermission(faction.getId(),rank,perm,next)))
+                player.sendMessage("§cModification refusée ou état modifié.");
+            nav.goBack(player);
+        }));
     }
 
     private void refresh() {

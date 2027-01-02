@@ -64,6 +64,7 @@ public final class CosmeticRenderer {
 		int color = switch (aura) {
 			case "aura_ember" -> EMBER;
 			case "aura_aurora" -> AURORA;
+            case "aura_gilded" -> 0xFFD658;
 			default -> -1;
 		};
 		if (color < 0) {
@@ -84,6 +85,7 @@ public final class CosmeticRenderer {
 		int color = switch (cape) {
 			case "cape_linen" -> LINEN;
 			case "cape_banner" -> BANNER;
+            case "cape_royal" -> 0x9D234A;
 			default -> -1;
 		};
 		if (color < 0) {

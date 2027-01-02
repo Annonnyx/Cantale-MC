@@ -53,7 +53,7 @@ public class CollectionDAO {
         return map;
     }
 
-    public void claim(UUID uuid, String category, String key, int tier) {
+    public boolean claim(UUID uuid, String category, String key, int tier) {
         String sql = plugin.getDatabaseManager().isSQLite()
                 ? "INSERT OR IGNORE INTO collection_claimed (player_uuid, category, progress_key, tier) VALUES (?, ?, ?, ?)"
                 : "INSERT IGNORE INTO collection_claimed (player_uuid, category, progress_key, tier) VALUES (?, ?, ?, ?)";
@@ -63,9 +63,10 @@ public class CollectionDAO {
             stmt.setString(2, category);
             stmt.setString(3, key);
             stmt.setInt(4, tier);
-            stmt.executeUpdate();
+            return stmt.executeUpdate()==1;
         } catch (SQLException e) {
             plugin.getLogger().severe("[Collections] claim : " + e.getMessage());
+            return false;
         }
     }
 

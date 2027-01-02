@@ -69,10 +69,10 @@ public class FactionPermissionManager {
         if (perm == FactionPermission.SECRET || perm == FactionPermission.RAID) {
             return false;
         }
+        if (!persist(factionId, rank, perm, value)) return false;
         overrides.computeIfAbsent(factionId, id -> new ConcurrentHashMap<>())
                 .computeIfAbsent(rank, r -> new ConcurrentHashMap<>())
                 .put(perm, value);
-        persist(factionId, rank, perm, value);
         return true;
     }
 
@@ -116,10 +116,9 @@ public class FactionPermissionManager {
         }
     }
 
-    private void persist(int factionId, FactionRank rank, FactionPermission perm, boolean value) {
-        if (plugin == null || plugin.getDatabaseManager() == null) {
-            return;
-        }
+    private boolean persist(int factionId, FactionRank rank, FactionPermission perm, boolean value) {
+        if (plugin==null) return true;
+        if (plugin.getDatabaseManager()==null) return false;
         String sql = plugin.getDatabaseManager().upsertSql(
                 "faction_permissions (faction_id, `rank`, permission, value)",
                 "?, ?, ?, ?",
@@ -131,8 +130,10 @@ public class FactionPermissionManager {
             stmt.setString(3, perm.storageKey());
             stmt.setString(4, value ? "true" : "false");
             stmt.executeUpdate();
-        } catch (SQLException e) {
+            return true;
+        } catch (SQLException | RuntimeException e) {
             plugin.getLogger().warning("[Perms royaume] écriture : " + e.getMessage());
+            return false;
         }
     }
 

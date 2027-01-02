@@ -223,16 +223,16 @@ public class QuestEngine {
 
     private void completeSolo(Player player, GeneratedQuest quest) {
         QuestRewards.givePeriodKey(plugin, player, quest.period());
-        if (quest.rare()) player.sendMessage("§bQuête rare validée pour le prestige.");
+        if (quest.rare()) QuestRewards.notify(plugin,player,"§bQuête rare validée pour le prestige.");
         if (quest.bonusCantox() > 0) {
             plugin.getEconomyManager().deposit(player, quest.bonusCantox());
-            player.sendMessage("§8[§6Quêtes§8] §aBonus : §e" + quest.bonusCantox() + " Cantox");
+            QuestRewards.notify(plugin,player,"§8[§6Quêtes§8] §aBonus : §e" + quest.bonusCantox() + " Cantox");
         }
         if (quest.bonusLives() > 0 && plugin.getConfigManager().isLivesGameplayEnabled()) {
             plugin.getLifeManager().addLife(player.getUniqueId(), quest.bonusLives());
-            player.sendMessage("§8[§6Quêtes§8] §aBonus : §e+" + quest.bonusLives() + " vie");
+            QuestRewards.notify(plugin,player,"§8[§6Quêtes§8] §aBonus : §e+" + quest.bonusLives() + " vie");
         }
-        player.sendMessage("§8[§6Quêtes§8] §aQuête terminée : §e" + quest.title());
+        QuestRewards.notify(plugin,player,"§8[§6Quêtes§8] §aQuête terminée : §e" + quest.title());
         if (plugin.getSeasonPass() != null) {
             plugin.getSeasonPass().grantPlayXp(player.getUniqueId(),
                     fr.cantale.plugin.cosmetics.SeasonPassRules.XP_QUEST);
@@ -264,7 +264,7 @@ public class QuestEngine {
             case SEASONAL -> CrateType.LEGENDARY;
         };
         QuestRewards.giveCrate(plugin, player, extra);
-        player.sendMessage("§8[§6Quêtes§8] §6Toutes les quêtes " + period.french().toLowerCase()
+        QuestRewards.notify(plugin,player,"§8[§6Quêtes§8] §6Toutes les quêtes " + period.french().toLowerCase()
                 + "s sont finies — tu reçois une clé bonus !");
     }
 
@@ -299,7 +299,7 @@ public class QuestEngine {
             }
             Player p = Bukkit.getPlayer(uuid);
             if (p != null) {
-                p.sendMessage("§8[§6Quêtes Royaume§8] §a+" + config.participantCantox()
+                QuestRewards.notify(plugin,p,"§8[§6Quêtes Royaume§8] §a+" + config.participantCantox()
                         + " Cantox pour ta participation.");
             }
         }
@@ -312,23 +312,24 @@ public class QuestEngine {
             if (i < topK.size() && p != null) {
                 QuestRewards.giveCrate(plugin, p, topK.get(i));
             } else if (i < topK.size()) {
-                // offline: skip key, cantox already added
+                fr.cantale.plugin.crate.RewardReserve.queue(plugin,uuid,"Quête du royaume",
+                        plugin.getCrateManager().createCrateItem(topK.get(i)));
             }
             if (p != null) {
-                p.sendMessage("§8[§6Quêtes Royaume§8] §6Top " + (i + 1) + " contributeur : §e+"
+                QuestRewards.notify(plugin,p,"§8[§6Quêtes Royaume§8] §6Top " + (i + 1) + " contributeur : §e+"
                         + topC.get(i) + " Cantox");
             }
         }
         if (quest.period() == QuestPeriod.WEEKLY
                 && ThreadLocalRandom.current().nextDouble() * 100 < config.weeklySpawnerChance()) {
             Player best = ranked.isEmpty() ? null : Bukkit.getPlayer(ranked.get(0).getKey());
-            if (best != null) {
+            if (!ranked.isEmpty()) {
                 SpawnerManager sm = plugin.getSpawnerManager();
                 ItemStack spawner = sm.rollCrateSpawner(CrateType.RARE);
                 if (spawner != null) {
-                    var leftover = best.getInventory().addItem(spawner);
-                    leftover.values().forEach(it -> best.getWorld().dropItemNaturally(best.getLocation(), it));
-                    best.sendMessage("§8[§6Quêtes Royaume§8] §dTu reçois un spawner (bonus hebdo) !");
+                    if(best==null) fr.cantale.plugin.crate.RewardReserve.queue(plugin,ranked.get(0).getKey(),"Quête hebdomadaire",spawner);
+                    else fr.cantale.plugin.crate.RewardReserve.give(plugin,best,"Quête hebdomadaire",List.of(spawner));
+                    if(best!=null) QuestRewards.notify(plugin,best,"§8[§6Quêtes Royaume§8] §dTu reçois un spawner (bonus hebdo) !");
                 }
             }
         }

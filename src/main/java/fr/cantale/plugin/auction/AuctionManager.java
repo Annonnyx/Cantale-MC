@@ -28,7 +28,9 @@ public class AuctionManager {
     public boolean sellItem(Player player, ItemStack handItem, int quantity, double pricePerUnit) {
         UUID uuid = player.getUniqueId();
 
-        if (handItem == null || handItem.getType().isAir() || handItem.getAmount() <= 0) {
+        if (handItem == null || handItem.getType().isAir() || handItem.getAmount() <= 0
+                || !handItem.equals(player.getInventory().getItemInMainHand())
+                || plugin.getMinigameManager().isInEvent(uuid)) {
             plugin.messages().send(player, "auction.hand");
             return false;
         }
@@ -64,7 +66,7 @@ public class AuctionManager {
             return false;
         }
 
-        if (pricePerUnit <= 0) {
+        if (!ListingPurchase.validPrice(pricePerUnit)) {
             plugin.messages().send(player, "auction.price");
             return false;
         }
@@ -115,113 +117,72 @@ public class AuctionManager {
             return false;
         }
 
-        ListingPurchase.Outcome outcome;
-        try {
-            outcome = ListingPurchase.tryPurchase(listing, stockOf(listing), player.getUniqueId(), quantity, economyLedger());
-        } catch (RuntimeException e) {
-            plugin.getLogger().severe("Achat HDV annulé (listing " + listingId + ") : " + e.getMessage());
-            plugin.messages().send(player, "auction.busy");
+        synchronized (listing) {
+            if (listing.isExpired() || listing.isSold() || activeListings.get(listingId)!=listing) {
+                plugin.messages().send(player,"auction.gone");
+                return false;
+            }
+            if (listing.getSellerUuid().equals(player.getUniqueId())) {
+                plugin.messages().send(player,"auction.self");
+                return false;
+            }
+            double total=listing.getTotalPrice();
+            if (quantity<=0 || quantity!=listing.getQuantity() || !Double.isFinite(total) || total<=0) {
+                plugin.messages().send(player,"auction.quantity");
+                return false;
+            }
+            ItemStack item=listing.getItem().clone();
+            item.setAmount(quantity);
+            if(!fits(player,item))return false;
+            double net=net(listing.getSellerUuid(),total);
+            try(var conn=plugin.getDatabaseManager().getConnection()){
+                var result=AuctionSale.buy(conn,listingId,listing.getSellerUuid(),player.getUniqueId(),quantity,
+                        listing.getPricePerUnit(),net,System.currentTimeMillis()/1000);
+                if(result!=ListingPurchase.Status.PURCHASED){
+                    plugin.messages().send(player,result==ListingPurchase.Status.INSUFFICIENT_FUNDS?
+                            "auction.funds":"auction.gone");
+                    if(result==ListingPurchase.Status.UNAVAILABLE)activeListings.remove(listingId,listing);
+                    return false;
+                }
+            }catch(java.sql.SQLException ex){
+                plugin.getLogger().warning("Achat HDV interrompu "+listingId+" · "+ex.getMessage());
+                plugin.messages().send(player,"auction.busy");
+                return false;
+            }
+            listing.setBuyerUuid(player.getUniqueId());
+            listing.setQuantity(0);
+            activeListings.remove(listingId);
+            removePlayerItemType(listing.getSellerUuid(),listing.getItemType());
+            player.getInventory().addItem(item);
+            plugin.messages().send(player,"auction.bought",item.getType().name(),quantity,formatPrice(total));
+            var seller=plugin.getServer().getPlayer(listing.getSellerUuid());
+            if(seller!=null){
+                String notice="HDV · Vente de "+quantity+" × "+item.getType().name()+" · +"+formatPrice(net)+" Cantox";
+                if(!plugin.getClientMapBridge().notice(seller,notice,false))seller.sendMessage("§6"+notice);
+            }
+            return true;
+        }
+    }
+
+    public double net(UUID seller,double total){
+        int n=plugin.getSkillService()==null ? 0 :
+                plugin.getSkillService().countFactionOf(seller,fr.cantale.plugin.skills.Skill.NEGOCIANT);
+        return ListingPurchase.sellerProceeds(total,n);
+    }
+
+    private boolean fits(Player player,ItemStack item){
+        if(plugin.getMinigameManager().isInEvent(player.getUniqueId())){
+            player.sendMessage("§eTermine ta partie avant de récupérer un lot.");
             return false;
         }
-
-        return switch (outcome.status()) {
-            case PURCHASED -> {
-                ItemStack item = listing.getItem().clone();
-                item.setAmount(outcome.quantity());
-                giveOrDrop(player, item);
-                plugin.messages().send(player, "auction.bought", item.getType().name(),
-                        outcome.quantity(), formatPrice(outcome.totalPrice()));
-                yield true;
-            }
-            case OWN_LISTING -> {
-                plugin.messages().send(player, "auction.self");
-                yield false;
-            }
-            case INSUFFICIENT_FUNDS -> {
-                plugin.messages().send(player, "auction.funds");
-                yield false;
-            }
-            case INVALID_QUANTITY -> {
-                plugin.messages().send(player, "auction.quantity");
-                yield false;
-            }
-            case UNAVAILABLE -> {
-                plugin.messages().send(player, "auction.gone");
-                yield false;
-            }
-        };
-    }
-
-    private ListingPurchase.Ledger economyLedger() {
-        return new ListingPurchase.Ledger() {
-            @Override
-            public boolean tryDebit(UUID account, double amount) {
-                return plugin.getEconomyManager().withdraw(account, amount);
-            }
-
-            @Override
-            public boolean tryCredit(UUID account, double amount) {
-                return plugin.getEconomyManager().deposit(account, amount);
-            }
-        };
-    }
-
-    private ListingPurchase.Stock stockOf(AuctionListing listing) {
-        return new ListingPurchase.Stock() {
-            @Override
-            public UUID sellerId() {
-                return listing.getSellerUuid();
-            }
-
-            @Override
-            public boolean isUnavailable() {
-                return !activeListings.containsKey(listing.getId()) || listing.isSold() || listing.isExpired() || listing.getQuantity() <= 0;
-            }
-
-            @Override
-            public int quantity() {
-                return listing.getQuantity();
-            }
-
-            @Override
-            public double pricePerUnit() {
-                return listing.getPricePerUnit();
-            }
-
-            @Override
-            public void applySale(UUID buyerId, int quantitySold) {
-                int previousQuantity = listing.getQuantity();
-                UUID previousBuyer = listing.getBuyerUuid();
-                int left = previousQuantity - quantitySold;
-                if (left <= 0) {
-                    listing.setBuyerUuid(buyerId);
-                    listing.setQuantity(0);
-                } else {
-                    listing.setQuantity(left);
-                }
-                if (!auctionDAO.updateListing(listing, previousQuantity)) {
-                    listing.setBuyerUuid(previousBuyer);
-                    listing.setQuantity(previousQuantity);
-                    throw new IllegalStateException("persistance du listing " + listing.getId() + " refusée");
-                }
-                if (left <= 0) {
-                    activeListings.remove(listing.getId());
-                    removePlayerItemType(listing.getSellerUuid(), listing.getItemType());
-                }
-            }
-        };
-    }
-
-    /** Pose au sol ce que l'inventaire ne peut pas recevoir. */
-    private void giveOrDrop(Player player, ItemStack item) {
-        Map<Integer, ItemStack> leftover = player.getInventory().addItem(item.clone());
-        if (leftover.isEmpty()) {
-            return;
+        int needed=item.getAmount();
+        for(ItemStack slot:player.getInventory().getStorageContents()){
+            if(slot==null || slot.isEmpty())needed-=item.getMaxStackSize();
+            else if(slot.isSimilar(item))needed-=Math.max(0,item.getMaxStackSize()-slot.getAmount());
+            if(needed<=0)return true;
         }
-        for (ItemStack left : leftover.values()) {
-            player.getWorld().dropItemNaturally(player.getLocation(), left);
-        }
-        plugin.messages().send(player, "auction.overflow");
+        player.sendMessage("§eLibère de la place pour l’intégralité du lot.");
+        return false;
     }
 
     public AuctionListing getListing(int listingId) {
@@ -248,10 +209,10 @@ public class AuctionManager {
 
             ItemStack item = listing.getItem().clone();
             item.setAmount(listing.getQuantity());
+            if(!fits(player,item) || !auctionDAO.deleteListing(listingId))return false;
             activeListings.remove(listingId);
             removePlayerItemType(player.getUniqueId(), listing.getItemType());
-            giveOrDrop(player, item);
-            auctionDAO.deleteListing(listingId);
+            player.getInventory().addItem(item);
         }
 
         plugin.messages().send(player, "auction.cancelled");
@@ -259,7 +220,8 @@ public class AuctionManager {
     }
 
     public List<AuctionListing> getActiveListings() {
-        return new ArrayList<>(activeListings.values());
+        return activeListings.values().stream().filter(l->!l.isExpired() && !l.isSold())
+                .sorted(Comparator.comparingInt(AuctionListing::getId).reversed()).toList();
     }
 
     public List<AuctionListing> getPlayerListings(UUID uuid) {
@@ -269,6 +231,7 @@ public class AuctionManager {
                 listings.add(listing);
             }
         }
+        listings.sort(Comparator.comparingInt(AuctionListing::getId).reversed());
         return listings;
     }
 
@@ -296,7 +259,7 @@ public class AuctionManager {
     public void loadListings() {
         List<AuctionListing> listings = auctionDAO.getActiveListings();
         for (AuctionListing listing : listings) {
-            if (!listing.isSold() && !listing.isExpired()) {
+            if (!listing.isSold()) {
                 activeListings.put(listing.getId(), listing);
                 playerItemTypes.computeIfAbsent(listing.getSellerUuid(), k -> new HashSet<>())
                         .add(listing.getItemType());
@@ -320,10 +283,10 @@ public class AuctionManager {
                     }
                     ItemStack item = listing.getItem().clone();
                     item.setAmount(listing.getQuantity());
-                    giveOrDrop(seller, item);
+                    if(!fits(seller,item) || !auctionDAO.deleteListing(listing.getId()))continue;
+                    seller.getInventory().addItem(item);
                     it.remove();
                     removePlayerItemType(listing.getSellerUuid(), listing.getItemType());
-                    auctionDAO.deleteListing(listing.getId());
                 }
             }
         }

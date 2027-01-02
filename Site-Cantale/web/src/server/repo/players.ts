@@ -1,5 +1,5 @@
 import { stripBedrockPrefix } from "@/lib/bedrock";
-import { cachedQuery, reactCache } from "../cache";
+import { reactCache } from "../cache";
 import { query } from "../db";
 import { publicRankingExcludeSql } from "../public-ranking-exclusions";
 
@@ -12,7 +12,7 @@ export type Player = {
   uuid: string;
   username: string;
   lives: number;
-  balance: number;
+  balance: number | null;
   kills: number;
   deaths: number;
   killStreak: number;
@@ -29,7 +29,7 @@ type PlayerRow = {
   uuid: string;
   username: string;
   lives: number;
-  balance: number;
+  balance: number | null;
   kills: number;
   deaths: number;
   kill_streak: number;
@@ -43,7 +43,7 @@ const PLAYER_SELECT = [
   "uuid",
   "username",
   "lives",
-  "balance",
+  "CASE WHEN uuid IN (SELECT uuid FROM cantale_public_wealth) THEN balance ELSE NULL END AS balance",
   "kills",
   "deaths",
   "kill_streak",
@@ -75,7 +75,7 @@ function toPlayer(row: PlayerRow): Player {
     uuid: row.uuid,
     username: row.username,
     lives: Number(row.lives),
-    balance: Number(row.balance),
+    balance: row.balance == null ? null : Number(row.balance),
     kills: Number(row.kills),
     deaths: Number(row.deaths),
     killStreak: Number(row.kill_streak),
@@ -92,7 +92,7 @@ function clampLimit(limit: number, fallback = 10, max = 100): number {
   return Math.max(1, Math.min(max, Math.floor(limit)));
 }
 
-const PLAYER_CACHE_TTL = 20;
+// Les profils publics suivent la visibilité en jeu dès la requête suivante.
 const DEAD_PLAYERS_MAX = 400;
 
 async function findPlayerByUsername(username: string): Promise<Player | null> {
@@ -111,33 +111,37 @@ async function findPlayerByUsername(username: string): Promise<Player | null> {
 export const getPlayerByName = reactCache(async (username: string): Promise<Player | null> => {
   const key = username.trim();
   if (!key) return null;
-  return cachedQuery(["player-by-name", key.toLowerCase()], PLAYER_CACHE_TTL, async () => {
-    const exact = await findPlayerByUsername(key);
-    if (exact) return exact;
-    const stripped = stripBedrockPrefix(key);
-    if (stripped && stripped !== key) {
-      const withoutPrefix = await findPlayerByUsername(stripped);
-      if (withoutPrefix) return withoutPrefix;
-    }
-    if (!key.startsWith(".")) {
-      const withPrefix = await findPlayerByUsername(`.${key}`);
-      if (withPrefix) return withPrefix;
-    }
-    return null;
-  });
+  const exact = await findPlayerByUsername(key);
+  if (exact) return exact;
+  const stripped = stripBedrockPrefix(key);
+  if (stripped && stripped !== key) {
+    const withoutPrefix = await findPlayerByUsername(stripped);
+    if (withoutPrefix) return withoutPrefix;
+  }
+  if (!key.startsWith(".")) {
+    const withPrefix = await findPlayerByUsername(`.${key}`);
+    if (withPrefix) return withPrefix;
+  }
+  return null;
 });
+
+/** Réservé au compte lié de la session authentifiée. */
+export async function getOwnPlayer(user: { mc?: { uuid: string } | null }): Promise<Player | null> {
+  const uuid = user.mc?.uuid;
+  if (!uuid) return null;
+  const rows = await query<PlayerRow>("SELECT * FROM players WHERE uuid = :uuid LIMIT 1", { uuid });
+  return rows[0] ? toPlayer(rows[0]) : null;
+}
 
 export const getPlayerByUuid = reactCache(async (uuid: string): Promise<Player | null> => {
   const key = uuid.trim();
   if (!key) return null;
-  return cachedQuery(["player-by-uuid", key.toLowerCase()], PLAYER_CACHE_TTL, async () => {
-    const rows = await query<PlayerRow>(
-      `SELECT ${PLAYER_SELECT} FROM players WHERE uuid = :uuid LIMIT 1`,
-      { uuid: key },
-    );
-    const row = rows[0];
-    return row ? toPlayer(row) : null;
-  });
+  const rows = await query<PlayerRow>(
+    `SELECT ${PLAYER_SELECT} FROM players WHERE uuid = :uuid LIMIT 1`,
+    { uuid: key },
+  );
+  const row = rows[0];
+  return row ? toPlayer(row) : null;
 });
 
 /**
@@ -147,15 +151,13 @@ export const getPlayerByUuid = reactCache(async (uuid: string): Promise<Player |
  * n'a pas besoin de tout l'historique.
  */
 export async function getDeadPlayers(): Promise<Player[]> {
-  return cachedQuery(["dead-players"], 45, async () => {
-    const rows = await query<PlayerRow>(
-      `SELECT ${PLAYER_SELECT} FROM players
-       WHERE lives <= 0 AND last_death > 0
-       ORDER BY last_death DESC
-       LIMIT ${DEAD_PLAYERS_MAX}`,
-    );
-    return rows.map(toPlayer);
-  });
+  const rows = await query<PlayerRow>(
+    `SELECT ${PLAYER_SELECT} FROM players
+     WHERE lives <= 0 AND last_death > 0
+     ORDER BY last_death DESC
+     LIMIT ${DEAD_PLAYERS_MAX}`,
+  );
+  return rows.map(toPlayer);
 }
 
 /**
@@ -165,12 +167,11 @@ export async function getDeadPlayers(): Promise<Player[]> {
 export async function getTopPlayers(metric: PlayerMetric, limit = 10): Promise<Player[]> {
   const column = SORTABLE_COLUMNS[metric];
   const safeLimit = clampLimit(limit);
-  return cachedQuery(["top-players", metric, String(safeLimit)], 30, async () => {
-    const rows = await query<PlayerRow>(
-      `SELECT ${PLAYER_SELECT} FROM players
-       WHERE ${publicRankingExcludeSql("username", "uuid")}
-       ORDER BY ${column} DESC, username ASC LIMIT ${safeLimit}`,
-    );
-    return rows.map(toPlayer);
-  });
+  const rows = await query<PlayerRow>(
+    `SELECT ${PLAYER_SELECT} FROM players
+     WHERE ${publicRankingExcludeSql("username", "uuid")}
+       ${metric === "balance" ? "AND uuid IN (SELECT uuid FROM cantale_public_wealth)" : ""}
+     ORDER BY ${column} DESC, username ASC LIMIT ${safeLimit}`,
+  );
+  return rows.map(toPlayer);
 }

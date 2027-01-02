@@ -30,7 +30,7 @@ import net.minecraft.client.Minecraft;
 public final class CantaleNetworkHandler {
 
 	/** Version du protocole parlée par ce client (cf. ClientMapBridge côté plugin). */
-	public static final int PROTOCOL_VERSION = 1;
+	public static final int PROTOCOL_VERSION = 2;
 
 	/** Renvoi du HELLO si aucun welcome n'arrive (serveur lent à enregistrer le canal). */
 	private static final int HELLO_RETRY_TICKS = 100;
@@ -62,6 +62,8 @@ public final class CantaleNetworkHandler {
 
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
 			ServerDataStore.reset();
+            BraiseSession.reset();
+            BraiseSession.restoreLocal(client);
 			incoming.clear();
 			sendHello(client);
 			ticksBeforeHelloRetry = HELLO_RETRY_TICKS;
@@ -71,6 +73,7 @@ public final class CantaleNetworkHandler {
 			incoming.clear();
 			ticksBeforeHelloRetry = -1;
 			ServerDataStore.reset();
+            BraiseSession.reset();
 		});
 	}
 
@@ -119,12 +122,17 @@ public final class CantaleNetworkHandler {
 		}
 	}
 
-	/**
-	 * Le client n'émet que {@code hello} et {@code inspect}. Toute autre intention
-	 * (claim, économie, monde) est bloquée ici : le serveur reste la source de vérité.
-	 */
-	private static void sendIntent(Minecraft client, String type, byte[] data) {
-		if (!"hello".equals(type) && !"inspect".equals(type)) {
+    public static void preference(String key, int value,int revision) {
+        JsonObject msg = new JsonObject();
+        msg.addProperty("type", "preferences");
+        msg.addProperty("key", key);
+        msg.addProperty("value", value);
+        msg.addProperty("revision",revision);
+        sendIntent(Minecraft.getInstance(), "preferences", msg.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static void sendIntent(Minecraft client, String type, byte[] data) {
+		if (!"hello".equals(type) && !"inspect".equals(type) && !"preferences".equals(type)) {
 			CantaleMod.LOGGER.warn("[Cantale] Intention bloquée côté client : {}", type);
 			return;
 		}
@@ -148,7 +156,11 @@ public final class CantaleNetworkHandler {
 			if (type == null) return;
 
 			switch (type) {
-				case "welcome" -> handleWelcome(msg);
+				case "welcome" -> {
+                    handleWelcome(msg);
+                    BraiseSession.welcome(msg);
+                }
+                case "settings", "menu", "notice" -> BraiseSession.receive(type, msg);
 				case "claims_reset" -> ServerDataStore.applyClaimsReset();
 				case "claims" -> handleClaims(msg);
 				case "claim_add" -> ServerDataStore.applyClaimAdd(
@@ -158,7 +170,10 @@ public final class CantaleNetworkHandler {
 						optString(msg, "world"), optInt(msg, "x", 0), optInt(msg, "z", 0));
 				case "markers" -> handleMarkers(msg);
 				case "faction_index" -> handleFactionIndex(msg);
-				case "hud" -> handleHud(msg);
+				case "hud" -> {
+                    handleHud(msg);
+                    BraiseSession.hud(msg);
+                }
 				case "claim_info" -> handleClaimInfo(msg);
 				case "cosmetics" -> handleCosmetics(msg);
 				default -> CantaleMod.LOGGER.debug("[Cantale] Type de message inconnu : {}", type);
@@ -251,7 +266,7 @@ public final class CantaleNetworkHandler {
 		if (name == null || world == null) return null;
 		boolean event = warpKind && obj.has("event") && obj.get("event").getAsBoolean();
 		return new ServerDataStore.Marker(name, world,
-				optDouble(obj, "x"), optDouble(obj, "y"), optDouble(obj, "z"), event);
+				optDouble(obj, "x"), optDouble(obj, "y"), optDouble(obj, "z"), event, obj.has("faction") && obj.get("faction").getAsBoolean());
 	}
 
 	private static void handleFactionIndex(JsonObject msg) {

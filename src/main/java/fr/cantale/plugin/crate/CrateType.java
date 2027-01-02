@@ -15,7 +15,8 @@ public enum CrateType {
                     "§8Courrier royal",
                     "§7Dépose-le dans une §fboîte aux lettres",
                     "§7(§eTonneau §7ou §eMétier à tisser§7)",
-                    "§eClic-droit sur la boîte en le tenant"
+                    "§eClic-droit sur la boîte en le tenant",
+                    "§6Maj + clic droit · ouvrir la pile en main"
             ),
             "§7Dépose ce courrier dans une §fboîte aux lettres §7(§eTonneau §7ou §eMétier à tisser§7)."
     ),
@@ -28,7 +29,8 @@ public enum CrateType {
                     "§8Clef du Trésor Public",
                     "§7Ouvre le §fcoffre du Trésor Public",
                     "§7au §espawn§7.",
-                    "§eClic-droit sur le coffre en la tenant"
+                    "§eClic-droit sur le coffre en la tenant",
+                    "§6Maj + clic droit · ouvrir la pile en main"
             ),
             "§7Ouvre le coffre du §9Trésor Public §7au spawn."
     ),
@@ -41,7 +43,8 @@ public enum CrateType {
                     "§8Médaille du Tournoi",
                     "§7Consacre-la sur une §dBalise",
                     "§7ou une §eTable d'enchantement§7.",
-                    "§eClic-droit sur l'autel en la tenant"
+                    "§eClic-droit sur l'autel en la tenant",
+                    "§6Maj + clic droit · ouvrir la pile en main"
             ),
             "§7Consacre cette §5Médaille du Tournoi §7sur une §dBalise §7ou une §eTable d'enchantement§7."
     ),

@@ -103,7 +103,7 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        ShopManager.ShopResult result = plugin.getShopManager().sell(player, material, quantity);
+        ShopManager.ShopResult result = plugin.getShopManager().sell(player, material, quantity, handHeldAmount>0);
         report(player, result, material, false);
     }
 

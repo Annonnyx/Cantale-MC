@@ -120,6 +120,82 @@ public class CrateManager {
         return rewardTable;
     }
 
+    /** La main principale est relue avant débit. Les autres piles ne participent jamais. */
+    public void openStack(Player player, org.bukkit.block.Block station) {
+        var inv=player.getInventory();
+        int slot=inv.getHeldItemSlot();
+        ItemStack held=inv.getItemInMainHand().clone();
+        CrateType type=getCrateType(held);
+        boolean valid=station!=null && type!=null && switch(type) {
+            case VOTE -> crateConfig.isValidMailbox(station);
+            case RARE -> crateConfig.hasChestLocations() ? crateConfig.isConfiguredTreasureChest(station)
+                    : crateConfig.isTreasureChestMaterial(station);
+            case EPIC -> crateConfig.isValidAltar(station);
+            default -> false;
+        };
+        if(!CrateBatch.allowed(type,valid,slot,held.getAmount())) {
+            player.sendMessage("§cVise la station correspondant à la clé de ta main principale.");
+            return;
+        }
+        if(isOpening(player) || plugin.getMinigameManager().isInEvent(player.getUniqueId())) {
+            player.sendMessage("§eTermine l’ouverture ou la partie en cours.");
+            return;
+        }
+        var rolls=CrateBatch.rolls(held.getAmount(),()->{
+            var upgrade=rewardTable.rollUpgrade(type);
+            return upgrade==null ? rewardTable.roll(type) :
+                    new CrateReward("Ascension · "+upgrade.getDisplayName(),0,0,List.of(createCrateItem(upgrade)),0,null);
+        });
+        if(inv.getHeldItemSlot()!=slot || !held.equals(inv.getItemInMainHand())) return;
+        int coins=rolls.stream().mapToInt(CrateReward::cantox).sum();
+        int crowns=rolls.stream().mapToInt(CrateReward::couronnes).sum();
+        if(!credit(player,coins,crowns)){
+            player.sendMessage("§cBanque indisponible. Ta pile reste intacte.");
+            return;
+        }
+        inv.setItem(slot,null);
+        var items=new ArrayList<ItemStack>();
+        var names=new java.util.LinkedHashMap<String,Integer>();
+        for(var reward:rolls){
+            if(reward.hasItems()) for(var item:reward.items()) if(eligible(item))items.add(item);
+            names.merge(reward.name(),1,Integer::sum);
+        }
+        RewardReserve.give(plugin,player,type.getDisplayName(),items);
+        if(plugin.getCollectionManager()!=null) for(int i=0;i<rolls.size();i++)
+            plugin.getCollectionManager().onCrateOpened(player.getUniqueId(),type);
+        String recap=rolls.size()+" ouverture(s) · +"+coins+" Cantox · +"+crowns+" Couronnes · "+
+                names.entrySet().stream().map(e->e.getValue()+" × "+e.getKey()).collect(java.util.stream.Collectors.joining(", "));
+        if(plugin.getClientMapBridge()==null || !plugin.getClientMapBridge().notice(player,recap,false))
+            player.sendMessage("§6"+recap);
+    }
+
+    private boolean eligible(ItemStack item){
+        return item!=null && (!itemManager.isCustomItem(item)
+                || !CrateLootRules.isRetiredGameplayItem(itemManager.getCustomItemType(item)));
+    }
+
+    private boolean credit(Player p,int coins,int crowns){
+        if(coins==0 && crowns==0)return true;
+        try(var conn=plugin.getDatabaseManager().getConnection()){
+            fr.cantale.plugin.database.SqlTransaction.execute(conn,()->{
+                if(coins>0 && !fr.cantale.plugin.database.PlayerBalanceRepository.applyDelta(conn,p.getUniqueId(),coins))
+                    throw new java.sql.SQLException("Crédit Cantox refusé");
+                if(crowns>0)try(var ps=conn.prepareStatement("UPDATE players SET couronnes=couronnes+? WHERE uuid=?")){
+                    ps.setInt(1,crowns);
+                    ps.setString(2,p.getUniqueId().toString());
+                    if(ps.executeUpdate()!=1)throw new java.sql.SQLException("Crédit Couronnes refusé");
+                }
+                return true;
+            });
+        }catch(java.sql.SQLException ex){
+            plugin.getLogger().warning("Caisse de "+p.getUniqueId()+" "+ex.getMessage());
+            return false;
+        }
+        if(coins>0 && plugin.getCollectionManager()!=null)
+            plugin.getCollectionManager().set(p.getUniqueId(),"money","PEAK",(long)plugin.getEconomyManager().getBalance(p));
+        return true;
+    }
+
     public void openCrate(Player player, CrateType type) {
         if (isOpening(player)) return;
         var id = player.getUniqueId();
@@ -140,7 +216,7 @@ public class CrateManager {
                         return;
                     }
                 } else {
-                    deliverReward(player, type, reward, player.getLocation());
+                    if (!deliverReward(player, type, reward, player.getLocation())) return;
                     if (upgrade != null) sendUsageHint(player, upgrade);
                 }
                 if (plugin.getCollectionManager() != null) plugin.getCollectionManager().onCrateOpened(id, type);
@@ -157,43 +233,17 @@ public class CrateManager {
     }
 
     private void refund(Player player, CrateType type) {
-        player.getInventory().addItem(createCrateItem(type)).values().forEach(item ->
-                player.getWorld().dropItemNaturally(player.getLocation(), item).setOwner(player.getUniqueId()));
-        player.sendMessage("§cEnregistrement indisponible. Ton ticket t’a été rendu.");
+        RewardReserve.give(plugin,player,"Restitution",List.of(createCrateItem(type)));
+        player.sendMessage("§cEnregistrement indisponible. Ton objet t’a été rendu.");
     }
 
-    private void deliverReward(Player player, CrateType type, CrateReward reward, Location loc) {
-        if (reward.cantox() > 0) {
-            plugin.getEconomyManager().deposit(player, reward.cantox());
+    private boolean deliverReward(Player player, CrateType type, CrateReward reward, Location loc) {
+        if(!credit(player,reward.cantox(),reward.couronnes())){
+            refund(player,type);
+            return false;
         }
-
-        List<ItemStack> surplus = new ArrayList<>();
-
-        if (reward.couronnes() > 0 && plugin.getCouronnesManager() != null) {
-            plugin.getCouronnesManager().deposit(player.getUniqueId(), reward.couronnes());
-        }
-
-        if (reward.hasItems()) {
-            for (ItemStack item : reward.items()) {
-                if (item == null) continue;
-                if (itemManager.isCustomItem(item)
-                        && CrateLootRules.isRetiredGameplayItem(itemManager.getCustomItemType(item))) {
-                    continue;
-                }
-                var leftover = player.getInventory().addItem(item.clone());
-                surplus.addAll(leftover.values());
-            }
-        }
-
-        if (!surplus.isEmpty()) {
-            List<ItemStack> stillSurplus = plugin.getPrivateChestService().storeItemsInPrivateChest(player.getUniqueId(), surplus);
-            for (ItemStack drop : stillSurplus) {
-                if (drop != null && !drop.getType().isAir()) {
-                    player.getWorld().dropItemNaturally(loc, drop);
-                }
-            }
-        }
-
+        if(reward.hasItems())RewardReserve.give(plugin,player,type.getDisplayName(),
+                reward.items().stream().filter(this::eligible).toList());
         player.playSound(loc, Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f);
         loc.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, loc.clone().add(0, 1, 0), 50, 0.5, 0.5, 0.5);
 
@@ -210,6 +260,7 @@ public class CrateManager {
         if (type == CrateType.MYTHIC || type == CrateType.LEGENDARY) {
             Bukkit.broadcastMessage("§8[§6Cantale§8] §e" + player.getName() + " §7a ouvert un §r" + type.getItemName() + " §7et a obtenu : §r" + display);
         }
+        return true;
     }
 
     private String buildRewardMessage(CrateReward reward) {

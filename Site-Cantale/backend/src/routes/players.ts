@@ -25,7 +25,7 @@ router.get("/:identifier", async (req: Request, res: Response): Promise<void> =>
 
 /** Profil de l'utilisateur connecté (raccourci). */
 router.get("/me/profile", requireAuth, async (req: Request, res: Response) => {
-  const profile = await getPlayerExtended(req.user!.player_uuid);
+  const profile = await getPlayerExtended(req.user!.player_uuid, req.user!.player_uuid);
   if (!profile) {
     // Edge case : compte lié mais entrée players manquante (1er join non encore fait)
     const fallback = await getPlayerByUuid(req.user!.player_uuid);

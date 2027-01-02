@@ -28,7 +28,11 @@ public class EventsCommand implements CommandExecutor, TabCompleter {
         MinigameManager games = plugin.getMinigameManager();
         if (args.length == 0) {
             if (sender instanceof Player player) {
-                destinations.execute(player, args, true);
+                if(games!=null) {
+                    plugin.getUIManager().getNavigationManager().openUI(player,new fr.cantale.plugin.ui.inventory.EventsUI(plugin,player));
+                    return true;
+                }
+                destinations.execute(player,args,true);
             }
             sender.sendMessage("§8[§6Events§8] §7" + (games == null ? "Moteur indisponible." : games.statusLine()));
             sender.sendMessage("§7/events join §f· jouer  §7/events spectate §f· regarder  §7/events leave §f· quitter");
@@ -38,7 +42,7 @@ public class EventsCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage("§b/events create <nom> [rayon] §7· Crée un point ouvert ici.");
                 sender.sendMessage("§b/events setspawn <nom> §7· /events pvp <nom> <rayon sans PvP>");
                 sender.sendMessage("§b/events info <nom> §7· open / close / delete <nom>");
-                sender.sendMessage("§b/events start <type> [tournoi] [nom] §7· /events stop");
+                sender.sendMessage("§b/events start <type> [tournoi] [kit|vide|personnel] [nom] §7· /events stop");
                 sender.sendMessage("§7Exemple · /events start parkour Course");
             }
             return true;
@@ -48,6 +52,7 @@ public class EventsCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage("§cCette commande est réservée aux joueurs.");
             return true;
         }
+        if (sender instanceof Player p && sub.equals("points")) return destinations.execute(p,new String[0],true);
         if (sender instanceof Player p && sub.equals("pari"))
             return BetCommand.execute(plugin, p, args, destinations.admin(p));
         if (sender instanceof Player p && WarpCommand.handles(sub)) return destinations.execute(p, args, true);
@@ -85,18 +90,21 @@ public class EventsCommand implements CommandExecutor, TabCompleter {
                     return true;
                 }
                 if (args.length < 2) {
-                    sender.sendMessage("§cUsage : /events start <arena|parkour|dropper|koth|manhunt|uhc> [tournoi] [nom]");
+                    sender.sendMessage("§cUsage : /events start <arena|parkour|dropper|koth|manhunt|uhc> [tournoi] [kit|vide|personnel] [nom]");
                     return true;
                 }
                 MinigameType type = MinigameType.parse(args[1]);
                 boolean tournament = args.length >= 3 && args[2].equalsIgnoreCase("tournoi");
                 int index = tournament ? 3 : 2;
+                var gear=args.length>index?MinigameManager.Loadout.parse(args[index]):null;
+                if (gear!=null) index++;
+                else gear=MinigameManager.Loadout.PERSONNEL;
                 var spawn = args.length > index ? plugin.getWarpManager().findWarp(args[index]) : null;
                 if (args.length > index && (args.length != index + 1 || spawn == null)) {
-                    sender.sendMessage("§cPoint inconnu. /events start <type> [tournoi] [nom]");
+                    sender.sendMessage("§cPoint inconnu. /events start <type> [tournoi] [kit|vide|personnel] [nom]");
                     return true;
                 }
-                String err = games.startEvent(type, tournament, sender.getName(), spawn);
+                String err = games.startEvent(type, tournament, sender.getName(), spawn, gear);
                 sender.sendMessage(err == null ? "§aEvent lancé." : "§c" + err);
             }
             case "stop" -> {
@@ -119,7 +127,7 @@ public class EventsCommand implements CommandExecutor, TabCompleter {
         var opts = new ArrayList<>(destinations.suggestions(sender, args, true));
         boolean admin = destinations.admin(sender);
         if (args.length == 1) {
-            opts.addAll(List.of("join", "spectate", "leave", "status", "pari"));
+            opts.addAll(List.of("join", "spectate", "leave", "status", "pari", "points"));
             if (admin) opts.addAll(List.of("start", "stop"));
         } else if (args[0].equalsIgnoreCase("pari")) {
             if (args.length == 2) {
@@ -131,7 +139,9 @@ public class EventsCommand implements CommandExecutor, TabCompleter {
         } else if (admin && args[0].equalsIgnoreCase("start")) {
             if (args.length == 2) opts.addAll(List.of("arena", "parkour", "dropper", "koth", "manhunt", "uhc"));
             if (args.length == 3) opts.add("tournoi");
-            if (args.length == 3 || (args.length == 4 && args[2].equalsIgnoreCase("tournoi"))) {
+            int position=(args.length>2 && args[2].equalsIgnoreCase("tournoi"))?4:3;
+            if(args.length==position) opts.addAll(List.of("kit","vide","personnel"));
+            if(args.length==position || (args.length==position+1 && MinigameManager.Loadout.parse(args[position-1])!=null)) {
                 for (var w : plugin.getWarpManager().getWarps())
                     if (w.isEvent() && w.isActive()) opts.add(w.getName());
             }

@@ -267,6 +267,16 @@ public class DatabaseManager {
                 )
                 """);
 
+            stmt.execute("""
+                CREATE TABLE IF NOT EXISTS cantale_deliveries (
+                    token VARCHAR(36) PRIMARY KEY, owner VARCHAR(36) NOT NULL,
+                    origin VARCHAR(96) NOT NULL, stack MEDIUMBLOB NOT NULL,
+                    delivered INTEGER NOT NULL DEFAULT 0
+                )
+                """);
+
+            stmt.execute(WealthPrivacy.SCHEMA);
+            stmt.execute(TerritoryLedger.SCHEMA);
             // Claims
             stmt.execute("""
                 CREATE TABLE IF NOT EXISTS claims (

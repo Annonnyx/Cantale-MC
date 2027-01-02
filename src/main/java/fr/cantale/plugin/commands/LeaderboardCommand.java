@@ -25,6 +25,11 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length == 0 && sender instanceof org.bukkit.entity.Player viewer) {
+            plugin.getUIManager().getNavigationManager().openUI(viewer,
+                    new fr.cantale.plugin.ui.inventory.LeaderboardUI(plugin,viewer));
+            return true;
+        }
         if (args.length == 0) {
             showKingdomBoard(sender, "pvp", 10);
             showKingdomBoard(sender, "build", 10);

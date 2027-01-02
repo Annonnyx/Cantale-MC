@@ -15,6 +15,18 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ListingPurchaseTest {
+    @Test void priceMatchesTheDisplayedPrecision() {
+        for (double price : new double[]{0.01, 1.1, 200, 999_999_999.99}) assertTrue(ListingPurchase.validPrice(price));
+        for (double price : new double[]{-5, 0, .009, 1.304, 1e9, Double.POSITIVE_INFINITY, Double.NaN})
+            org.junit.jupiter.api.Assertions.assertFalse(ListingPurchase.validPrice(price));
+    }
+
+    @Test void equipmentLabels() {
+        assertEquals("Pioche en pierre", fr.cantale.plugin.lang.ItemNames.french("STONE_PICKAXE"));
+        assertEquals("Épée en fer", fr.cantale.plugin.lang.ItemNames.french("IRON_SWORD"));
+        assertEquals("Casque en diamant", fr.cantale.plugin.lang.ItemNames.french("DIAMOND_HELMET"));
+    }
+
 
     @Test
     void fiftyBuyersOfOneListingProduceASingleWinnerAndAConsistentBalance() throws Exception {

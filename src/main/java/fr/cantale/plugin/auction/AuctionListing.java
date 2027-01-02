@@ -99,7 +99,7 @@ public class AuctionListing {
     }
 
     public boolean isExpired() {
-        return System.currentTimeMillis() / 1000 > expiresAt;
+        return System.currentTimeMillis() / 1000 >= expiresAt;
     }
 
     public boolean isShulker() {

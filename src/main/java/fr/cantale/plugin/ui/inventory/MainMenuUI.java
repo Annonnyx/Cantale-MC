@@ -17,7 +17,7 @@ public class MainMenuUI extends BaseUI {
         setItem(4, Material.NETHER_STAR, "§6§lCANTALE", "§7Saison 1", "§7Paper 26.3");
 
         // Ligne 2
-        setItem(10, Material.EMERALD, "§eBoutique Admin", "§7Acheter / Vendre au shop", "§7Plancher de prix garanti");
+        setItem(10, Material.EMERALD, "§eMarché du serveur", "§7Acheter / Vendre au shop", "§7Plancher de prix garanti");
         setItem(11, Material.SHIELD, "§eRoyaumes", "§7Gérer votre royaume", "§7Claims, membres, banque");
         setIcon(12, MenuIcons.money(), "§eÉconomie", "§7Balance, paiements", "§7Cantox: §6" + (int) plugin.getEconomyManager().getBalance(player));
         setItem(13, Material.EMERALD, "§eHôtel des ventes", "§7Acheter / Vendre");
@@ -40,9 +40,9 @@ public class MainMenuUI extends BaseUI {
             setItem(30, Material.DIAMOND_SWORD, action.title, "§f" + action.warning,
                     "§7" + action.detail, "§eConfirmation requise");
         }
-        setItem(31, Material.COMMAND_BLOCK, "§eAdmin", "§7Panneau administrateur");
+        if(player.hasPermission("cantale.admin"))setItem(31, Material.COMMAND_BLOCK, "§eAdmin", "§7Panneau administrateur");
         setItem(32, Material.NETHER_STAR, "§eGrades", "§7Grades VIP / Chèvre");
-        setItem(33, Material.REPEATER, "§ePermissions", "§7Gérer les permissions");
+        if(player.hasPermission("cantale.admin"))setItem(33, Material.REPEATER, "§ePermissions", "§7Gérer les permissions");
         setItem(34, Material.COMPASS, "§eLiaison de compte", "§7Lier compte Discord/Site");
 
         // Ligne 5 — sous Profil / Vote
@@ -53,6 +53,9 @@ public class MainMenuUI extends BaseUI {
 
         setIcon(42, MenuIcons.model(Material.NETHER_STAR, 8100), "§6Prestige",
                 "§7Conditions et passage au palier suivant");
+        setItem(39, Material.ENDER_CHEST, "§6Réserve", "§7Retirer les récompenses en attente");
+        setItem(41, Material.CLOCK, "§6Événements", "§7Programme et inscriptions");
+        setItem(43, Material.GOLD_INGOT, "§6Boutique", "§7Cosmétiques, pass et confort");
         addNavigationBar(false, false);
     }
 
@@ -76,7 +79,7 @@ public class MainMenuUI extends BaseUI {
             case 15 -> { close(); player.performCommand("warp"); }
             case 16 -> nav.openUI(player, new MondesUI(plugin, player));
             case 20 -> nav.openUI(player, new ProfileUI(plugin, player));
-            case 21 -> { close(); player.performCommand("leaderboard kills"); }
+            case 21 -> nav.openUI(player,new LeaderboardUI(plugin,player));
             case 22 -> { close(); player.performCommand("vote"); }
             case 23 -> { close(); player.performCommand("wanted list"); }
             case 24 -> { close(); player.performCommand("trade"); }
@@ -106,6 +109,9 @@ public class MainMenuUI extends BaseUI {
             case 40 -> plugin.getCollectionManager().syncDerived(player.getUniqueId(), () ->
                     nav.openUI(player, new CollectionMainUI(plugin, player)));
             case 42 -> nav.openUI(player, new PrestigeUI(plugin, player));
+            case 39 -> nav.openUI(player,new RewardReserveUI(plugin,player));
+            case 41 -> { close(); player.performCommand("events"); }
+            case 43 -> { close(); player.performCommand("boutique"); }
             case 49 -> close();
         }
     }

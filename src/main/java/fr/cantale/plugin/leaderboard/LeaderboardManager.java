@@ -75,7 +75,7 @@ public class LeaderboardManager {
 
     public List<LeaderboardEntry> getTopRichest(int limit) {
         List<LeaderboardEntry> entries = new ArrayList<>();
-        String sql = "SELECT username, balance FROM players"
+        String sql = "SELECT username, balance FROM " + fr.cantale.plugin.database.WealthPrivacy.PUBLIC_PLAYERS
                 + PublicRankingExclusions.whereExclude("username", "uuid")
                 + " ORDER BY balance DESC LIMIT ?";
         

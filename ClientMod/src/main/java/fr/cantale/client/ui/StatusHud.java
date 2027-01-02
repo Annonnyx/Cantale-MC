@@ -1,6 +1,7 @@
 package fr.cantale.client.ui;
 
 import fr.cantale.client.data.ServerDataStore;
+import fr.cantale.client.net.BraiseSession;
 import fr.cantale.client.render.ClaimColors;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
@@ -23,7 +24,7 @@ public final class StatusHud {
 
 	private static final String[] FACING = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
 
-	private static final int PANEL = 0xCC14141C;
+	private static final int PANEL = 0xE3211711;
 
 	private static Component combatLine = Component.empty();
 	private static int combatSecond = -1;
@@ -46,7 +47,7 @@ public final class StatusHud {
 		Minecraft client = Minecraft.getInstance();
 		if (client.player == null || client.level == null) return;
 		if (!ServerDataStore.isServerSupportsMod()) return;
-		if (client.gui.screen() != null) return;
+		if (client.gui.screen() != null || client.gui.hud.isHidden()) return;
 		if (client.getDebugOverlay().showDebugScreen()) return;
 
 		Font text = client.font;
@@ -77,15 +78,35 @@ public final class StatusHud {
 		int panelW = contentWidth + pad * 2;
 		int panelH = pad + (showCombat ? 16 : 0) + 12 + pad;
 
-		int x = 6;
-		int y = 6;
+		panelW = Math.min(panelW, context.guiWidth()/2);
+        int x = BraiseSession.on("left") ? context.guiWidth()-panelW-6 : 6;
+		int y = 6+BraiseSession.vertical("hudY",context.guiHeight()-panelH-96);
+        int room = Math.min(235,context.guiWidth()/2 - 14);
+        int ax = BraiseSession.on("left") ? context.guiWidth()-room-6 : 6;
+        if (!showCombat && !BraiseSession.on("hideQuest") && BraiseSession.goal>0) {
+            int by = y+panelH+4;
+            context.fill(ax,by,ax+room,by+37,PANEL);
+            context.fill(ax,by,ax+2,by+37,0xffff995a);
+            context.text(text,text.plainSubstrByWidth(BraiseSession.quest,room-12),ax+6,by+5,0xffffeed6,false);
+            context.text(text,BraiseSession.done+" / "+BraiseSession.goal,ax+6,by+17,0xffffb471,false);
+            int bar=Math.clamp((long)(room-12)*BraiseSession.done/BraiseSession.goal,0,room-12);
+            context.fill(ax+6,by+29,ax+room-6,by+32,0xff483225);
+            context.fill(ax+6,by+29,ax+6+bar,by+32,0xffff995a);
+        }
+        String toast=BraiseSession.toast();
+        if(!toast.isEmpty()){
+            int ty=8+BraiseSession.vertical("toastY",context.guiHeight()-84);
+            if(ty<y+panelH+44 && ty+18>y)ty=Math.min(context.guiHeight()-43,y+panelH+46);
+            context.fill(ax,ty,ax+room,ty+18,PANEL);
+            context.text(text,text.plainSubstrByWidth(toast,room-10),ax+5,ty+5,0xffffcd9f,false);
+        }
 		context.fill(x, y, x + panelW, y + panelH, PANEL);
 		context.fill(x, y, x + 2, y + panelH, 0xFF000000 | territoryRgb);
 
 		int cursor = y + pad;
 		int left = x + pad + 2;
 		if (showCombat && hud != null) {
-			context.text(text, combatLine, left, cursor, 0xFFFFC2A8, true);
+			context.text(text, text.plainSubstrByWidth(combatLine.getString(),panelW-10), left, cursor, 0xFFFFC2A8, true);
 			int barY = cursor + 9;
 			int fill = (int) ((long) combatShownMs * 108 / hud.combatMaxMs());
 			if (fill < 1) fill = 1;
@@ -101,7 +122,7 @@ public final class StatusHud {
 		context.fill(compassX + 1, compassY + 1, compassX + 15, compassY + 10, 0xFF16161E);
 		int facingWidth = text.width(facingLabel);
 		context.text(text, facingLabel, compassX + 8 - facingWidth / 2, compassY + 2, 0xFFFFFFFF, true);
-		context.text(text, territoryLine, compassX + 20, compassY + 2, 0xFF000000 | territoryRgb, true);
+		context.text(text, text.plainSubstrByWidth(territoryLine.getString(),panelW-29), compassX + 20, compassY + 2, 0xFF000000 | territoryRgb, true);
 	}
 
 	private static void refreshCombatLine(int shownMs, String opponent) {

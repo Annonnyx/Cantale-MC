@@ -20,7 +20,7 @@
  * son listener est enregistré (CantalePlugin.java) — la ligne TODO.md
  * « suppression » correspond à l'ancienne version, remplacée par la refonte
  * « 1 rune = 1 chunk ». Les Statio-Lytras sont un consommable : clic droit,
- * 15 min de vol sur les terres de son royaume, très rare en Cadeau du Roi et vendu au shop Items custom.
+ * 15 min de vol sur les terres de son royaume, très rare en Cadeau du Roi.
  */
 
 export type ItemCategory = "arme" | "outil" | "consommable" | "armure";
@@ -137,7 +137,7 @@ export const ITEMS: CatalogItem[] = [
     rarity: "epique",
     tagline: "La Pickantaxe en diamant permet de miner 2 000 fois.",
     description:
-      "Tu peux acheter le modèle 3×3 avec /shop custom. Pour creuser un tunnel, vise le bloc du milieu. Tu dépenses une seule utilisation pour les neuf blocs.",
+      "Pour creuser un tunnel, vise le bloc du milieu. Tu dépenses une seule utilisation pour les neuf blocs.",
     stats: [
       { label: "Zone de minage", value: "1×1, 3×3, 5×5 ou 7×7 selon la variante" },
       { label: "Enchantement fixe", value: "Efficacité VII" },
@@ -145,7 +145,7 @@ export const ITEMS: CatalogItem[] = [
       { label: "Craft", value: "Non-craftable" },
     ],
     obtention: [
-      "Diamant 3×3 pour 250 Couronnes avec /shop custom",
+      "Récompenses de jeu uniquement",
       "Caisse Médaille du Tournoi (Épique) — variante 1×1, récompense « Pic de Maître »",
       "Caisse Pièce Mythique (Mythique) — variante 3×3, récompense « Vœu de Puissance »",
       "Ticket Légendaire — item au choix via ticket Discord",
@@ -174,7 +174,7 @@ export const ITEMS: CatalogItem[] = [
       { label: "Craft", value: "Non-craftable" },
     ],
     obtention: [
-      "Netherite 3×3 pour 800 Couronnes avec /shop custom",
+      "Récompenses de jeu uniquement",
       "Caisse Pièce Mythique (Mythique) — variante 5×5, récompense « Vœu Suprême »",
       "Ticket Légendaire — item au choix via ticket Discord",
     ],
@@ -201,7 +201,7 @@ export const ITEMS: CatalogItem[] = [
       { label: "Utilisations", value: "1 000" },
     ],
     obtention: [
-      "45 Couronnes avec /shop custom",
+      "Récompenses de jeu uniquement",
       "Caisse Trésor Public (Rare) — récompense « Bénédiction Rare »",
       "Caisse Médaille du Tournoi (Épique) — récompense « Mérite du Combattant »",
     ],
@@ -222,7 +222,7 @@ export const ITEMS: CatalogItem[] = [
       { label: "Utilisations", value: "2 000" },
     ],
     obtention: [
-      "250 Couronnes avec /shop custom",
+      "Récompenses de jeu uniquement",
       "Caisse Médaille du Tournoi (Épique) — récompense « Bénédiction Épique »",
       "Caisse Pièce Mythique (Mythique) — récompense « Vœu de Vol »",
     ],
@@ -243,7 +243,7 @@ export const ITEMS: CatalogItem[] = [
       { label: "Utilisations", value: "4 000" },
     ],
     obtention: [
-      "800 Couronnes avec /shop custom",
+      "Récompenses de jeu uniquement",
       "Caisse Pièce Mythique (Mythique) — récompense « Vœu Légendaire »",
       "Ticket Légendaire — item au choix via ticket Discord",
     ],
@@ -290,7 +290,7 @@ export const ITEMS: CatalogItem[] = [
       { label: "Utilisations", value: "2 000" },
     ],
     obtention: [
-      "250 Couronnes avec /shop custom",
+      "Récompenses de jeu uniquement",
       "Caisse Trésor Public (Rare) — récompense « Légende Rapprochée »",
       "Caisse Médaille du Tournoi (Épique) — récompense « Multi-Outil Épique »",
     ],
@@ -316,7 +316,7 @@ export const ITEMS: CatalogItem[] = [
       { label: "Utilisations", value: "4 000" },
     ],
     obtention: [
-      "800 Couronnes avec /shop custom",
+      "Récompenses de jeu uniquement",
       "Caisse Médaille du Tournoi (Épique) — récompense « Victoire Épique »",
       "Caisse Pièce Mythique (Mythique) — récompenses « Vœu de Vol » et « Vœu Suprême »",
       "Ticket Légendaire — item au choix via ticket Discord",
@@ -348,7 +348,7 @@ export const ITEMS: CatalogItem[] = [
     ],
     obtention: [
       "Toutes les caisses — de 0,5 % (Cadeau du Roi) aux récompenses majeures des caisses Épique et Mythique",
-      "Shop Items custom — 1 000 Couronnes (`/shop custom`)",
+      "Récompenses de jeu uniquement",
       "Ticket Légendaire — item au choix via ticket Discord",
     ],
     variants: [{ name: "Cantalame", note: "Épée en netherite évolutive" }],
@@ -370,7 +370,7 @@ export const ITEMS: CatalogItem[] = [
     ],
     obtention: [
       "Caisse Cadeau du Roi (Vote) — très rare, récompense « Souffle Royal »",
-      "Shop Items custom — 250 Couronnes (`/shop custom`)",
+      "Récompenses de jeu uniquement",
     ],
     variants: [{ name: "Statio-Lytras", note: "Consommable de vol" }],
     monogram: "SL",

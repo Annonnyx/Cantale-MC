@@ -7,7 +7,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 /**
- * Boutique Couronnes : distincte du shop Cantox. Paiement euros encore ouvert (CDC §21).
+ * Boutique Couronnes : distincte du shop Cantox. Paiements réels désactivés.
  */
 public final class BoutiqueCommand implements CommandExecutor {
 
@@ -21,6 +21,11 @@ public final class BoutiqueCommand implements CommandExecutor {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player player)) {
             sender.sendMessage("§cCommande réservée aux joueurs.");
+            return true;
+        }
+        if(args.length==0){
+            plugin.getUIManager().getNavigationManager().openUI(player,
+                    new fr.cantale.plugin.ui.inventory.BraiseShopUI(plugin,player));
             return true;
         }
         int crowns = plugin.getCouronnesManager() == null ? 0
@@ -65,7 +70,7 @@ public final class BoutiqueCommand implements CommandExecutor {
         int used = subs == null ? 0 : subs.spinsUsed(player.getUniqueId());
         player.sendMessage("§8[§6Roulette§8] §7Semaine en cours : §e" + used + "§7/§e" + allowed + " §7lancers.");
         player.sendMessage("§8[§6Roulette§8] §7Joue sur §ehttps://cantale.world/boutique §7avec ton compte lié.");
-        player.sendMessage("§8[§6Roulette§8] §7Lots : Couronnes, cosmétiques, Cadeau du Roi, grades temporaires. Jamais de Cantox.");
+        player.sendMessage("§8[§6Roulette§8] §7Lots : Couronnes, cosmétiques, grades temporaires. Jamais de Cantox.");
         if (subs != null) {
             subs.deliverPendingRoulette(player);
         }
@@ -78,12 +83,20 @@ public final class BoutiqueCommand implements CommandExecutor {
         }
         int cost = plugin.getConfig().getInt("couronnes.qol-cost", 250);
         int days = plugin.getConfig().getInt("couronnes.qol-days", 30);
-        if (!plugin.getCouronnesManager().withdraw(player.getUniqueId(), cost)) {
-            player.sendMessage("§8[§6Couronnes§8] §cIl faut §d" + cost + " Couronnes §cpour l'abonnement QoL.");
-            return;
-        }
-        long now = System.currentTimeMillis() / 1000L;
-        plugin.getCouronnesManager().setQolUntil(player.getUniqueId(), now + days * 86400L);
+        if(cost<=0 || days<=0)return;
+        long now=System.currentTimeMillis()/1000L;
+        try(var conn=plugin.getDatabaseManager().getConnection()){
+            if(conn==null)throw new java.sql.SQLException("Base indisponible");
+            try(var ps=conn.prepareStatement("""
+                UPDATE players SET couronnes=couronnes-?,
+                  qol_until=(CASE WHEN qol_until>? THEN qol_until ELSE ? END)+?
+                WHERE uuid=? AND couronnes>=?
+                """)){
+                ps.setInt(1,cost);ps.setLong(2,now);ps.setLong(3,now);ps.setLong(4,days*86400L);
+                ps.setString(5,player.getUniqueId().toString());ps.setInt(6,cost);
+                if(ps.executeUpdate()!=1){player.sendMessage("§cSolde insuffisant.");return;}
+            }
+        }catch(java.sql.SQLException ex){player.sendMessage("§cAchat non confirmé.");return;}
         player.sendMessage("§8[§6Couronnes§8] §aAbonnement QoL actif " + days + " jours (−" + cost + " Couronnes).");
     }
 }

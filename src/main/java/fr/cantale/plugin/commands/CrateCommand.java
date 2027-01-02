@@ -83,7 +83,7 @@ public class CrateCommand implements CommandExecutor, TabCompleter {
             }
             player.sendMessage("§8[§6Cantale§8] §7Aperçu §e" + type.getDisplayName() + "§7 : Cantox, items vanilla, outils Cantale, spawners, Couronnes.");
             player.sendMessage("§8[§6Cantale§8] §7Plus de vies, plus de runes. Statio-Lytras très rare dans le Cadeau du Roi. Les clés ne s'achètent pas contre de l'argent réel.");
-            player.sendMessage("§8[§6Cantale§8] §7Couronnes : Rare 1 · Épique 2 · Mythique 3 · Légendaire 5. Clés aussi au /shop custom.");
+            player.sendMessage("§8[§6Cantale§8] §7Couronnes : Rare 1 · Épique 2 · Mythique 3 · Légendaire 5. Clés obtenues en jeu. Accroupis-toi et fais clic droit pour ouvrir la pile en main.");
             return true;
         }
 
@@ -128,13 +128,15 @@ public class CrateCommand implements CommandExecutor, TabCompleter {
         }
 
         var crateItem = crateManager.createCrateItem(type);
-        crateItem.setAmount(amount);
-        var leftover = target.getInventory().addItem(crateItem);
-        if (!leftover.isEmpty()) {
-            for (var drop : leftover.values()) {
-                target.getWorld().dropItemNaturally(target.getLocation(), drop);
-            }
+        if (amount > 100 * crateItem.getMaxStackSize()) {
+            sender.sendMessage("§cEnvoie au maximum 100 piles par commande.");
+            return true;
         }
+        var stacks = new java.util.ArrayList<org.bukkit.inventory.ItemStack>();
+        for (int left = amount; left > 0; left -= crateItem.getMaxStackSize()) {
+            stacks.add(crateItem.asQuantity(Math.min(left, crateItem.getMaxStackSize())));
+        }
+        fr.cantale.plugin.crate.RewardReserve.give(plugin, target, type.getDisplayName(), stacks);
 
         sender.sendMessage("§8[§6Cantale§8] §a" + amount + "x " + type.getDisplayName() + " donné(s) à §e" + target.getName() + "§a.");
         target.sendMessage("§8[§6Cantale§8] §aTu as reçu §e" + amount + "x " + type.getDisplayName() + "§a.");

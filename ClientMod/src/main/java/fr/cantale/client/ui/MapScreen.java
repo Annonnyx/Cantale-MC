@@ -5,6 +5,8 @@ import fr.cantale.client.data.ServerDataStore;
 import fr.cantale.client.data.WaypointManager;
 import fr.cantale.client.net.CantaleNetworkHandler;
 import fr.cantale.client.render.ClaimColors;
+import com.mojang.blaze3d.platform.InputConstants;
+import fr.cantale.client.net.BraiseSession;
 import fr.cantale.client.render.MapCanvas;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -25,12 +27,12 @@ import java.util.List;
  */
 public final class MapScreen extends Screen {
 
-	private static final int KEY_ESCAPE = 256;
-	private static final int KEY_ENTER = 257;
-	private static final int KEY_KP_ENTER = 335;
-	private static final int KEY_M = 77;
-	private static final int MOUSE_LEFT = 0;
-	private static final int MOUSE_RIGHT = 1;
+	private static final int KEY_ESCAPE = InputConstants.KEY_ESCAPE;
+	private static final int KEY_ENTER = InputConstants.KEY_RETURN;
+	private static final int KEY_KP_ENTER = InputConstants.KEY_NUMPADENTER;
+
+	private static final int MOUSE_LEFT = InputConstants.MOUSE_BUTTON_LEFT;
+	private static final int MOUSE_RIGHT = InputConstants.MOUSE_BUTTON_RIGHT;
 
 	private static final int[] ZOOM_LEVELS = {1, 2, 4, 8, 16};
 	private static final int TOP_H = 22;
@@ -41,15 +43,15 @@ public final class MapScreen extends Screen {
 	private static final int LIST_ROW_H = 16;
 	private static final int HINT_H = 28;
 
-	private static final int COL_BG = 0xFF0E0E16;
-	private static final int COL_TOP = 0xF214141C;
-	private static final int COL_PANEL = 0xF2101018;
-	private static final int COL_PANEL_EDGE = 0xFF3A3A52;
+	private static final int COL_BG = 0xFF140F0B;
+	private static final int COL_TOP = 0xFA1F160F;
+	private static final int COL_PANEL = 0xF91C1511;
+	private static final int COL_PANEL_EDGE = 0xFF885434;
 	private static final int COL_ROW_HOVER = 0x28FFFFFF;
-	private static final int COL_TEXT = 0xFFE8E8F0;
-	private static final int COL_MUTED = 0xFF9A9AAC;
-	private static final int COL_BOX = 0xFF181822;
-	private static final int COL_BOX_EDGE = 0xFF3A3A52;
+	private static final int COL_TEXT = 0xFFFFEFDA;
+	private static final int COL_MUTED = 0xFFD0B79D;
+	private static final int COL_BOX = 0xFF2C1F17;
+	private static final int COL_BOX_EDGE = 0xFF885434;
 
 	private static final int CTX_W = 172;
 	private static final int CTX_ITEM_H = 18;
@@ -62,13 +64,13 @@ public final class MapScreen extends Screen {
 	private MapCanvas canvas;
 	private double centerX;
 	private double centerZ;
-	private int zoomIndex = 2;
+	private int zoomIndex = BraiseSession.get("zoom");
 
 	private boolean dragging;
 	private boolean didDrag;
 	private double dragAccum;
 
-	private boolean panelCollapsed;
+	private boolean panelCollapsed=BraiseSession.on("panelClosed");
 	private int listScroll;
 	private int listContentHeight;
 	private int listTop;
@@ -96,8 +98,9 @@ public final class MapScreen extends Screen {
 	private Component tipLineFaction = Component.empty();
 	private Component tipLineLeader = Component.empty();
 	private Component tipLineRelation = Component.empty();
-	private int tipAnchorX;
-	private int tipAnchorY;
+	private int tipX, tipY, tipWidth, tipHeight;
+	private boolean tipFolded;
+	private static final String[] RELATIONS = {"OWN", "ALLY", "WAR", "ENEMY", "PASDIC", "OTHER"};
 
 	private MapCanvas.MapMarker contextMarker;
 	private int ctxX;
@@ -147,7 +150,7 @@ public final class MapScreen extends Screen {
 	// ─── Géométrie ───────────────────────────────────────────────
 
 	private int panelWidth() {
-		return panelCollapsed ? PANEL_COLLAPSED_W : PANEL_W;
+		return panelCollapsed ? PANEL_COLLAPSED_W : Math.min(PANEL_W, width / 2);
 	}
 
 	private int mapX() {
@@ -249,7 +252,7 @@ public final class MapScreen extends Screen {
 				return true;
 			}
 		}
-		if (overlay == Overlay.NONE && input.key() == KEY_M) {
+		if (overlay == Overlay.NONE && CantaleMod.openMapKey.matches(input)) {
 			onClose();
 			return true;
 		}
@@ -271,6 +274,11 @@ public final class MapScreen extends Screen {
 		}
 		if (overlay == Overlay.CONTEXT) {
 			handleContextClick(click.x(), click.y());
+			return true;
+		}
+		if (ServerDataStore.tooltip() != null && click.x() >= tipX && click.x() < tipX + tipWidth
+				&& click.y() >= tipY && click.y() < tipY + tipHeight) {
+			if (click.button() == MOUSE_LEFT) tipFolded = !tipFolded;
 			return true;
 		}
 		if (isOnPanel(click.x(), click.y())) {
@@ -361,6 +369,7 @@ public final class MapScreen extends Screen {
 		} else if (verticalAmount < 0 && zoomIndex < ZOOM_LEVELS.length - 1) {
 			zoomIndex++;
 		}
+        BraiseSession.set("zoom",zoomIndex);
 		centerX = worldX - (mouseX - mapX() - mapWidth() / 2.0) * currentZoom();
 		centerZ = worldZ - (mouseY - mapY() - mapHeight() / 2.0) * currentZoom();
 		return true;
@@ -642,11 +651,13 @@ public final class MapScreen extends Screen {
 		int px = panelX();
 		if (panelCollapsed) {
 			panelCollapsed = false;
+            BraiseSession.set("panelClosed",0);
 			rebuildCanvas();
 			return;
 		}
 		if (mx >= px + 4 && mx <= px + 18 && my >= TOP_H + 4 && my <= TOP_H + 16) {
 			panelCollapsed = true;
+            BraiseSession.set("panelClosed",1);
 			rebuildCanvas();
 			return;
 		}
@@ -668,7 +679,7 @@ public final class MapScreen extends Screen {
 		int btnY = fy + 4;
 		int btnH = 16;
 		int gap = 4;
-		int btnW = (PANEL_W - 20 - gap) / 2;
+		int btnW = (panelWidth() - 20 - gap) / 2;
 		if (my >= btnY && my <= btnY + btnH) {
 			if (mx >= px + 8 && mx <= px + 8 + btnW) {
 				recenterOnPlayer();
@@ -696,7 +707,7 @@ public final class MapScreen extends Screen {
 	}
 
 	private int hitFilter(double mx, double my, int px, int fy, Runnable toggle) {
-		if (my >= fy && my < fy + FILTER_ROW_H && mx >= px + 8 && mx <= px + PANEL_W - 8) {
+		if (my >= fy && my < fy + FILTER_ROW_H && mx >= px + 8 && mx <= px + panelWidth() - 8) {
 			toggle.run();
 			return -1;
 		}
@@ -705,7 +716,7 @@ public final class MapScreen extends Screen {
 
 	private void handleRowClick(PanelRow row, double mx, int px) {
 		int checkRight = px + 22;
-		int actionLeft = px + PANEL_W - 36;
+		int actionLeft = px + panelWidth() - 36;
 		if (mx < checkRight) {
 			if (row.waypointId() != null) {
 				WaypointManager.toggleCustomWaypoint(row.waypointId());
@@ -841,20 +852,19 @@ public final class MapScreen extends Screen {
 
 	private void paintLegend(GuiGraphicsExtractor context) {
 		if (!ServerDataStore.isServerSupportsMod() || !WaypointManager.isShowClaims()) return;
-		String[][] entries = {
-				{"OWN", "3FD23F"}, {"ALLY", "3FB4D2"}, {"WAR", "E69B3A"},
-				{"ENEMY", "D23F3F"}, {"RENFO", "B04FD8"}, {"OTHER", "8A8A96"},
-		};
-		int boxH = 12 * entries.length + 8;
-		int boxW = 72;
+		int boxH = 12 * RELATIONS.length + 8;
+		int boxW = Math.min(108, mapWidth() - 12);
 		int x = 6;
 		int y = height - boxH - 6;
-		context.fill(x, y, x + boxW, y + boxH, 0xCC101018);
+		if (ServerDataStore.tooltip() != null && tipY + tipHeight > y && tipX < x + boxW) {
+			y = tipY - boxH - 4;
+		}
+		context.fill(x, y, x + boxW, y + boxH, COL_PANEL);
 		int ly = y + 5;
-		for (String[] entry : entries) {
-			int rgb = Integer.parseInt(entry[1], 16);
-			context.fill(x + 5, ly + 1, x + 13, ly + 9, 0xFF000000 | rgb);
-			drawLabel(context, entry[0], x + 16, ly, 0xFFD8D8E0);
+		for (String relation : RELATIONS) {
+			String name = Component.translatable(ClaimColors.translationKey(relation)).getString();
+			context.fill(x + 5, ly + 1, x + 13, ly + 9, 0xFF000000 | ClaimColors.rgb(relation));
+			drawLabel(context, ellipsize(name, boxW - 19), x + 16, ly, COL_TEXT);
 			ly += 12;
 		}
 	}
@@ -890,7 +900,7 @@ public final class MapScreen extends Screen {
 		int btnY = fy + 4;
 		int btnH = 16;
 		int gap = 4;
-		int btnW = (PANEL_W - 20 - gap) / 2;
+		int btnW = (panelWidth() - 20 - gap) / 2;
 		paintMiniButton(context, px + 8, btnY, btnW, btnH, mouseX, mouseY,
 				Component.translatable("screen.cantale.map.recenter").getString());
 		paintMiniButton(context, px + 8 + btnW + gap, btnY, btnW, btnH, mouseX, mouseY,
@@ -924,7 +934,7 @@ public final class MapScreen extends Screen {
 					}
 					paintCheckbox(context, px + 8, y + 4, row.checked());
 					int nameColor = 0xFF000000 | row.color();
-					String name = ellipsize(row.label(), PANEL_W - 70);
+					String name = ellipsize(row.label(), panelWidth() - 70);
 					context.text(font, name, px + 22, y + 4, nameColor, true);
 					if (row.delete()) {
 						context.fill(width - 22, y + 2, width - 8, y + 13, 0xFF5A1A1A);
@@ -949,12 +959,12 @@ public final class MapScreen extends Screen {
 		}
 
 		String hint = Component.translatable("screen.cantale.map.hint").getString();
-		drawWrappedHint(context, hint, px + 6, height - HINT_H + 4, PANEL_W - 12);
+		drawWrappedHint(context, hint, px + 6, height - HINT_H + 4, panelWidth() - 12);
 	}
 
 	private int paintFilter(GuiGraphicsExtractor context, int px, int y, int mouseX, int mouseY,
 							String label, boolean on, int rgb) {
-		boolean hover = mouseX >= px + 8 && mouseX <= px + PANEL_W - 8 && mouseY >= y && mouseY < y + FILTER_ROW_H;
+		boolean hover = mouseX >= px + 8 && mouseX <= px + panelWidth() - 8 && mouseY >= y && mouseY < y + FILTER_ROW_H;
 		if (hover) {
 			context.fill(px + 4, y, width - 4, y + FILTER_ROW_H, COL_ROW_HOVER);
 		}
@@ -1069,7 +1079,7 @@ public final class MapScreen extends Screen {
 			for (ServerDataStore.Marker home : homes) {
 				String key = WaypointManager.homeKey(home.name());
 				rows.add(new PanelRow(false, home.name(), 0x7CFC3F, WaypointManager.isMarkerEnabled(key),
-						key, null, "home " + home.name(), false, home.x(), home.z()));
+						key, null, home.command(true), false, home.x(), home.z()));
 			}
 		}
 
@@ -1080,7 +1090,7 @@ public final class MapScreen extends Screen {
 				String key = WaypointManager.warpKey(warp.name());
 				rows.add(new PanelRow(false, warp.name(), warp.event() ? 0xFFD24A : 0x35E0D0,
 						WaypointManager.isMarkerEnabled(key),
-						key, null, "warp " + warp.name(), false, warp.x(), warp.z()));
+						key, null, warp.command(false), false, warp.x(), warp.z()));
 			}
 		}
 
@@ -1089,7 +1099,7 @@ public final class MapScreen extends Screen {
 			rows.add(PanelRow.header(Component.translatable("screen.cantale.map.section.fw").getString()));
 			rows.add(new PanelRow(false, fspawn.name(), 0xFF6E40,
 					WaypointManager.isMarkerEnabled(WaypointManager.FACTION_SPAWN_KEY),
-					WaypointManager.FACTION_SPAWN_KEY, null, "f spawn", false, fspawn.x(), fspawn.z()));
+					WaypointManager.FACTION_SPAWN_KEY, null, "rhome", false, fspawn.x(), fspawn.z()));
 		}
 
 		List<WaypointManager.CustomWaypoint> wps = WaypointManager.listCustomWaypointsInWorld(world, false);
@@ -1120,8 +1130,7 @@ public final class MapScreen extends Screen {
 		ServerDataStore.FactionCard card = ServerDataStore.faction(cell.factionId());
 		String faction = card != null ? card.name() : "";
 		String leader = card != null ? card.leader() : "";
-		tipAnchorX = (int) mouseX;
-		tipAnchorY = (int) mouseY;
+		tipFolded = false;
 		int seq = ServerDataStore.openTooltip(world, chunkX, chunkZ, cell.factionId(), cell.rel(), faction, leader);
 		CantaleNetworkHandler.sendInspect(Minecraft.getInstance(), world, chunkX, chunkZ, seq);
 	}
@@ -1148,17 +1157,20 @@ public final class MapScreen extends Screen {
 
 		int textW = Math.max(font.width(tipLineFaction),
 				Math.max(font.width(tipLineLeader), font.width(tipLineRelation)));
-		int boxW = textW + 16;
-		int boxH = 40;
-		int tx = Math.min(Math.max(2, tipAnchorX + 12), Math.max(2, width - boxW - 2));
-		int ty = Math.min(Math.max(TOP_H + 2, tipAnchorY + 12), Math.max(TOP_H + 2, height - boxH - 2));
-		int rgb = ClaimColors.rgb(tipRel);
+		tipWidth = Math.min(Math.max(144, textW + 26), mapWidth() - 12);
+		tipHeight = tipFolded ? 17 : 40;
+		boolean compact = mapWidth() < tipWidth + 165;
+		tipX = compact ? 6 : mapWidth() - tipWidth - 6;
+		tipY = compact ? height - tipHeight - 6 : TOP_H + 6;
+		int rgb = 0xFF000000 | ClaimColors.rgb(tipRel);
 
-		context.fill(tx, ty, tx + boxW, ty + boxH, 0xF014141C);
-		context.fill(tx, ty, tx + 2, ty + boxH, 0xFF000000 | rgb);
-		context.text(font, tipLineFaction, tx + 8, ty + 4, 0xFFF4F4FA, true);
-		context.text(font, tipLineLeader, tx + 8, ty + 15, 0xFFD0D0DC, true);
-		context.text(font, tipLineRelation, tx + 8, ty + 26, 0xFF000000 | rgb, true);
+		context.fill(tipX, tipY, tipX + tipWidth, tipY + tipHeight, 0xF4211711);
+		context.fill(tipX, tipY, tipX + 2, tipY + tipHeight, rgb);
+		context.text(font, ellipsize(tipLineFaction.getString(), tipWidth - 26), tipX + 8, tipY + 4, COL_TEXT, true);
+		context.text(font, tipFolded ? "+" : "−", tipX + tipWidth - 12, tipY + 4, 0xFFFFAA61, true);
+		if (tipFolded) return;
+		context.text(font, ellipsize(tipLineLeader.getString(), tipWidth - 12), tipX + 8, tipY + 15, 0xFFD0D0DC, true);
+		context.text(font, ellipsize(tipLineRelation.getString(), tipWidth - 12), tipX + 8, tipY + 26, rgb, true);
 	}
 
 	@Override

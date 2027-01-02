@@ -73,34 +73,13 @@ public class VoteRewardManager {
 
     /**
      * Délivre une récompense au joueur (en ligne uniquement).
-     * Ordre : inventaire → coffre privé → drop au sol.
+     * Ordre : inventaire → coffre privé → réserve.
      */
     public void deliverTo(Player player, VoteReward reward) {
         if (reward.getCantox() > 0) {
             plugin.getEconomyManager().addBalance(player.getUniqueId(), reward.getCantox());
         }
 
-        for (ItemStack item : reward.getItems()) {
-            if (item == null) continue;
-            var leftoverInv = player.getInventory().addItem(item.clone());
-            if (leftoverInv.isEmpty()) continue;
-
-            try {
-                var leftoverList = new java.util.ArrayList<>(leftoverInv.values());
-                var stillLeft = plugin.getPrivateChestService().storeItemsInPrivateChest(
-                    player.getUniqueId(), leftoverList);
-                if (stillLeft.size() < leftoverList.size()) {
-                    player.sendMessage("§8[§6Vote§8] §7Item envoyé dans votre §eCoffre Privé §7(faute de place).");
-                }
-                for (ItemStack drop : stillLeft) {
-                    player.getWorld().dropItemNaturally(player.getLocation(), drop);
-                }
-            } catch (Exception e) {
-                plugin.getLogger().warning("[Vote] Erreur coffre privé pour " + player.getName() + ": " + e.getMessage());
-                for (ItemStack drop : leftoverInv.values()) {
-                    player.getWorld().dropItemNaturally(player.getLocation(), drop);
-                }
-            }
-        }
+        fr.cantale.plugin.crate.RewardReserve.give(plugin,player,"Vote",reward.getItems());
     }
 }

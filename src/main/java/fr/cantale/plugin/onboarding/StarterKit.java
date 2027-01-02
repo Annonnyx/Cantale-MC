@@ -21,15 +21,11 @@ public final class StarterKit {
         if (player == null) {
             return;
         }
-        giveOrDrop(player, new ItemStack(Material.STONE_PICKAXE));
-        giveOrDrop(player, new ItemStack(Material.STONE_AXE));
-        giveOrDrop(player, new ItemStack(Material.STONE_SHOVEL));
-        giveOrDrop(player, new ItemStack(Material.STONE_SWORD));
-        giveOrDrop(player, new ItemStack(Material.BREAD, 16));
-        giveOrDrop(player, new ItemStack(Material.WHITE_BED));
-        giveOrDrop(player, new ItemStack(Material.TORCH, 16));
-        giveOrDrop(player, new ItemStack(Material.OAK_BOAT));
-        giveOrDrop(player, guideBook());
+        fr.cantale.plugin.crate.RewardReserve.give(fr.cantale.plugin.CantalePlugin.getInstance(),player,"Kit de départ",List.of(
+                new ItemStack(Material.STONE_PICKAXE),new ItemStack(Material.STONE_AXE),
+                new ItemStack(Material.STONE_SHOVEL),new ItemStack(Material.STONE_SWORD),
+                new ItemStack(Material.BREAD,16),new ItemStack(Material.WHITE_BED),
+                new ItemStack(Material.TORCH,16),new ItemStack(Material.OAK_BOAT),guideBook()));
     }
 
     public static ItemStack guideBook() {
@@ -48,8 +44,4 @@ public final class StarterKit {
         return book;
     }
 
-    private static void giveOrDrop(Player player, ItemStack stack) {
-        var leftover = player.getInventory().addItem(stack);
-        leftover.values().forEach(item -> player.getWorld().dropItemNaturally(player.getLocation(), item));
-    }
 }

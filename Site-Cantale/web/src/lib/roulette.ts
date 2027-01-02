@@ -11,13 +11,12 @@ export type RoulettePrize = {
 };
 
 export const ROULETTE_TABLE: readonly RoulettePrize[] = [
-  { id: "crowns_8", label: "8 Couronnes", weight: 28, kind: "couronnes" },
+  { id: "crowns_8", label: "8 Couronnes", weight: 32, kind: "couronnes" },
   { id: "crowns_15", label: "15 Couronnes", weight: 22, kind: "couronnes" },
   { id: "cosmetic_common", label: "Cosmétique commun", weight: 16, kind: "tag" },
   { id: "crowns_25", label: "25 Couronnes", weight: 12, kind: "couronnes" },
   { id: "tag_braise", label: "Tag Braise", weight: 8, kind: "tag" },
   { id: "crowns_45", label: "45 Couronnes", weight: 6, kind: "couronnes" },
-  { id: "vote_key", label: "Cadeau du Roi", weight: 4, kind: "vote_key" },
   { id: "aura_forge", label: "Aura de forge", weight: 2, kind: "cosmetic" },
   { id: "aventurier_7", label: "Aventurier 7 jours", weight: 1, kind: "rank" },
   { id: "vip_7", label: "VIP 7 jours", weight: 1, kind: "rank" },

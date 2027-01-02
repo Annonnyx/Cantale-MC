@@ -86,12 +86,7 @@ public class CustomItemCommand implements CommandExecutor, TabCompleter {
                 ? cantalameManager.createCantalame()
                 : customItemManager.createCustomItem(type);
 
-            var leftover = target.getInventory().addItem(item);
-            if (!leftover.isEmpty()) {
-                leftover.values().forEach(i ->
-                    target.getWorld().dropItemNaturally(target.getLocation(), i));
-                sender.sendMessage("§8[§6Cantale§8] §eInventaire plein — item droppé aux pieds de §e" + target.getName());
-            }
+            fr.cantale.plugin.crate.RewardReserve.give(plugin, target, "Staff", java.util.List.of(item));
 
             sender.sendMessage("§8[§6Cantale§8] §aItem §e" + type.getDisplayName()
                 + " §adonné à §e" + target.getName() + "§a.");

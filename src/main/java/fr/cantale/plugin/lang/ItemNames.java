@@ -179,6 +179,34 @@ public final class ItemNames {
             Map.entry("CRIMSON", "du Nether carmin"), Map.entry("WARPED", "du Nether biscornu"));
 
     private static String variant(String key) {
+        int separator = key.indexOf('_');
+        if (separator > 0) {
+            String material = switch (key.substring(0, separator)) {
+                case "WOODEN" -> "bois";
+                case "STONE" -> "pierre";
+                case "IRON" -> "fer";
+                case "COPPER" -> "cuivre";
+                case "GOLDEN" -> "or";
+                case "DIAMOND" -> "diamant";
+                case "NETHERITE" -> "netherite";
+                case "LEATHER" -> "cuir";
+                default -> null;
+            };
+            String part = switch (key.substring(separator + 1)) {
+                case "SWORD" -> "Épée";
+                case "AXE" -> "Hache";
+                case "PICKAXE" -> "Pioche";
+                case "HOE" -> "Houe";
+                case "SHOVEL" -> "Pelle";
+                case "SPEAR" -> "Lance";
+                case "HELMET" -> "Casque";
+                case "CHESTPLATE" -> "Plastron";
+                case "LEGGINGS" -> "Jambières";
+                case "BOOTS" -> "Bottes";
+                default -> null;
+            };
+            if (material != null && part != null) return part + " en " + material;
+        }
         for (var entry : COLORS.entrySet()) {
             String prefix = entry.getKey() + "_";
             if (!key.startsWith(prefix)) continue;

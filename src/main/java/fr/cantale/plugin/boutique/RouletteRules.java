@@ -22,13 +22,12 @@ public final class RouletteRules {
     }
 
     public static final List<Prize> TABLE = List.of(
-            new Prize("crowns_8", "8 Couronnes", 28, "couronnes", 8),
+            new Prize("crowns_8", "8 Couronnes", 32, "couronnes", 8),
             new Prize("crowns_15", "15 Couronnes", 22, "couronnes", 15),
             new Prize("cosmetic_common", "Cosmétique commun", 16, "tag", 0),
             new Prize("crowns_25", "25 Couronnes", 12, "couronnes", 25),
             new Prize("tag_braise", "Tag Braise", 8, "tag", 0),
             new Prize("crowns_45", "45 Couronnes", 6, "couronnes", 45),
-            new Prize("vote_key", "Cadeau du Roi", 4, "vote_key", 1),
             new Prize("aura_forge", "Aura de forge", 2, "cosmetic", 0),
             new Prize("aventurier_7", "Aventurier 7 jours", 1, "rank", 7),
             new Prize("vip_7", "VIP 7 jours", 1, "rank", 7),
@@ -65,6 +64,8 @@ public final class RouletteRules {
         if (id == null) {
             return null;
         }
+        // Compatibilité des lancers antérieurs au retrait des clés de la table.
+        if ("vote_key".equalsIgnoreCase(id)) return new Prize("vote_key","Cadeau du Roi",0,"vote_key",1);
         for (Prize prize : TABLE) {
             if (prize.id().equalsIgnoreCase(id)) {
                 return prize;

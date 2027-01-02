@@ -378,7 +378,7 @@ public class WorldMapUI extends BaseUI {
             player.sendMessage("§8[§6Carte§8] §aChunk §e(" + chunkX + ", " + chunkZ + ") §aclaimé !");
             plugin.getMapUI().invalidateChunk(session, chunkX, chunkZ);
         } else {
-            player.sendMessage("§8[§6Carte§8] §cImpossible de claimer ce chunk.");
+            player.sendMessage(factionManager.claimRefusal(faction.getId()));
         }
     }
 

@@ -6,7 +6,7 @@ import fr.cantale.plugin.crate.CrateType;
 import fr.cantale.plugin.database.PlayerDAO;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
+import fr.cantale.plugin.boutique.RouletteDelivery;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -93,34 +93,49 @@ public final class SubscriptionManager {
             return;
         }
         String week = RouletteRules.weekId();
-        if (week.equals(readString(uuid, "sub_week_claim"))) {
-            return;
-        }
-        if (plugin.getCouronnesManager() != null && plugin.getCouronnesManager().deposit(uuid, amount)) {
-            writeString(uuid, "sub_week_claim", week);
-            player.sendMessage("§8[§6Couronnes§8] §7Abonnement : §d+" + amount + " Couronnes §7cette semaine.");
+        try(var c=plugin.getDatabaseManager().getConnection();
+            var ps=c.prepareStatement("UPDATE players SET sub_week_claim=?,couronnes=couronnes+? WHERE uuid=? AND (sub_week_claim IS NULL OR sub_week_claim<>?)")){
+            ps.setString(1,week);
+            ps.setInt(2,amount);
+            ps.setString(3,uuid.toString());
+            ps.setString(4,week);
+            if(ps.executeUpdate()==1)player.sendMessage("§6Abonnement · §d+"+amount+" Couronnes cette semaine.");
+        }catch(SQLException ex){
+            plugin.getLogger().warning("[Abonnement] Prime différée · "+ex.getMessage());
         }
     }
 
     public void deliverPendingRoulette(Player player) {
-        if (player == null || plugin.getDatabaseManager() == null) {
-            return;
-        }
-        String sql = "SELECT id, prize_id FROM shop_roulette_spins WHERE player_uuid = ? AND delivered = 0";
-        try (Connection conn = plugin.getDatabaseManager().getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, player.getUniqueId().toString());
-            ResultSet rs = stmt.executeQuery();
-            while (rs.next()) {
-                int id = rs.getInt("id");
-                RouletteRules.Prize prize = RouletteRules.byId(rs.getString("prize_id"));
-                if (prize != null && deliverPrize(player, prize)) {
-                    markDelivered(id);
-                    player.sendMessage("§8[§6Roulette§8] §7Lot reçu : §e" + prize.label());
+        if(player==null || !player.isOnline() || plugin.getDatabaseManager()==null)return;
+        var id=player.getUniqueId();
+        var db=plugin.getDatabaseManager();
+        var pending=new java.util.LinkedHashMap<Integer,RouletteRules.Prize>();
+        try {
+            try(var c=db.getConnection();
+                var ps=c.prepareStatement("SELECT id,prize_id FROM shop_roulette_spins WHERE player_uuid=? AND delivered=0 ORDER BY id")){
+                ps.setString(1,id.toString());
+                try(var rows=ps.executeQuery()){
+                    while(rows.next())pending.put(rows.getInt(1),RouletteRules.byId(rows.getString(2)));
                 }
             }
-        } catch (SQLException e) {
-            plugin.getLogger().warning("[Roulette] livraison : " + e.getMessage());
+            for(var entry:pending.entrySet()){
+                var prize=entry.getValue();
+                if(prize==null)continue;
+                byte[] key=prize.kind().equals("vote_key")?plugin.getCrateManager().createCrateItem(CrateType.VOTE).serializeAsBytes():null;
+                try(var conn=db.getConnection()){
+                    if(!RouletteDelivery.settle(conn,db.isSQLite(),id,entry.getKey(),prize,key,now()))continue;
+                }
+                if(key!=null)new fr.cantale.plugin.crate.RewardReserve(plugin).deliverPending(player);
+                if(prize.kind().equals("rank")){
+                    if(plugin.getTagManager()!=null)plugin.getTagManager().invalidatePrefixCache(id);
+                    syncDiscord(id);
+                }
+                String msg="Roulette · "+prize.label();
+                if(plugin.getClientMapBridge()==null || !plugin.getClientMapBridge().notice(player,msg,false))
+                    player.sendMessage("§6"+msg);
+            }
+        } catch(SQLException ex){
+            plugin.getLogger().warning("[Roulette] Livraison différée · "+ex.getMessage());
         }
     }
 
@@ -163,81 +178,6 @@ public final class SubscriptionManager {
             plugin.getLogger().warning("[Roulette] compte : " + e.getMessage());
         }
         return 0;
-    }
-
-    private boolean deliverPrize(Player player, RouletteRules.Prize prize) {
-        UUID uuid = player.getUniqueId();
-        return switch (prize.kind()) {
-            case "couronnes" -> plugin.getCouronnesManager() != null
-                    && plugin.getCouronnesManager().deposit(uuid, prize.amount());
-            case "tag" -> unlockTag(uuid, prize.id().equals("tag_braise") ? "tag-braise" : "titre-recrue");
-            case "cosmetic" -> unlockCosmetic(uuid, prize.id().equals("mythic_cosmetic") ? "cape_royal" : "aura_ember");
-            case "vote_key" -> giveVoteKey(player);
-            case "rank" -> {
-                grantRouletteRank(uuid, prize.id().startsWith("vip") ? PlayerRank.VIP : PlayerRank.AVENTURIER, prize.amount());
-                yield true;
-            }
-            default -> false;
-        };
-    }
-
-    private boolean unlockTag(UUID uuid, String tagId) {
-        if (plugin.getTagManager() == null) {
-            return false;
-        }
-        if (plugin.getTagManager().hasUnlockedTag(uuid, tagId)) {
-            return plugin.getCouronnesManager() != null && plugin.getCouronnesManager().deposit(uuid, 10);
-        }
-        plugin.getTagManager().createCustomTag(tagId, tagId.equals("tag-braise") ? "Braise" : "Recrue");
-        return plugin.getTagManager().unlockTag(uuid, tagId);
-    }
-
-    private boolean unlockCosmetic(UUID uuid, String cosmeticId) {
-        try (Connection conn = plugin.getDatabaseManager().getConnection()) {
-            if (alreadyHasCosmetic(conn, uuid, cosmeticId)) {
-                return plugin.getCouronnesManager() != null && plugin.getCouronnesManager().deposit(uuid, 25);
-            }
-            try (PreparedStatement ps = conn.prepareStatement("""
-                    INSERT INTO player_cosmetics (uuid, cosmetic_id, kind, equipped, unlocked_at)
-                    SELECT ?, ?, ?, 0, ?
-                    WHERE NOT EXISTS (
-                        SELECT 1 FROM player_cosmetics WHERE uuid = ? AND cosmetic_id = ?
-                    )
-                    """)) {
-                String kind = cosmeticId.startsWith("cape") ? "CAPE" : "AURA";
-                ps.setString(1, uuid.toString());
-                ps.setString(2, cosmeticId);
-                ps.setString(3, kind);
-                ps.setLong(4, now());
-                ps.setString(5, uuid.toString());
-                ps.setString(6, cosmeticId);
-                ps.executeUpdate();
-            }
-            return true;
-        } catch (SQLException e) {
-            plugin.getLogger().warning("[Roulette] cosmétique : " + e.getMessage());
-            return false;
-        }
-    }
-
-    private boolean alreadyHasCosmetic(Connection conn, UUID uuid, String cosmeticId) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement(
-                "SELECT 1 FROM player_cosmetics WHERE uuid = ? AND cosmetic_id = ?")) {
-            ps.setString(1, uuid.toString());
-            ps.setString(2, cosmeticId);
-            ResultSet rs = ps.executeQuery();
-            return rs.next();
-        }
-    }
-
-    private boolean giveVoteKey(Player player) {
-        if (plugin.getCrateManager() == null) {
-            return false;
-        }
-        ItemStack key = plugin.getCrateManager().createCrateItem(CrateType.VOTE);
-        player.getInventory().addItem(key).values()
-                .forEach(left -> player.getWorld().dropItemNaturally(player.getLocation(), left));
-        return true;
     }
 
     private void expireIfNeeded(UUID uuid) {
@@ -325,43 +265,6 @@ public final class SubscriptionManager {
         }
         if (plugin.getTagManager() != null) {
             plugin.getTagManager().invalidatePrefixCache(uuid);
-        }
-    }
-
-    private String readString(UUID uuid, String column) {
-        String sql = "SELECT " + column + " FROM players WHERE uuid = ?";
-        try (Connection conn = plugin.getDatabaseManager().getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, uuid.toString());
-            ResultSet rs = stmt.executeQuery();
-            if (rs.next()) {
-                return rs.getString(column);
-            }
-        } catch (SQLException ignored) {
-        }
-        return null;
-    }
-
-    private void writeString(UUID uuid, String column, String value) {
-        String sql = "UPDATE players SET " + column + " = ? WHERE uuid = ?";
-        try (Connection conn = plugin.getDatabaseManager().getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, value);
-            stmt.setString(2, uuid.toString());
-            stmt.executeUpdate();
-        } catch (SQLException e) {
-            plugin.getLogger().warning("[Abonnement] claim : " + e.getMessage());
-        }
-    }
-
-    private void markDelivered(int id) {
-        try (Connection conn = plugin.getDatabaseManager().getConnection();
-             PreparedStatement stmt = conn.prepareStatement(
-                     "UPDATE shop_roulette_spins SET delivered = 1 WHERE id = ?")) {
-            stmt.setInt(1, id);
-            stmt.executeUpdate();
-        } catch (SQLException e) {
-            plugin.getLogger().warning("[Roulette] delivered : " + e.getMessage());
         }
     }
 

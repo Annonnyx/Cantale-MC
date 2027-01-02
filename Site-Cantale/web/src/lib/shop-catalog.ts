@@ -145,67 +145,13 @@ export type CustomShopItem = {
   priceLabel: string;
 };
 
-/** Catégorie shop Items custom : Couronnes, sauf slots Cantox / banque. */
+/** Extensions de prestige accessibles en Cantox. */
 export const CUSTOM_SHOP_CATALOG: readonly CustomShopItem[] = [
   {
     id: "home-slot",
     name: "Slot de home perso",
     tagline: "Une fois au prestige maximum, tu peux ajouter un home personnel.",
     priceLabel: "1 000 000 Cantox",
-  },
-  {
-    id: "cadeau-roi",
-    name: "Cadeau du Roi",
-    tagline: "Caisse de vote.",
-    priceLabel: "25 Couronnes",
-  },
-  {
-    id: "key-rare",
-    name: "Clef rare",
-    tagline: "Trésor Public.",
-    priceLabel: "80 Couronnes",
-  },
-  {
-    id: "key-epic",
-    name: "Clef épique",
-    tagline: "Médaille du Tournoi.",
-    priceLabel: "250 Couronnes",
-  },
-  {
-    id: "key-mythic",
-    name: "Clef mythique",
-    tagline: "Pièce Mythique.",
-    priceLabel: "1 000 Couronnes",
-  },
-  {
-    id: "cantaxe",
-    name: "Cantaxe",
-    tagline: "Coupe tout le tronc en un coup. Disponible en fer, en diamant et en netherite.",
-    priceLabel: "45 / 250 / 800 Couronnes",
-  },
-  {
-    id: "pickantaxe",
-    name: "Pickantaxe",
-    tagline: "Mine une zone de 3×3 blocs. Disponible en diamant et en netherite.",
-    priceLabel: "250 / 800 Couronnes",
-  },
-  {
-    id: "multicantool",
-    name: "Multi-Cantool",
-    tagline: "Change d’outil selon le bloc visé. Disponible en diamant et en netherite.",
-    priceLabel: "250 / 800 Couronnes",
-  },
-  {
-    id: "cantalame",
-    name: "Cantalame",
-    tagline: "L’épée gagne des enchantements à mesure que tu élimines des joueurs.",
-    priceLabel: "1 000 Couronnes",
-  },
-  {
-    id: "statio",
-    name: "Statio-Lytras",
-    tagline: "Chaque utilisation te donne 15 minutes de vol sur les terres de ton royaume.",
-    priceLabel: "250 Couronnes",
   },
   {
     id: "kingdom-slots",

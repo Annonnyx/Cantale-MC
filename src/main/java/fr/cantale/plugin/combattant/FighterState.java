@@ -10,7 +10,7 @@ import org.bukkit.potion.PotionEffect;
 import java.util.*;
 
 /** Le reçu et l'inventaire sont enregistrés dans le même fichier joueur par Paper. */
-record FighterState(String contents, int slot, GameMode mode, UUID world, Arena.Point origin,
+public record FighterState(String contents, int slot, GameMode mode, UUID world, Arena.Point origin,
                     double health, double absorption, int food, float saturation, float exhaustion,
                     int level, float exp, int total, List<Effect> effects) {
     private static final Gson JSON = new Gson();
@@ -40,7 +40,7 @@ record FighterState(String contents, int slot, GameMode mode, UUID world, Arena.
         return ItemStack.deserializeItemsFromBytes(Base64.getDecoder().decode(text));
     }
 
-    static void save(Player p, NamespacedKey key) {
+    public static void save(Player p, NamespacedKey key) {
         var data = p.getPersistentDataContainer();
         if (data.has(key)) throw new IllegalStateException("Restauration déjà en attente.");
         var state = new FighterState(encode(p),p.getInventory().getHeldItemSlot(),p.getGameMode(),p.getWorld().getUID(),
@@ -52,7 +52,7 @@ record FighterState(String contents, int slot, GameMode mode, UUID world, Arena.
         p.saveData();
     }
 
-    static void cleanse(Player p) {
+    public static void cleanse(Player p) {
         for (var effect : p.getActivePotionEffects()) p.removePotionEffect(effect.getType());
         p.setFireTicks(0);
         p.setFreezeTicks(0);
@@ -64,7 +64,7 @@ record FighterState(String contents, int slot, GameMode mode, UUID world, Arena.
         return Objects.requireNonNull(p.getAttribute(Attribute.MAX_HEALTH)).getValue();
     }
 
-    static Location restore(Player p, NamespacedKey key) {
+    public static Location restore(Player p, NamespacedKey key) {
         var data = p.getPersistentDataContainer();
         byte[] receipt = data.get(key,PersistentDataType.BYTE_ARRAY);
         if (receipt == null) throw new IllegalStateException("Sauvegarde manquante.");

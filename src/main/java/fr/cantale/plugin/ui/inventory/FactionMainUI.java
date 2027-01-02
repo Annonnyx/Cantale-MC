@@ -14,24 +14,37 @@ public class FactionMainUI extends BaseUI {
 
     @Override
     protected void init() {
+        inventory.clear();
         fillEmpty();
         FactionManager fm = plugin.getFactionManager();
         Faction faction = fm.getPlayerFaction(player.getUniqueId());
 
         if (faction == null) {
-            setItem(4, Material.SHIELD, "§6§lPas de Royaume", "§7Vous n'êtes dans aucun royaume.");
+            setItem(4, Material.SHIELD, "§6§lPas de Royaume", "§7Construis ton premier territoire dans le monde Build.");
             setItem(20, Material.LIME_WOOL, "§aCréer un Royaume", "§7Gratuit · " + (plugin.getConfigManager().getMinMembersCreate() == 1 ? "création solo" : plugin.getConfigManager().getMinMembersCreate() + " joueurs"), "§7Cliquez pour créer");
             setItem(24, Material.BOOK, "§eRejoindre un Royaume", "§7Voir les invitations");
         } else {
+            boolean visible=plugin.getFactionPermissionManager().hasPermission(faction,player.getUniqueId(),
+                    fr.cantale.plugin.factions.permissions.FactionPermission.INFO_BANK);
+            String treasury=visible ? "§6"+(int)faction.getBalance()+" Cantox" : "§8Privée";
+            try(var conn=plugin.getDatabaseManager().getConnection()){
+                var state=fr.cantale.plugin.database.TerritoryLedger.state(conn,faction.getId());
+                if(state!=null && state.overdue()) {
+                    long minutes=Math.max(0,(state.due()-java.time.Instant.now().getEpochSecond()+59)/60);
+                    setItem(5,Material.CLOCK,state.suspended()?"§cExpansion suspendue":"§eGrâce fiscale",
+                            "§7Prochaine échéance dans "+minutes/60+" h "+minutes%60+" min",
+                            "§7Déposez des Cantox dans la banque.");
+                }
+            }catch(java.sql.SQLException ex){ setItem(5,Material.CLOCK,"§7Échéance indisponible"); }
             setItem(4, Material.SHIELD, "§6§l" + faction.getName(),
                 "§7Membres: §e" + faction.getMemberCount(),
                 "§7Claims: §e" + faction.getClaimCount(),
-                "§7Banque: §6" + (int) faction.getBalance() + " §7Cantox",
+                "§7Banque: " + treasury,
                 "§7Prestige: §e" + faction.getPrestige());
 
             setItem(11, Material.PLAYER_HEAD, "§eMembres", "§7Voir / gérer les membres", "§7Promote, demote, kick");
             setItem(12, Material.GRASS_BLOCK, "§eClaims", "§7Liste des chunks claimés", "§7TP et unclaim");
-            setIcon(13, MenuIcons.money(), "§eBanque", "§7Déposer / Retirer", "§7Solde : §6" + (int) faction.getBalance() + " §7Cantox");
+            setIcon(13, MenuIcons.money(), "§eBanque", "§7Déposer / Retirer", "§7Solde : " + treasury);
             setIcon(14, MenuIcons.model(Material.NETHER_STAR, 8100), "§bPrestige du royaume",
                     "§7Rang actuel · §bR" + fr.cantale.plugin.prestige.PrestigeRules.kingdomTier(faction.getPrestige()),
                     "§7Claims / homes / warps / rshop",

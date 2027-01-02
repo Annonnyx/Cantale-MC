@@ -9,10 +9,12 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
 
 import org.bukkit.OfflinePlayer;
+import fr.cantale.plugin.database.WealthPrivacy;
 
 public class ProfileUI extends BaseUI {
 
     private final OfflinePlayer target;
+    private boolean published;
 
     public ProfileUI(CantalePlugin plugin, Player player) {
         this(plugin, player, player);
@@ -29,6 +31,9 @@ public class ProfileUI extends BaseUI {
 
         boolean isSelf = player.getUniqueId().equals(target.getUniqueId());
 
+        published=WealthPrivacy.visible(plugin,target.getUniqueId());
+        boolean allowed=isSelf || published || player.hasPermission("cantale.admin.balance");
+        double balance=allowed?plugin.getPlayerDAO().getBalance(target.getUniqueId()):0;
         ItemStack head = new ItemStack(Material.PLAYER_HEAD);
         SkullMeta meta = (SkullMeta) head.getItemMeta();
         if (meta != null) {
@@ -36,14 +41,13 @@ public class ProfileUI extends BaseUI {
             meta.setDisplayName("§6§l" + (target.getName() != null ? target.getName() : "Inconnu"));
             PlayerRank rank = plugin.getRankManager().getRank(target.getUniqueId());
             Faction faction = plugin.getFactionManager().getPlayerFaction(target.getUniqueId());
-            double balance = plugin.getPlayerDAO().getBalance(target.getUniqueId());
             java.util.List<String> lore = new java.util.ArrayList<>();
             lore.add("§7Grade: " + formatRank(rank));
             lore.add("§7Royaume: §e" + (faction != null ? faction.getName() : "Aucun"));
             if (plugin.getConfigManager().isLivesGameplayEnabled()) {
                 lore.add("§7Vies: §c" + plugin.getLifeManager().getLives(target.getUniqueId()));
             }
-            lore.add("§7Cantox: §6" + (int) balance);
+            lore.add(allowed?"§7Cantox · §6"+(int)balance:"§7Fortune privée");
             meta.setLore(lore);
             head.setItemMeta(meta);
         }
@@ -59,6 +63,9 @@ public class ProfileUI extends BaseUI {
             setIcon(15, MenuIcons.money(), "§eÉconomie", "§7Balance & transactions");
             setItem(17, Material.SHIELD, "§eRoyaume", "§7Votre royaume");
 
+            setItem(21,Material.SPYGLASS,published?"§aFortune publique":"§6Fortune privée",
+                    "§7Profil et classement · jeu, site, Discord",published?"§eMasquer":"§ePublier");
+            setItem(23,Material.NETHER_STAR,"§6Prestige","§7Progression et paliers");
             setItem(29, Material.RED_BED, "§eHomes", "§7Vos homes");
             setItem(31, Material.ENDER_PEARL, "§eWarps", "§7Warps publics");
             setItem(33, Material.SKELETON_SKULL, "§eWanted", "§7Primes");
@@ -75,14 +82,13 @@ public class ProfileUI extends BaseUI {
         } else {
             PlayerRank rank = plugin.getRankManager().getRank(target.getUniqueId());
             Faction faction = plugin.getFactionManager().getPlayerFaction(target.getUniqueId());
-            double balance = plugin.getPlayerDAO().getBalance(target.getUniqueId());
 
             setItem(11, Material.BOOK, "§eGrade", "§7" + formatRank(rank));
             if (plugin.getConfigManager().isLivesGameplayEnabled()) {
                 setItem(13, Material.TOTEM_OF_UNDYING, "§eVies",
                         "§7Vies restantes : §c" + plugin.getLifeManager().getLives(target.getUniqueId()));
             }
-            setIcon(15, MenuIcons.money(), "§eÉconomie", "§7Solde : §6" + (int) balance + " Cantox");
+            setIcon(15, MenuIcons.money(), "§eÉconomie", allowed?"§7Solde · §6"+(int)balance+" Cantox":"§7Fortune privée");
             setItem(17, Material.SHIELD, "§eRoyaume", "§7" + (faction != null ? faction.getName() : "Aucun"));
         }
 
@@ -106,6 +112,15 @@ public class ProfileUI extends BaseUI {
             }
             case 15 -> nav.openUI(player, new EconomyUI(plugin, player));
             case 17 -> nav.openUI(player, new FactionMainUI(plugin, player));
+            case 21 -> {
+                boolean next=!published;
+                nav.openUI(player,new ConfirmDialogUI(plugin,player,"§6Confidentialité",
+                        next?"Publier ta fortune sur le profil et les classements ?":"Masquer ta fortune et quitter le classement ?",ok->{
+                    if(ok && !WealthPrivacy.change(plugin,player.getUniqueId(),next)) player.sendMessage("§cÉchec de l’enregistrement.");
+                    nav.goBack(player);
+                }));
+            }
+            case 23 -> player.performCommand("prestige");
             case 27 -> {
                 boolean next = !plugin.getPlayerDAO().isBossBarEnabled(player.getUniqueId());
                 plugin.getPlayerDAO().setBossBarEnabled(player.getUniqueId(), next);

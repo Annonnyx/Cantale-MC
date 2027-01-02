@@ -10,11 +10,21 @@ public final class ListingPurchase {
     /** Taxe de vente HDV S1 : 5 % prélevés sur le vendeur. */
     public static final double SALE_TAX_RATE = 0.05;
 
+    /** Même précision pour le formulaire Braise et la commande. */
+    public static boolean validPrice(double unit) {
+        return Double.isFinite(unit) && unit > 0 && unit < 1_000_000_000d
+                && java.math.BigDecimal.valueOf(unit).stripTrailingZeros().scale() <= 2;
+    }
+
     private ListingPurchase() {
     }
 
     public static double sellerProceeds(double total) {
-        return total * (1.0 - SALE_TAX_RATE);
+        return sellerProceeds(total,0);
+    }
+
+    public static double sellerProceeds(double total,int merchants) {
+        return total-fr.cantale.plugin.skills.SkillFormulas.discountedAmount(total*SALE_TAX_RATE,merchants);
     }
 
     public enum Status {
@@ -67,8 +77,8 @@ public final class ListingPurchase {
                 return Outcome.of(Status.OWN_LISTING);
             }
             int available = stock.quantity();
-            int qty = Math.min(requested, available);
-            if (qty <= 0) {
+            int qty = requested;
+            if (qty != available || qty <= 0) {
                 return Outcome.of(Status.INVALID_QUANTITY);
             }
             double total = stock.pricePerUnit() * qty;

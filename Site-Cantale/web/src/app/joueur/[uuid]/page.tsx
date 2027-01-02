@@ -36,7 +36,7 @@ function StatsGrid({ player }: { player: Player }) {
     { label: "Morts", value: new Intl.NumberFormat("fr-FR").format(player.deaths) },
     { label: "Série d'éliminations", value: new Intl.NumberFormat("fr-FR").format(player.killStreak) },
     { label: "Temps de jeu", value: formatPlaytime(player.playtime) },
-    { label: "Fortune", value: formatCantox(player.balance) },
+    { label: "Fortune", value: player.balance === null ? "Privée" : formatCantox(player.balance) },
     { label: "Réed chat", value: new Intl.NumberFormat("fr-FR").format(player.chatReactions) },
   ];
   return (
@@ -172,7 +172,7 @@ export default async function JoueurProfilePage({ params }: { params: Params }) 
           uuid={player.uuid}
           username={player.username}
           initialLives={adminRow?.lives ?? player.lives}
-          initialBalance={adminRow?.balance ?? player.balance}
+          initialBalance={adminRow?.balance ?? player.balance ?? 0}
           discordId={adminRow?.discordId ?? null}
         />
       )}

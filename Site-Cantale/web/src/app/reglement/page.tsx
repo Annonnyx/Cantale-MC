@@ -117,8 +117,8 @@ const SECTIONS: RuleSection[] = [
         title: "Fabrication des objets personnalisés",
         description: (
           <>
-            Tu ne peux pas fabriquer ces objets. Selon l’objet, tu peux l’obtenir dans une caisse,
-            pendant un événement ou avec <Cmd>/shop custom</Cmd>. Tu peux aussi passer par{" "}
+            Tu ne peux pas fabriquer ces objets. Selon l’objet, tu peux l’obtenir dans une caisse
+            ou pendant un événement. Tu peux aussi passer par{" "}
             <Cmd>/ah</Cmd> ou <Cmd>/trade</Cmd>.
           </>
         ),
@@ -202,8 +202,7 @@ const SECTIONS: RuleSection[] = [
         description: (
           <>
             Utilise <Cmd>/pay</Cmd> pour payer un joueur et <Cmd>/balance</Cmd> pour consulter tes
-            soldes. Les Cantox restent la monnaie de jeu. Les Couronnes servent aux cosmétiques,
-            au confort et aux objets de <Cmd>/shop custom</Cmd>.
+            soldes. Les Cantox restent la monnaie de jeu. Les Couronnes servent aux cosmétiques et au confort.
           </>
         ),
         severity: { tone: "steel", label: "Info" },
@@ -242,7 +241,7 @@ const SECTIONS: RuleSection[] = [
       {
         title: "Utiliser ses Couronnes et ses Cantox",
         description:
-          "Les Couronnes ne se convertissent pas en Cantox. Les spawners et le matériel de siège se paient en Cantox. Consulte /shop custom pour les outils et la Cantalame.",
+          "Les Couronnes ne se convertissent pas en Cantox. Les spawners et le matériel de siège se paient en Cantox. Les outils et la Cantalame s’obtiennent en jeu.",
         severity: { tone: "steel", label: "Info" },
       },
       {

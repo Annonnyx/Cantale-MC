@@ -460,6 +460,17 @@ public class FactionManager {
         return !hasClaimInWorld;
     }
 
+    /** Message après un refus. La décision elle-même est prise dans la transaction du claim. */
+    public String claimRefusal(int id) {
+        try(var conn=plugin.getDatabaseManager().getConnection()){
+            if(conn!=null) {
+                var debt=fr.cantale.plugin.database.TerritoryLedger.state(conn,id);
+                if(debt!=null && debt.suspended())return "§cExpansion suspendue. Alimente la banque avant la prochaine échéance.";
+            }
+        } catch(java.sql.SQLException ignored){return "§cÉtat du territoire indisponible.";}
+        return "§cImpossible de revendiquer ce chunk. Vérifie la carte et les limites du royaume.";
+    }
+
     public boolean addClaim(int factionId, String world, int chunkX, int chunkZ) {
         if (!fr.cantale.plugin.world.WorldRules.claimsAllowed(world)) {
             return false;
@@ -481,7 +492,7 @@ public class FactionManager {
         if (faction == null) return false;
 
         Claim claim = new Claim(factionId, world, chunkX, chunkZ);
-        factionDAO.addClaim(claim);
+        if (!factionDAO.addClaim(claim)) return false;
         faction.addClaim(claim);
         claimCache.put(claim.getChunkKey(), claim);
         // Diffuser le nouveau claim aux clients du mod Cantale (delta cantale:map)
@@ -495,12 +506,17 @@ public class FactionManager {
         Claim claim = getClaimAt(world, chunkX, chunkZ);
         if (claim == null) return false;
 
-        Faction faction = getFaction(claim.getFactionId());
-        if (faction != null) {
-            faction.removeClaim(claim);
-        }
+        if (!factionDAO.removeClaim(claim.getId())) return false;
+        claimRemoved(claim);
+        return true;
+    }
 
-        factionDAO.removeClaim(claim.getId());
+    /** Uniquement après commit. L'instance chargée du cache peut différer de celle du royaume. */
+    void claimRemoved(Claim claim) {
+        String world=claim.getWorld();
+        int chunkX=claim.getChunkX(), chunkZ=claim.getChunkZ();
+        Faction faction=getFaction(claim.getFactionId());
+        if (faction!=null) faction.getClaims().removeIf(c->c.getId()==claim.getId());
         claimCache.put(claim.getChunkKey(), WILDERNESS_SENTINEL);
         if (plugin.getKingdomShopManager() != null) {
             plugin.getKingdomShopManager().removeInChunk(world, chunkX, chunkZ);
@@ -514,7 +530,6 @@ public class FactionManager {
         if (plugin.getClientMapBridge() != null) {
             plugin.getClientMapBridge().onClaimRemoved(world, chunkX, chunkZ, claim.getFactionId());
         }
-        return true;
     }
 
     public Claim getClaimAt(String world, int chunkX, int chunkZ) {

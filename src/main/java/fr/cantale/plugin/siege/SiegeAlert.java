@@ -10,7 +10,7 @@ import org.bukkit.entity.Player;
 import java.awt.Color;
 
 /**
- * Alerte sonore pour tout le serveur, et Discord si le salon factions est configuré.
+ * Alerte sonore pour les deux royaumes, et Discord si le salon factions est configuré.
  * Sans salon ou sans bot : un log explicite, pas d'exception.
  */
 public final class SiegeAlert {
@@ -22,14 +22,16 @@ public final class SiegeAlert {
         String attackerName = attacker == null ? null : attacker.getName();
         String defenderName = defender == null ? null : defender.getName();
         for (Player player : Bukkit.getOnlinePlayers()) {
+            boolean involved=attacker!=null && attacker.isMember(player.getUniqueId())
+                    || defender!=null && defender.isMember(player.getUniqueId());
+            if(involved) player.playSound(player.getLocation(),horn(),1.0f,1.0f);
+            var bridge=plugin.getClientMapBridge();
+            String message="Siège · "+(attackerName==null?"?":attackerName)+" → "+(defenderName==null?"?":defenderName)+" · "+durationMinutes+" min";
+            if(bridge!=null && (involved?bridge.notice(player,message,true):bridge.eventNotice(player,message))) continue;
             plugin.messages().send(player, "siege.banner",
                     attackerName == null ? plugin.messages().raw(player, "siege.someone") : attackerName,
                     defenderName == null ? plugin.messages().raw(player, "siege.someone") : defenderName,
                     durationMinutes);
-        }
-        Sound horn = horn();
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            player.playSound(player.getLocation(), horn, 1.0f, 1.0f);
         }
         notifyDiscord(plugin, attackerName, defenderName, durationMinutes);
     }

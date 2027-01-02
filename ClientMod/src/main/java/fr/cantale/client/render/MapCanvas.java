@@ -62,6 +62,7 @@ public final class MapCanvas {
 	private long renderedDataVersion = -1;
 	private long renderedTerrainVersion = -1;
 	private boolean renderedOnce;
+    private boolean round;
 
 	/** Paramètres de la dernière frame (world ↔ écran, y compris le shift de pan). */
 	private int lastDrawX;
@@ -155,7 +156,8 @@ public final class MapCanvas {
 		String worldId = world.dimension().identifier().toString();
 		long dataVersion = ServerDataStore.dataVersion();
 		long terrainVersion = TerrainSampler.INSTANCE.version();
-		boolean rebuild = !renderedOnce
+		round = !showLabels;
+        boolean rebuild = !renderedOnce || (round && (Math.abs(centerX-renderedCenterX)>=zoom || Math.abs(centerZ-renderedCenterZ)>=zoom))
 				|| zoom != renderedZoom
 				|| !worldId.equals(renderedWorldId)
 				|| dataVersion != renderedDataVersion
@@ -175,8 +177,8 @@ public final class MapCanvas {
 		}
 
 		// Décalage entre la texture (peinte pour renderedCenter) et la vue demandée
-		int shiftX = (int) Math.round((renderedCenterX - centerX) / zoom);
-		int shiftZ = (int) Math.round((renderedCenterZ - centerZ) / zoom);
+		int shiftX = round ? 0 : (int) Math.round((renderedCenterX - centerX) / zoom);
+		int shiftZ = round ? 0 : (int) Math.round((renderedCenterZ - centerZ) / zoom);
 		int drawX = x + shiftX;
 		int drawY = y + shiftZ;
 		double originX = renderedCenterX - widthPx / 2.0 * zoom;
@@ -231,7 +233,7 @@ public final class MapCanvas {
 				out.add(new MapMarker(MapMarker.Kind.WARP, warp.name(),
 						warp.event() ? RGB_WARP_EVENT : RGB_WARP,
 						warp.x(), warp.y(), warp.z(),
-						"warp " + warp.name(), null, WaypointManager.warpKey(warp.name())));
+						warp.command(false), null, WaypointManager.warpKey(warp.name())));
 			}
 		}
 		if (WaypointManager.isShowFactionSpawn()) {
@@ -240,7 +242,7 @@ public final class MapCanvas {
 					&& WaypointManager.isMarkerEnabled(WaypointManager.FACTION_SPAWN_KEY)) {
 				out.add(new MapMarker(MapMarker.Kind.FACTION_SPAWN, fspawn.name(), RGB_FSPAWN,
 						fspawn.x(), fspawn.y(), fspawn.z(),
-						"f spawn", null, WaypointManager.FACTION_SPAWN_KEY));
+						"rhome", null, WaypointManager.FACTION_SPAWN_KEY));
 			}
 		}
 		if (WaypointManager.isShowPrivateHomes()) {
@@ -248,7 +250,7 @@ public final class MapCanvas {
 				if (!WaypointManager.isMarkerEnabled(WaypointManager.homeKey(home.name()))) continue;
 				out.add(new MapMarker(MapMarker.Kind.HOME, home.name(), RGB_HOME,
 						home.x(), home.y(), home.z(),
-						"home " + home.name(), null, WaypointManager.homeKey(home.name())));
+						home.command(true), null, WaypointManager.homeKey(home.name())));
 			}
 		}
 		if (WaypointManager.isShowCustomWaypoints()) {
@@ -272,10 +274,32 @@ public final class MapCanvas {
 			int wz = (int) Math.floor(originZ + py * zoom);
 			int chunkZ = wz >> 4;
 			int lz = wz & 15;
+			int previousChunk = Integer.MIN_VALUE;
+			int[] pixels = null;
 			for (int px = 0; px < widthPx; px++) {
+				if (round) {
+                    double r = widthPx/2.0;
+                    double dx = px+.5-r, dz = py+.5-r, distance = dx*dx+dz*dz;
+                    if (distance > (r-3)*(r-3)) {
+                        image.setPixel(px, py, distance>r*r ? 0 : distance>(r-1)*(r-1) ? 0xff24170e :
+                                distance>(r-2)*(r-2) ? 0xffffac6c : 0xff301d12);
+                        continue;
+                    }
+                }
 				int wx = (int) Math.floor(originX + px * zoom);
-				image.setPixel(px, py,
-						TerrainSampler.INSTANCE.columnColor(world, wx >> 4, chunkZ, wx & 15, lz));
+				if ((wx >> 4) != previousChunk) {
+					previousChunk = wx >> 4;
+					pixels = TerrainSampler.INSTANCE.chunkColors(world, previousChunk, chunkZ);
+				}
+				int rgb = pixels == null ? TerrainSampler.UNKNOWN : pixels[lz * 16 + (wx & 15)];
+				if (!round && rgb == TerrainSampler.UNKNOWN) {
+					// Quadrillage discret ancré dans le monde, sans révéler de terrain non chargé.
+					int spacing = 32 * zoom;
+					int dx = Math.floorMod(wx, spacing), dz = Math.floorMod(wz, spacing);
+					if (dx < zoom && dz < zoom) rgb = 0xff694c37;
+					else if (dx < zoom || dz < zoom) rgb = 0xff2e241e;
+				}
+				image.setPixel(px, py, rgb);
 			}
 		}
 	}
@@ -304,7 +328,8 @@ public final class MapCanvas {
 				int y1 = drawY + (int) Math.floor((chunkZ * 16.0 - originZ) / zoom);
 				int x2 = drawX + (int) Math.ceil(((chunkX * 16.0 + 16) - originX) / zoom);
 				int y2 = drawY + (int) Math.ceil(((chunkZ * 16.0 + 16) - originZ) / zoom);
-				if (x2 <= x1) x2 = x1 + 1;
+				if (round && Math.hypot((x1+x2)/2.0-drawX-widthPx/2.0,(y1+y2)/2.0-drawY-heightPx/2.0)>widthPx/2.0-3-Math.ceil(Math.hypot(x2-x1,y2-y1)/2)) continue;
+                if (x2 <= x1) x2 = x1 + 1;
 				if (y2 <= y1) y2 = y1 + 1;
 
 				context.fill(x1, y1, x2, y2, (CLAIM_FILL_ALPHA << 24) | rgb);
@@ -368,7 +393,8 @@ public final class MapCanvas {
 							 int zoom, MapMarker marker, String label, boolean hovered, int iconR) {
 		int sx = drawX + (int) Math.round((marker.x() - originX) / zoom);
 		int sy = drawY + (int) Math.round((marker.z() - originZ) / zoom);
-		int margin = iconR + 4;
+		if (round && Math.hypot(sx-drawX-widthPx/2.0,sy-drawY-heightPx/2.0)>widthPx/2.0-iconR-3) return;
+        int margin = iconR + 4;
 		if (sx < drawX - margin || sx >= drawX + widthPx + margin
 				|| sy < drawY - margin || sy >= drawY + heightPx + margin) {
 			return;

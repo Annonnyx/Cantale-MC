@@ -9,6 +9,11 @@ public final class QuestRewards {
 
     private QuestRewards() {}
 
+    static void notify(CantalePlugin plugin,Player player,String message){
+        if(plugin.getClientMapBridge()==null || !plugin.getClientMapBridge().notice(player,message,false))
+            player.sendMessage(message);
+    }
+
     public static void givePeriodKey(CantalePlugin plugin, Player player, QuestPeriod period) {
         CrateType type = switch (period) {
             case DAILY -> CrateType.RARE;
@@ -21,8 +26,7 @@ public final class QuestRewards {
 
     public static void giveCrate(CantalePlugin plugin, Player player, CrateType type) {
         ItemStack key = plugin.getCrateManager().createCrateItem(type);
-        var leftover = player.getInventory().addItem(key);
-        leftover.values().forEach(it -> player.getWorld().dropItemNaturally(player.getLocation(), it));
-        player.sendMessage("§8[§6Quêtes§8] §aTu reçois : §r" + type.getItemName());
+        fr.cantale.plugin.crate.RewardReserve.give(plugin,player,"Quête",java.util.List.of(key));
+        notify(plugin,player,"§8[§6Quêtes§8] §aTu reçois : §r" + type.getItemName());
     }
 }

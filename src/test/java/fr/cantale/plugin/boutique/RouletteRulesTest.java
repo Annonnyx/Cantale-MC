@@ -12,6 +12,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RouletteRulesTest {
 
+    @Test void previousKeysAreDeliveredButCannotBeDrawn(){
+        assertEquals(0,RouletteRules.byId("vote_key").weight());
+        for(int i=0;i<RouletteRules.totalWeight();i++)assertFalse("vote_key".equals(RouletteRules.draw(i).id()));
+    }
+
     @Test
     void tableHasNoForbiddenLootAndSameOddsForEveryone() {
         assertTrue(RouletteRules.totalWeight() > 0);

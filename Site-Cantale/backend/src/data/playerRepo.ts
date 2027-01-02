@@ -12,7 +12,7 @@ export interface PlayerProfile {
   uuid: string;
   username: string;
   lives: number;
-  balance: number;
+  balance: number | null;
   deaths: number;
   kills: number;
   kill_streak: number;
@@ -37,10 +37,12 @@ export interface PlayerExtended extends PlayerProfile {
   };
 }
 
-export async function getPlayerByUuid(uuid: string): Promise<PlayerProfile | null> {
+const PUBLIC_BALANCE = "CASE WHEN uuid IN (SELECT uuid FROM cantale_public_wealth) THEN balance ELSE NULL END AS balance";
+
+export async function getPlayerByUuid(uuid: string, ownerUuid?: string): Promise<PlayerProfile | null> {
   const db = getDb();
   return await db.queryOne<PlayerProfile>(
-    `SELECT uuid, username, lives, balance, deaths, kills, kill_streak, last_death, tutorial_progress, created_at
+    `SELECT uuid, username, lives, ${uuid === ownerUuid ? "balance" : PUBLIC_BALANCE}, deaths, kills, kill_streak, last_death, tutorial_progress, created_at
      FROM players WHERE uuid = ?`,
     [uuid]
   );
@@ -49,13 +51,13 @@ export async function getPlayerByUuid(uuid: string): Promise<PlayerProfile | nul
 export async function getPlayerByName(name: string): Promise<PlayerProfile | null> {
   const db = getDb();
   return await db.queryOne<PlayerProfile>(
-    `SELECT uuid, username, lives, balance, deaths, kills, kill_streak, last_death, tutorial_progress, created_at
+    `SELECT uuid, username, lives, ${PUBLIC_BALANCE}, deaths, kills, kill_streak, last_death, tutorial_progress, created_at
      FROM players WHERE username = ? COLLATE NOCASE`,
     [name]
   ).catch(async () => {
     // MySQL n'aime pas COLLATE NOCASE ; fallback case-insensitive
     return db.queryOne<PlayerProfile>(
-      `SELECT uuid, username, lives, balance, deaths, kills, kill_streak, last_death, tutorial_progress, created_at
+      `SELECT uuid, username, lives, ${PUBLIC_BALANCE}, deaths, kills, kill_streak, last_death, tutorial_progress, created_at
        FROM players WHERE LOWER(username) = LOWER(?)`,
       [name]
     );
@@ -100,8 +102,8 @@ export async function getPlayerVoteStats(uuid: string): Promise<{ total: number;
 }
 
 /** Agrège le profil complet d'un joueur. */
-export async function getPlayerExtended(uuid: string): Promise<PlayerExtended | null> {
-  const base = await getPlayerByUuid(uuid);
+export async function getPlayerExtended(uuid: string, ownerUuid?: string): Promise<PlayerExtended | null> {
+  const base = await getPlayerByUuid(uuid, ownerUuid);
   if (!base) return null;
 
   const [faction, rank, voteStats] = await Promise.all([

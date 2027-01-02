@@ -85,7 +85,8 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             ],
             list: [
               "Sur Bedrock, utilise /r map pour repérer les claims. Un message t’indique quand tu entres sur les terres d’un royaume ou que tu en sors.",
-              "Sur Java, tu peux installer le mod Fabric de Cantale. Appuie sur N pour afficher la mini-carte et sur M pour ouvrir la carte.",
+              "Sur Java, le mod Fabric Braise est facultatif. B ouvre ton accueil, M la carte et N la minicarte. Le bouton Classique te ramène au menu d’inventaire.",
+              "Dans /profile, choisis si ta fortune apparaît sur ton profil et au classement individuel. Elle reste privée par défaut.",
               "Les autres mini-cartes, dont JourneyMap, Xaero et VoxelMap, sont interdites.",
               "À la connexion, tu peux accepter ou refuser le pack de ressources. Sans le pack, tu reconnaîtras les objets personnalisés à leur nom, à leur description et à leur matériau.",
             ],
@@ -111,7 +112,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
                 rows: [
                   ["Royaume", "Tu peux le créer en solo ou avec des amis. Utilise /r ou son alias /f pour le gérer."],
                   ["Cantox", "Monnaie que tu gagnes en jouant et que tu dépenses au shop ou à l’hôtel des ventes."],
-                  ["Couronnes", "Solde commun aux cosmétiques, au confort et aux objets de /shop custom."],
+                  ["Couronnes", "Solde commun aux cosmétiques et au confort."],
                   ["Prestige joueur", "Ton niveau personnel. Il améliore par exemple la capacité de tes coffres, sans bonus en PvP."],
                   ["Prestige royaume", "Le niveau collectif qui détermine les limites de terrains, de homes, de warps et de boutiques."],
                   ["Claim renforcé", "Un terrain dont les défenses ne peuvent être détruites qu’avec un kit de siège pendant les heures de siège."],
@@ -934,7 +935,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "perms",
             title: "Permissions",
             paragraphs: [
-              "/r perms ouvre un GUI d'interrupteurs par grade. Le Chef a toujours toutes les permissions. Un Vétéran a sa propre ligne dans la matrice.",
+              "Dans /r perms, choisis un grade ou compare les droits dans le tableau. La confirmation indique le grade concerné. Le Chef garde tous les droits.",
             ],
             tables: [
               {
@@ -1011,7 +1012,9 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               "Dans un claim, le PvP est limité aux fenêtres de siège en guerre et aux événements PvP globaux.",
               "En dehors des claims, seuls les événements PvP globaux ouvrent le combat dans le Monde Build.",
               "Nombre max de claims = prestige royaume. R0 = 40.",
-              "Taxe de territoire prélevée sur la banque, réduite par les Négociants.",
+              "Au-delà de 15 claims, la banque paie chaque jour 5 Cantox par claim avant réduction des Négociants. En cas d’impayé, tu as 24 h pour alimenter la banque.",
+              "Si le solde reste insuffisant, le royaume perd jusqu’à cinq claims par jour, les ordinaires les plus récents d’abord. Le patrimoine est protégé. Le royaume conserve au moins 15 claims.",
+              "Après un retrait, le prochain paiement attend l’échéance suivante. Le royaume peut à nouveau s’étendre dès qu’une échéance est payée ou exonérée.",
             ],
             commands: [
               {
@@ -1268,7 +1271,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             title: "Rôle du shop",
             paragraphs: [
               "Le shop te rachète les ressources bien moins cher qu’il ne les vend. Pour fixer ton prix et vendre directement aux autres joueurs, utilise l’hôtel des ventes.",
-              "Utilise /shop pour tes achats en Cantox, /boutique pour dépenser tes Couronnes et /shop custom pour les objets personnalisés.",
+              "Utilise /shop pour tes achats en Cantox, /boutique pour dépenser tes Couronnes et /shop custom pour les emplacements de prestige.",
             ],
             commands: [
               {
@@ -1278,7 +1281,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               },
               {
                 syntax: "/shop custom",
-                description: "Catégorie Items custom : slots, clés, outils, Cantalame, Statio-Lytras.",
+                description: "Achète des emplacements de prestige en Cantox.",
                 note: "Alias : /boutique custom",
               },
               {
@@ -1287,7 +1290,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               },
               {
                 syntax: "/sell all",
-                description: "Vend le contenu vendable de l'inventaire, dans la limite du plafond restant.",
+                description: "Vend immédiatement les ressources admissibles de ton inventaire dans la limite du plafond restant. Tes clés et objets spéciaux sont conservés.",
               },
             ],
           },
@@ -1336,7 +1339,8 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               "Taxe de vente : 5 %.",
               "Le plafond HDV compte les types d'items distincts. P0 = 3, P5 = 12, P6 = 22. Aventurier +2, VIP +5, GOAT +10.",
               "Items custom et spawners vendables.",
-              "Confirmation à l'achat. Impossible d'acheter sa propre annonce.",
+              "Pour vendre, tiens la pile en main et saisis la quantité et le prix unitaire. Vérifie le total, la taxe et ton revenu net avant de publier.",
+              "L’achat porte sur le lot entier. Prévois assez de place et confirme le prix total. Tu ne peux pas racheter ta propre annonce.",
             ],
             commands: [
               {
@@ -1367,7 +1371,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
         slug: "couronnes-boutique",
         title: "Couronnes et boutique",
         summary:
-          "Tu peux dépenser tes Couronnes en cosmétiques ou en objets avec /shop custom. Les prix vont de 10 Couronnes pour un objet commun à 1 000 pour un objet mythique. Les objets légendaires demandent un ticket d’or.",
+          "Les Couronnes donnent accès aux cosmétiques et aux options de confort.",
         featured: true,
         related: ["cantox", "prestige", "caisses-cles", "vote"],
         sections: [
@@ -1375,7 +1379,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "principe",
             title: "Principe",
             paragraphs: [
-              "Tu gagnes des Couronnes en passant des paliers de prestige personnel, en participant à des événements ou en ouvrant certaines caisses. La boutique et /shop custom utilisent le même solde.",
+              "Tu gagnes des Couronnes en passant des paliers de prestige personnel, en participant à des événements ou en ouvrant certaines caisses. Les extensions de prestige se règlent en Cantox.",
               "Les abonnements coûtent 2,99 €, 5,99 € et 13,99 € par mois. Le paiement en euros n’est pas encore ouvert et les tarifs des packs de Couronnes ne sont pas fixés.",
             ],
             list: [
@@ -1383,7 +1387,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               "Les abonnements ne donnent aucun bonus en PvP ou en événement.",
               "Les spawners, les kits de siège, les claims et les niveaux de prestige ne sont pas en vente dans la boutique en Couronnes.",
               "Les objets communs coûtent 10 Couronnes, les rares 45, les épiques 250 et les mythiques 1 000.",
-              "Avec /shop custom, tu peux acheter des clés de caisse, des outils, la Cantalame et la Statio-Lytras.",
+              "Les clés, les outils, la Cantalame et la Statio-Lytras s’obtiennent en jouant.",
             ],
             commands: [
               {
@@ -1970,13 +1974,13 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
                   ["Multi-Cantool", "Casse un bloc à la fois et choisit la pioche, la hache, la pelle ou les cisailles selon le bloc visé."],
                   ["Armure du Garde", "Chaque pièce apporte un quart du bonus. Ensemble complet : 6 cœurs supplémentaires, +30 % de vitesse et +25 % de saut."],
                   ["Cantalame", "Voir l'article dédié"],
-                  ["Statio-Lytras", "Fais un clic droit pour voler pendant 15 minutes sur les terres de ton royaume. Tu peux en acheter avec /shop custom ou en obtenir très rarement dans le Cadeau du Roi."],
+                  ["Statio-Lytras", "Fais un clic droit pour voler pendant 15 minutes sur les terres de ton royaume. Tu peux en obtenir très rarement dans le Cadeau du Roi."],
                 ],
               },
             ],
             paragraphs: [
               "La Cantaxe, la Pickantaxe et le Multi-Cantool ont 1 000 utilisations en fer, 2 000 en diamant et 4 000 en netherite. Un coup consomme une utilisation, même quand tu casses plusieurs blocs. Les enchantements des outils sont fixes.",
-              "Tu ne peux ni désenchanter les objets personnalisés ni les modifier à l’enclume. Le kit de départ ne contient ni Pickantaxe, ni spawner, ni Cantalame. Le menu /shop custom propose les trois outils, la Cantalame et la Statio-Lytras.",
+              "Tu ne peux ni désenchanter les objets personnalisés ni les modifier à l’enclume. Le kit de départ ne contient ni Pickantaxe, ni spawner, ni Cantalame.",
             ],
           },
         ],
@@ -1997,7 +2001,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               "Au-delà de trois éliminations du même joueur dans une journée, le compteur de cette épée ne progresse plus contre lui.",
               "Interdite dans tous les events : mini-jeux, tournois, events PvP, KOTH d'event. Confiscation temporaire à l'entrée, rendue à la sortie.",
               "Autorisée en Warzone et en guerre, hors événements.",
-              "Vendue au shop Items custom pour 1 000 Couronnes (`/shop custom`).",
+              "Disponible uniquement en jeu.",
             ],
           },
         ],
@@ -2094,9 +2098,8 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
             id: "sources",
             title: "Clés",
             list: [
-              "Votes, quêtes, classement PvP, events, collections.",
-              "Jamais d'achat de clé contre argent réel si le contenu peut donner un avantage de jeu.",
-              "Cadeau du Roi, clef rare, clef épique et clef mythique s'achètent en Couronnes au /shop custom.",
+              "Tu gagnes des clés en jouant, notamment avec les votes, les quêtes, le classement PvP, les événements et les collections.",
+              "Les clés ne sont pas en vente dans la boutique.",
             ],
           },
           {
@@ -2106,6 +2109,8 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               "Cadeau du Roi — utilise ton courrier sur le tonneau ou le métier à tisser prévu au Hub.",
               "Trésor Public — utilise la clé rare sur le coffre de la station.",
               "Médaille du Tournoi — clic droit sur la balise ou la table d’enchantement.",
+              "Pour ces trois stations, maintiens Maj et fais un clic droit pour ouvrir sans animation toute la pile de ta main principale. Les autres piles restent intactes. Tu peux aussi viser la station et utiliser /cantale pile.",
+              "Si tes récompenses ne tiennent plus dans ton inventaire et tes coffres disponibles, ouvre /cantale reserve. Tu peux retirer ce qui tient ou tout récupérer. Les dépôts sont bloqués.",
               "Pièce Mythique — jette une pièce à la fois dans la fontaine ou dans le chaudron d’eau de la station.",
               "Ticket Légendaire — clic droit pour enregistrer ta demande, puis poursuis avec le staff sur Discord.",
             ],
@@ -2253,7 +2258,7 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
               "Connecte-toi sur /discord pour consulter ton rang en vocal, en messages, au quiz et en assiduité. La liaison Minecraft est facultative pour ces classements.",
               "Lance /quiz dans Discord. Le classement tient compte des bonnes réponses. Les classements des royaumes restent sur /classements.",
               "Fiches royaume : prestige, claims, diplomatie.",
-              "Consulte /boutique pour les cosmétiques et le confort, et /shop custom pour les objets personnalisés.",
+              "Consulte /boutique pour les cosmétiques et le confort, et /shop custom pour les emplacements de prestige.",
               "Votes, wiki, règlement.",
               "Bedrock supporté. Minimap officielle : Java uniquement.",
             ],

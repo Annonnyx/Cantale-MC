@@ -183,7 +183,7 @@ public final class SeasonPassRepository {
             ps.setLong(3, nowSeconds);
             ps.setString(4, uuid.toString());
             ps.setInt(5, SeasonPassRules.SEASON_ID);
-            ps.executeUpdate();
+            if(ps.executeUpdate()!=1)throw new SQLException("Pass déjà débloqué");
         }
         for (CosmeticDefinition definition : CosmeticDefinition.SEASON_ONE_PREMIUM) {
             try (PreparedStatement ps = conn.prepareStatement("""

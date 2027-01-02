@@ -146,11 +146,11 @@ export function BoutiqueCouronnes() {
       </section>
 
       <section className="mt-14">
-        <h2 className="font-display text-2xl font-semibold text-bone">Items custom</h2>
+        <h2 className="font-display text-2xl font-semibold text-bone">Extensions de prestige</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-steel">
           En jeu, ouvre la boutique avec <span className="text-bone">/shop custom</span> ou{" "}
-          <span className="text-bone">/boutique custom</span>. Tu peux gagner des Couronnes
-          en passant des paliers de prestige ou en ouvrant certaines caisses.
+          <span className="text-bone">/boutique custom</span>. Les extensions coûtent des Cantox.
+          Les armes, outils, clés et Statio-Lytras s’obtiennent uniquement en jouant.
         </p>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {CUSTOM_SHOP_CATALOG.map((item) => (

@@ -169,8 +169,9 @@ public class PrivateChestService {
         ItemStack[] snapshot = cloneContents(resized);
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             AtomicLong current = saveGenerations.get(key);
-            if (current == null || current.get() != gen) return;
-            chestDAO.saveChest(uuid, type, snapshot);
+            if(current!=null) synchronized(current){
+                if(current.get()==gen)chestDAO.saveChest(uuid,type,snapshot);
+            }
         });
 
         Player online = Bukkit.getPlayer(uuid);
@@ -416,7 +417,8 @@ public class PrivateChestService {
             ItemStack[] contents = snapshot.contents() != null ? snapshot.contents() : new ItemStack[size];
             Bukkit.getScheduler().runTask(plugin, () -> {
                 if (!viewer.isOnline()) return;
-                applyContents(viewer, inventory, contents, size, hasNavigation, type, foreignInspect);
+                var latest=getCached(ownerUuid,type);
+                applyContents(viewer, inventory, latest==null?contents:latest, size, hasNavigation, type, foreignInspect);
                 updateCache(ownerUuid, type, extractStorage(inventory));
                 viewer.openInventory(inventory);
             });
@@ -472,10 +474,9 @@ public class PrivateChestService {
 
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             AtomicLong current = saveGenerations.get(key);
-            if (current == null || current.get() != gen) {
-                return; // une save plus récente existe
+            if(current!=null) synchronized(current){
+                if(current.get()==gen)chestDAO.saveChest(ownerUuid,type,snapshot);
             }
-            chestDAO.saveChest(ownerUuid, type, snapshot);
         });
 
         // Si le propriétaire a ce coffre ouvert (autre viewer), fermer pour éviter un écrasement croisé.
@@ -496,73 +497,56 @@ public class PrivateChestService {
      * Tente d'ajouter des items dans les PC (PC1→PC3). Retourne le surplus.
      */
     public List<ItemStack> storeItemsInPrivateChest(UUID uuid, List<ItemStack> items) {
-        List<ItemStack> remaining = new ArrayList<>();
-        if (items == null || items.isEmpty()) return remaining;
-
-        Map<ChestType, ItemStack[]> playerCache = cache.computeIfAbsent(uuid, k -> new HashMap<>());
-
-        for (ChestType type : new ChestType[]{ChestType.PC1, ChestType.PC2, ChestType.PC3}) {
-            if (getPrivateChestCount(uuid) < chestIndex(type)) continue;
-            if (playerCache.containsKey(type)) continue;
-            int size = getPrivateChestSize(uuid, type);
-            ChestSnapshot snapshot = chestDAO.loadChest(uuid, type, size);
-            playerCache.put(type, resizeContents(
-                snapshot.contents() != null ? snapshot.contents() : new ItemStack[size], size));
-        }
-        if (getEcSlots(uuid) > 27 && !playerCache.containsKey(ChestType.EC)) {
-            int ecSize = getEcSlots(uuid);
-            ChestSnapshot snapshot = chestDAO.loadChest(uuid, ChestType.EC, ecSize);
-            playerCache.put(ChestType.EC, resizeContents(
-                    snapshot.contents() != null ? snapshot.contents() : new ItemStack[ecSize], ecSize));
-        }
-
-        for (ItemStack item : items) {
-            if (item == null || item.getType().isAir()) continue;
-            ItemStack toStore = item.clone();
-            boolean stored = false;
-
-            List<ChestType> targets = new ArrayList<>();
-            targets.add(ChestType.PC1);
-            targets.add(ChestType.PC2);
-            targets.add(ChestType.PC3);
-            if (getEcSlots(uuid) > 27) {
-                targets.add(ChestType.EC);
-            }
-            for (ChestType type : targets) {
-                if (type != ChestType.EC && getPrivateChestCount(uuid) < chestIndex(type)) continue;
-                ItemStack[] contents = playerCache.get(type);
-                if (contents == null) continue;
-
-                for (int i = 0; i < contents.length; i++) {
-                    if (contents[i] == null || contents[i].getType().isAir()) {
-                        contents[i] = toStore;
-                        stored = true;
-                        break;
-                    }
-                    if (contents[i].isSimilar(toStore)
-                        && contents[i].getAmount() + toStore.getAmount() <= contents[i].getMaxStackSize()) {
-                        contents[i].setAmount(contents[i].getAmount() + toStore.getAmount());
-                        stored = true;
-                        break;
-                    }
-                }
-                if (stored) {
-                    String key = saveKey(uuid, type);
-                    long gen = saveGenerations.computeIfAbsent(key, k -> new AtomicLong()).incrementAndGet();
-                    ItemStack[] snap = cloneContents(contents);
-                    Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-                        AtomicLong current = saveGenerations.get(key);
-                        if (current != null && current.get() == gen) {
-                            chestDAO.saveChest(uuid, type, snap);
+        List<ItemStack> left = new ArrayList<>();
+        if(items==null)return left;
+        for(var item:items)if(item!=null && !item.isEmpty())left.add(item.clone());
+        for(var type:new ChestType[]{ChestType.PC1,ChestType.PC2,ChestType.PC3,ChestType.EC}){
+            if(left.isEmpty())break;
+            if(type==ChestType.EC ? getEcSlots(uuid)<=27 : chestIndex(type)>getPrivateChestCount(uuid))continue;
+            boolean open=Bukkit.getOnlinePlayers().stream().anyMatch(viewer->
+                    viewer.getOpenInventory().getTopInventory().getHolder() instanceof PrivateChestHolder holder
+                    && holder.getType()==type && uuid.equals(holder.getOwnerUuid()==null?viewer.getUniqueId():holder.getOwnerUuid()));
+            if(open)continue;
+            var generation=saveGenerations.computeIfAbsent(saveKey(uuid,type),k->new AtomicLong());
+            synchronized(generation){
+                try {
+                    int size=type==ChestType.EC?getEcSlots(uuid):getPrivateChestSize(uuid,type);
+                    var current=getCached(uuid,type);
+                    if(current==null)current=chestDAO.loadChest(uuid,type,size).contents();
+                    if(current==null || !collectOverflow(current,size).isEmpty())continue;
+                    var contents=resizeContents(current,size);
+                    List<ItemStack> rest=new ArrayList<>();
+                    boolean changed=false;
+                    for(var item:left){
+                        int n=item.getAmount();
+                        for(var stack:contents){
+                            if(n==0)break;
+                            if(stack==null || !stack.isSimilar(item))continue;
+                            int add=Math.min(n,Math.max(0,stack.getMaxStackSize()-stack.getAmount()));
+                            stack.setAmount(stack.getAmount()+add);
+                            n-=add;
                         }
-                    });
-                    break;
+                        for(int i=0;n>0 && i<contents.length;i++){
+                            if(contents[i]!=null && !contents[i].isEmpty())continue;
+                            int add=Math.min(n,item.getMaxStackSize());
+                            if(add<=0)break;
+                            contents[i]=item.asQuantity(add);
+                            n-=add;
+                        }
+                        if(n!=item.getAmount())changed=true;
+                        if(n>0)rest.add(item.asQuantity(n));
+                    }
+                    if(changed && chestDAO.saveChest(uuid,type,contents)){
+                        generation.incrementAndGet();
+                        updateCache(uuid,type,contents);
+                        left=rest;
+                    }
+                } catch(RuntimeException ex) {
+                    plugin.getLogger().warning("Coffre indisponible · "+type+" · "+ex.getMessage());
                 }
             }
-
-            if (!stored) remaining.add(toStore);
         }
-        return remaining;
+        return left;
     }
 
     public ChestType resolveTypeFromInventory(Inventory inventory) {
@@ -696,8 +680,8 @@ public class PrivateChestService {
         ItemStack[] snapshot = cloneContents(resizeContents(contents, 54));
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             AtomicLong current = saveGenerations.get(key);
-            if (current != null && current.get() == gen) {
-                chestDAO.saveChest(uuid, ChestType.EC, snapshot);
+            if(current!=null) synchronized(current){
+                if(current.get()==gen)chestDAO.saveChest(uuid,ChestType.EC,snapshot);
             }
         });
     }

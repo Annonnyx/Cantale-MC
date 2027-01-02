@@ -57,7 +57,7 @@ public class ClientMapBridge implements Listener, PluginMessageListener {
     /** Canal plugin message partagé avec le mod Fabric. */
     public static final String CHANNEL = "cantale:map";
     /** Version du protocole supportée par ce serveur. */
-    public static final int PROTOCOL_VERSION = 1;
+    public static final int PROTOCOL_VERSION = 2;
 
     /**
      * Chunks par page d'un message {@code claims}. Chaque chunk porte x, z, rel et fid
@@ -80,6 +80,8 @@ public class ClientMapBridge implements Listener, PluginMessageListener {
     private final boolean enabled;
 
     /** UUIDs des joueurs connectés avec le mod client Cantale (handshake reçu). */
+    private final Set<UUID> braise = ConcurrentHashMap.newKeySet();
+    private final org.bukkit.NamespacedKey settingsKey = new org.bukkit.NamespacedKey("cantale", "braise_v1");
     private final Set<UUID> moddedPlayers = ConcurrentHashMap.newKeySet();
     /** Tâche périodique : vies, combat tag, et rafraîchissement de l'index factions. */
     private BukkitTask hudTask;
@@ -131,6 +133,7 @@ public class ClientMapBridge implements Listener, PluginMessageListener {
         }
         hudPulse = 0;
         moddedPlayers.clear();
+        braise.clear();
         livesCache.clear();
         leaderNames.clear();
         inspectWindows.clear();
@@ -182,6 +185,10 @@ public class ClientMapBridge implements Listener, PluginMessageListener {
             // Pas de handshake : aucune intention n'est honorée.
             return;
         }
+        if ("preferences".equals(type) && braise.contains(player.getUniqueId())) {
+            updatePreferences(player, obj);
+            return;
+        }
         if ("inspect".equals(type)) {
             handleInspect(player, obj);
             return;
@@ -192,6 +199,8 @@ public class ClientMapBridge implements Listener, PluginMessageListener {
 
     /** Handshake accepté : état initial (claims, fiches, marqueurs) puis HUD. */
     private void acceptHello(Player player, int clientProtocol) {
+        if (clientProtocol >= 2) braise.add(player.getUniqueId());
+        else braise.remove(player.getUniqueId());
         boolean firstContact = moddedPlayers.add(player.getUniqueId());
         int negotiated = Math.min(clientProtocol, PROTOCOL_VERSION);
         sendWelcome(player, negotiated);
@@ -242,6 +251,7 @@ public class ClientMapBridge implements Listener, PluginMessageListener {
     public void onPlayerQuit(PlayerQuitEvent event) {
         UUID uuid = event.getPlayer().getUniqueId();
         moddedPlayers.remove(uuid);
+        braise.remove(uuid);
         livesCache.remove(uuid);
         inspectWindows.remove(uuid);
     }
@@ -250,6 +260,8 @@ public class ClientMapBridge implements Listener, PluginMessageListener {
     public void onPlayerChangedWorld(PlayerChangedWorldEvent event) {
         Player player = event.getPlayer();
         if (!enabled || !moddedPlayers.contains(player.getUniqueId())) return;
+        sendWelcome(player, braise.contains(player.getUniqueId())?PROTOCOL_VERSION:1);
+        sendMarkers(player);
         // Renvoi complet paginé (v1 : pas de tracking spatial fin)
         sendClaimsReset(player);
         sendClaims(player);
@@ -277,6 +289,8 @@ public class ClientMapBridge implements Listener, PluginMessageListener {
             worlds.add(w);
         }
         msg.add("worlds", worlds);
+        msg.addProperty("activeWorld", player.getWorld().getName());
+        if (braise.contains(player.getUniqueId())) msg.add("settings", preferences(player));
         send(player, msg);
     }
 
@@ -371,9 +385,16 @@ public class ClientMapBridge implements Listener, PluginMessageListener {
                         home.getLocation().getX(), home.getLocation().getY(), home.getLocation().getZ()));
             }
         }
-        msg.add("homes", homes);
-
         Faction faction = plugin.getFactionManager().getPlayerFaction(player.getUniqueId());
+        if (faction != null && plugin.getFactionPermissionManager().hasPermission(faction, player.getUniqueId(),
+                fr.cantale.plugin.factions.permissions.FactionPermission.HOME_TP)) {
+            for (var home : new fr.cantale.plugin.factions.FactionHomeDAO(plugin).list(faction.getId())) {
+                JsonObject h = marker(home.name(), home.world(), home.x(), home.y(), home.z());
+                h.addProperty("faction", true);
+                homes.add(h);
+            }
+        }
+        msg.add("homes", homes);
         if (faction != null && faction.hasSpawn() && faction.getSpawnWorld() != null) {
             msg.add("fspawn", marker(faction.getName(), faction.getSpawnWorld(),
                     faction.getSpawnX(), faction.getSpawnY(), faction.getSpawnZ()));
@@ -550,6 +571,21 @@ public class ClientMapBridge implements Listener, PluginMessageListener {
             if (combatSec > 0) opponent = combat.getOpponentName(player.getUniqueId());
         }
         JsonObject msg = base("hud");
+        if (braise.contains(player.getUniqueId()) && plugin.getQuestEngine() != null) {
+            var engine = plugin.getQuestEngine();
+            var periods = fr.cantale.plugin.quests.QuestPeriod.values();
+            int first = Math.clamp(optInt(preferences(player), "period", 0), 0, periods.length - 1);
+            for (int i = 0; i < periods.length; i++) {
+                String active = engine.acceptedId(player.getUniqueId(), periods[(first+i) % periods.length]);
+                if (active == null || engine.isCompleted(player.getUniqueId().toString(), active)) continue;
+                var quest = engine.byId(active);
+                if (quest == null) continue;
+                msg.addProperty("quest", quest.title());
+                msg.addProperty("done", engine.progress(player.getUniqueId().toString(), active));
+                msg.addProperty("goal", quest.amount());
+                break;
+            }
+        }
         msg.addProperty("lives", lives);
         msg.addProperty("maxLives", DISPLAY_MAX_LIVES);
         msg.addProperty("unlimited", unlimited);
@@ -809,6 +845,78 @@ public class ClientMapBridge implements Listener, PluginMessageListener {
         return players;
     }
 
+    private JsonObject preferences(Player player) {
+        String data = player.getPersistentDataContainer().get(settingsKey, org.bukkit.persistence.PersistentDataType.STRING);
+        return data == null ? new JsonObject() : JsonParser.parseString(data).getAsJsonObject();
+    }
+
+    private void updatePreferences(Player player, JsonObject request) {
+        JsonObject prefs = preferences(player);
+        String field = optString(request, "key");
+        if (field == null) return;
+        int value = optInt(request, "value", -1);
+        boolean valid = switch (field) {
+            case "mapY", "hudY", "toastY" -> value>=0 && value<=100;
+            case "zoom" -> value>=0 && value<=4;
+            case "panelClosed","noClaims","noWarps","noHomes","noCustom","noSpawn","noBeams" -> value==0 || value==1;
+            case "scale" -> value >= 70 && value <= 120 && value % 10 == 0;
+            case "period" -> value >= 0 && value <= 3;
+            case "shortcut" -> value >= 0 && value < 6;
+            case "classic", "left", "hideCoords", "hideMap", "hideQuest", "muteEvents", "reduceMotion" ->
+                    value == 0 || value == 1;
+            default -> false;
+        };
+        if (!valid) return;
+        // Un message porte un seul champ. Les changements indépendants se fusionnent.
+        int revision=optInt(prefs,"revision",0);
+        if(optInt(request,"revision",revision)!=revision){
+            JsonObject current=base("settings");
+            current.add("settings",prefs);
+            current.addProperty("conflict",true);
+            send(player,current);
+            return;
+        }
+        prefs.addProperty("revision",revision==Integer.MAX_VALUE?1:revision+1);
+        prefs.addProperty(field, value);
+        player.getPersistentDataContainer().set(settingsKey, org.bukkit.persistence.PersistentDataType.STRING, prefs.toString());
+        JsonObject msg = base("settings");
+        msg.add("settings", prefs);
+        send(player, msg);
+    }
+
+    public void menu(Player player, String kind, String title, int slots) {
+        if (!braise.contains(player.getUniqueId()) || optInt(preferences(player), "classic", 0) != 0) return;
+        JsonObject msg = base("menu");
+        msg.addProperty("kind", kind);
+        msg.addProperty("title", org.bukkit.ChatColor.stripColor(title).strip());
+        msg.addProperty("slots", slots);
+        if (kind.equals("MainMenuUI")) {
+            UUID id = player.getUniqueId();
+            var kingdom = plugin.getFactionManager().getPlayerFaction(id);
+            msg.addProperty("kingdom", kingdom == null ? "Sans royaume" : kingdom.getName());
+            msg.addProperty("balance", (long) plugin.getEconomyManager().getBalance(player));
+            msg.addProperty("crowns", plugin.getCouronnesManager().getBalance(id));
+            msg.addProperty("tier", plugin.getPrestigeManager().status(id).tier());
+            msg.addProperty("rewards", fr.cantale.plugin.crate.RewardReserve.count(player));
+        }
+        send(player, msg);
+    }
+
+    public boolean eventNotice(Player player,String message) {
+        var settings=preferences(player);
+        if(optInt(settings,"muteEvents",0)!=0) return true;
+        return notice(player,message,false);
+    }
+
+    public boolean notice(Player player, String message, boolean urgent) {
+        if (!braise.contains(player.getUniqueId())) return false;
+        JsonObject msg = base("notice");
+        msg.addProperty("text", org.bukkit.ChatColor.stripColor(message));
+        msg.addProperty("urgent", urgent);
+        send(player, msg);
+        return true;
+    }
+
     private JsonObject base(String type) {
         JsonObject msg = new JsonObject();
         msg.addProperty("v", PROTOCOL_VERSION);
@@ -819,6 +927,7 @@ public class ClientMapBridge implements Listener, PluginMessageListener {
     /** Envoi JSON UTF-8 ; tout échec est silencieux (un client ne doit jamais casser le serveur). */
     private void send(Player player, JsonObject msg) {
         try {
+            msg.addProperty("v",braise.contains(player.getUniqueId())?PROTOCOL_VERSION:1);
             player.sendPluginMessage(plugin, CHANNEL, msg.toString().getBytes(StandardCharsets.UTF_8));
         } catch (Exception e) {
             plugin.getLogger().fine("[MapBridge] Échec envoi à " + player.getName() + " : " + e.getMessage());

@@ -19,7 +19,7 @@ public class PrivateChestDAO {
         this.plugin = plugin;
     }
 
-    public void saveChest(UUID ownerUuid, ChestType type, ItemStack[] contents) {
+    public boolean saveChest(UUID ownerUuid, ChestType type, ItemStack[] contents) {
         String sql = plugin.getDatabaseManager().isSQLite()
                 ? "INSERT OR REPLACE INTO private_chests (owner_uuid, chest_type, contents, size, updated_at) VALUES (?, ?, ?, ?, ?)"
                 : "INSERT INTO private_chests (owner_uuid, chest_type, contents, size, updated_at) VALUES (?, ?, ?, ?, ?) " +
@@ -28,12 +28,16 @@ public class PrivateChestDAO {
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, ownerUuid.toString());
             stmt.setString(2, type.getKey());
-            stmt.setString(3, itemStackArrayToBase64(contents));
+            String encoded=itemStackArrayToBase64(contents);
+            if(encoded.isEmpty())return false;
+            stmt.setString(3,encoded);
             stmt.setInt(4, contents.length);
             stmt.setInt(5, (int) (System.currentTimeMillis() / 1000));
             stmt.executeUpdate();
+            return true;
         } catch (SQLException e) {
             plugin.getLogger().severe("Erreur saveChest " + type + ": " + e.getMessage());
+            return false;
         }
     }
 
@@ -52,6 +56,7 @@ public class PrivateChestDAO {
             }
         } catch (SQLException e) {
             plugin.getLogger().severe("Erreur loadChest " + type + ": " + e.getMessage());
+            throw new IllegalStateException("Lecture du coffre impossible",e);
         }
         return new ChestSnapshot(ownerUuid, type, defaultSize, new ItemStack[defaultSize]);
     }
@@ -80,6 +85,7 @@ public class PrivateChestDAO {
             ByteArrayInputStream inputStream = new ByteArrayInputStream(Base64.getDecoder().decode(data));
             BukkitObjectInputStream dataInput = new BukkitObjectInputStream(inputStream);
             int length = dataInput.readInt();
+            if(length<0 || length>54)throw new java.io.IOException("Taille de coffre invalide");
             ItemStack[] items = new ItemStack[length];
             for (int i = 0; i < length; i++) {
                 items[i] = (ItemStack) dataInput.readObject();
@@ -88,7 +94,7 @@ public class PrivateChestDAO {
             return items;
         } catch (Exception e) {
             plugin.getLogger().severe("Erreur désérialisation coffre: " + e.getMessage());
-            return new ItemStack[defaultSize];
+            throw new IllegalStateException("Coffre illisible",e);
         }
     }
 }

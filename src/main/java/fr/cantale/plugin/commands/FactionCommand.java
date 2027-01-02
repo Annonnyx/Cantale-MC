@@ -662,7 +662,7 @@ public class FactionCommand implements CommandExecutor, TabCompleter {
         if (factionManager.addClaim(faction.getId(), world, chunkX, chunkZ)) {
             player.sendMessage(formatMessage("&aChunk claimé avec succès !"));
         } else {
-            player.sendMessage(formatMessage("&cCe chunk est déjà claimé."));
+            player.sendMessage(factionManager.claimRefusal(faction.getId()));
         }
     }
 

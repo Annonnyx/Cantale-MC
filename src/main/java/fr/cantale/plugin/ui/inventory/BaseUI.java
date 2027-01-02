@@ -42,7 +42,9 @@ public abstract class BaseUI implements Listener {
             Bukkit.getPluginManager().registerEvents(this, plugin);
             registered = true;
         }
-        player.openInventory(inventory);
+        var view = player.openInventory(inventory);
+        if (view != null && view.getTopInventory() == inventory && plugin.getClientMapBridge() != null)
+            plugin.getClientMapBridge().menu(player, getClass().getSimpleName(), title, size);
     }
 
     public void close() {
@@ -113,12 +115,17 @@ public abstract class BaseUI implements Listener {
         Inventory top = event.getView().getTopInventory();
         Inventory clicked = event.getClickedInventory();
 
+        // Un double-clic dans l'inventaire du joueur peut aussi collecter les icônes du haut.
+        if (event.getAction() == org.bukkit.event.inventory.InventoryAction.COLLECT_TO_CURSOR) {
+            event.setCancelled(true);
+            return;
+        }
         // Empêcher tout déplacement d'item vers le menu ou à l'intérieur du menu
         if (clicked == top || event.isShiftClick()) {
             event.setCancelled(true);
         }
 
-        if (clicked != top) return;
+        if (clicked != top || (!event.isLeftClick() && !event.isRightClick())) return;
 
         int slot = event.getSlot();
         if (slot < 0 || slot >= size) return;

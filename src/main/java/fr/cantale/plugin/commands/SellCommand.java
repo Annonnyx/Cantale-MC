@@ -35,10 +35,7 @@ public final class SellCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length == 1 && args[0].equalsIgnoreCase("all")) {
             ShopManager.ShopResult result = plugin.getShopManager().sellAll(player);
-            if (result.isSuccess()) {
-                player.sendMessage("§8[§6Cantale§8] §aVendu §e" + result.getQuantity()
-                        + " §apour §e" + String.format("%.0f", result.getTotal()) + " Cantox§a.");
-            } else {
+            if (!result.isSuccess()) {
                 player.sendMessage("§8[§6Cantale§8] §c" + result.getMessage());
             }
             return true;

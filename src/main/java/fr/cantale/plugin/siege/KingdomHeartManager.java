@@ -194,7 +194,15 @@ public final class KingdomHeartManager {
         }
         Faction defender = plugin.getFactionManager().getFaction(heart.factionId());
         String name = defender != null ? defender.getName() : "#" + heart.factionId();
-        Bukkit.broadcastMessage("§4[Siège] §cLe Cœur de §e" + name + " §cest tombé. Brèche 15 min.");
+        String alert="§4[Siège] §cLe Cœur de §e"+name+" §cest tombé. Brèche 15 min.";
+        var attacking=attacker==null?null:plugin.getFactionManager().getPlayerFaction(attacker.getUniqueId());
+        var bridge=plugin.getClientMapBridge();
+        for(Player viewer:Bukkit.getOnlinePlayers()){
+            boolean urgent=defender!=null && defender.isMember(viewer.getUniqueId())
+                    || attacking!=null && attacking.isMember(viewer.getUniqueId());
+            if(bridge==null || !(urgent?bridge.notice(viewer,alert,true):bridge.eventNotice(viewer,alert)))
+                viewer.sendMessage(alert);
+        }
         if (attacker != null && plugin.getKingdomRankingManager() != null) {
             Faction atk = plugin.getFactionManager().getPlayerFaction(attacker.getUniqueId());
             if (atk != null) {

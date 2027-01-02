@@ -38,49 +38,61 @@ public final class CantaleMod implements ClientModInitializer {
 	private static final KeyMapping.Category KEY_CATEGORY =
 			KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
 
-	private static KeyMapping openMapKey;
+	public static KeyMapping openMapKey;
 	private static KeyMapping toggleMinimapKey;
+    private static KeyMapping menuKey;
 
 	@Override
 	public void onInitializeClient() {
 		openMapKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.cantale.map",
 				InputConstants.Type.KEYBOARD,
-				77,
+				InputConstants.KEY_M,
 				KEY_CATEGORY));
 		toggleMinimapKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.cantale.minimap",
 				InputConstants.Type.KEYBOARD,
-				78,
+				InputConstants.KEY_N,
 				KEY_CATEGORY));
 
-		CantaleNetworkHandler.register();
+		menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.cantale.menu",
+                InputConstants.Type.KEYBOARD, InputConstants.KEY_B, KEY_CATEGORY));
+        CantaleNetworkHandler.register();
 		MinimapHud.init();
 		WaypointWorldRenderer.init();
 		StatusHud.init();
 		CosmeticRenderer.init();
 
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD
+				.register(TerrainSampler.INSTANCE::onLoad);
 		ClientTickEvents.END_CLIENT_TICK.register(this::onClientTick);
 
-		LOGGER.info("[Cantale] Mod client initialisé — touche M : carte, touche N : minimap, HUD combat / territoire.");
+		LOGGER.info("[Cantale] Braise initialisé · B accueil · M carte · N minicarte.");
 	}
 
 	private void onClientTick(Minecraft client) {
 		// Consomme les messages réseau reçus + retry du handshake (thread client uniquement)
 		CantaleNetworkHandler.tick(client);
 		CosmeticRenderer.tick(client);
+        fr.cantale.client.net.BraiseSession.tick(client);
 		// Rafraîchissement doux du cache terrain autour du joueur
 		TerrainSampler.INSTANCE.tick(client);
 
-		while (openMapKey.consumeClick()) {
-			if (client.gui.screen() instanceof MapScreen) {
-				client.gui.setScreen(null);
-			} else if (client.player != null && client.level != null) {
+		while (menuKey.consumeClick()) {
+            if (client.gui.screen() == null && client.getConnection() != null
+                    && fr.cantale.client.net.BraiseSession.active()) {
+                if (fr.cantale.client.net.BraiseSession.on("classic"))
+                    fr.cantale.client.net.BraiseSession.set("classic", 0);
+                client.getConnection().sendCommand("cantale");
+            }
+        }
+        while (openMapKey.consumeClick()) {
+			if (client.gui.screen() == null && client.player != null && client.level != null) {
 				client.gui.setScreen(new MapScreen());
 			}
 		}
 		while (toggleMinimapKey.consumeClick()) {
-			MinimapHud.toggle();
+			if (client.gui.screen() == null) MinimapHud.toggle();
 		}
 	}
 

@@ -16,13 +16,14 @@ public class LeaderboardCategoryUI extends BaseUI {
     private final LeaderboardManager leaderboardManager;
 
     public LeaderboardCategoryUI(CantalePlugin plugin, Player player, String category) {
-        super(plugin, player, "§8[§6Cantale§8] §7Classement: " + category, 5);
+        super(plugin, player, "§8[§6Cantale§8] §7Classement de saison", 5);
         this.category = category;
         this.leaderboardManager = new LeaderboardManager(plugin);
     }
 
     @Override
     protected void init() {
+        inventory.clear();
         fillEmpty();
 
         String label = switch (category) {
@@ -39,7 +40,16 @@ public class LeaderboardCategoryUI extends BaseUI {
         int slot = 10;
         int maxSlots = 35;
 
-        if (category.equals("FACTIONS")) {
+        if (category.startsWith("KINGDOM_")){
+            var board=fr.cantale.plugin.leaderboard.KingdomRankingManager.Board.valueOf(category.substring(8));
+            var manager=plugin.getKingdomRankingManager();
+            setItem(4,Material.TURTLE_HELMET,"§6Royaumes · "+board.name(),"§7Classement de saison");
+            if(manager!=null)for(var entry:manager.top(board,21)){
+                if(slot%9==8)slot+=2;
+                setItem(slot++,Material.SHIELD,"§6#"+entry.rank()+" §f"+entry.name(),
+                        "§7Score · "+String.format("%.0f",entry.score()));
+            }
+        } else if (category.equals("FACTIONS")) {
             List<LeaderboardManager.FactionLeaderboardEntry> entries = leaderboardManager.getTopFactions(21);
             for (LeaderboardManager.FactionLeaderboardEntry entry : entries) {
                 if (slot >= maxSlots) break;
@@ -86,7 +96,8 @@ public class LeaderboardCategoryUI extends BaseUI {
             }
         }
 
-        addNavigationBar(true, false);
+        if(slot==10)setItem(22,Material.PAPER,"§7Aucun résultat publié");
+        addNavigationBar(true, true);
     }
 
     private String getMedal(int rank) {

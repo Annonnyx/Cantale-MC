@@ -84,7 +84,7 @@ public class SupabaseSync {
         try (Connection conn = db.getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(
-                 "SELECT uuid, username, lives, balance, deaths, kills, kill_streak, last_death, created_at FROM players")) {
+                 "SELECT uuid, username, lives, "+fr.cantale.plugin.database.WealthPrivacy.MASKED+", deaths, kills, kill_streak, last_death, created_at FROM players")) {
 
             JsonArray players = new JsonArray();
             while (rs.next()) {
@@ -92,7 +92,8 @@ public class SupabaseSync {
                 p.addProperty("uuid", rs.getString("uuid"));
                 p.addProperty("username", rs.getString("username"));
                 p.addProperty("lives", rs.getInt("lives"));
-                p.addProperty("balance", rs.getInt("balance"));
+                int balance=rs.getInt("balance");
+                p.addProperty("balance", rs.wasNull()?0:balance);
                 p.addProperty("deaths", rs.getInt("deaths"));
                 p.addProperty("kills", rs.getInt("kills"));
                 p.addProperty("kill_streak", rs.getInt("kill_streak"));
@@ -176,7 +177,7 @@ public class SupabaseSync {
         try (Connection conn = db.getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(
-                 "SELECT uuid, username, balance FROM players"
+                 "SELECT uuid, username, balance FROM " + fr.cantale.plugin.database.WealthPrivacy.PUBLIC_PLAYERS
                      + PublicRankingExclusions.whereExclude("username", "uuid")
                      + " ORDER BY balance DESC LIMIT 50")) {
 

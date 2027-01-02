@@ -1,5 +1,5 @@
-import type { ResultSetHeader } from "mysql2/promise";
-import { query, type SqlValue } from "../db";
+import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import { inTransaction, query, type SqlValue } from "../db";
 import { isMissingSqlObject } from "../sql-missing";
 import { drawRoulettePrize, parisWeekId, spinsForRank, type RoulettePrize } from "@/lib/roulette";
 
@@ -84,21 +84,28 @@ export async function getRouletteStatus(uuid: string): Promise<RouletteStatus> {
 }
 
 export async function spinRoulette(uuid: string): Promise<{ prize: RoulettePrize; status: RouletteStatus }> {
-  const status = await getRouletteStatus(uuid);
-  if (status.used >= status.allowed) {
-    throw new Error("Plus de lancer cette semaine.");
-  }
-  const prize = drawRoulettePrize(Math.floor(Math.random() * 1_000_000));
-  await execute(
-    `INSERT INTO shop_roulette_spins (player_uuid, week_id, prize_id, prize_label, created_at, delivered)
-     VALUES (:uuid, :weekId, :prizeId, :label, :createdAt, 0)`,
-    {
-      uuid,
-      weekId: status.weekId,
-      prizeId: prize.id,
-      label: prize.label,
-      createdAt: Math.floor(Date.now() / 1000),
-    },
-  );
-  return { prize, status: await getRouletteStatus(uuid) };
+  await ensureTable();
+  return inTransaction(async (connection) => {
+    const [players] = await connection.execute<(PlayerSubRow & RowDataPacket)[]>({
+      sql: "SELECT sub_rank, sub_until, roulette_rank, roulette_until FROM players WHERE uuid = ? FOR UPDATE",
+      timeout: 8000,
+    }, [uuid]);
+    if (!players[0]) throw new Error("Compte de jeu introuvable.");
+    const weekId = parisWeekId();
+    const now = Math.floor(Date.now() / 1000);
+    const rank = activeRank(players[0], now);
+    const allowed = spinsForRank(rank);
+    const [rows] = await connection.execute<RowDataPacket[]>({
+      sql: "SELECT COUNT(*) AS used FROM shop_roulette_spins WHERE player_uuid = ? AND week_id = ?",
+      timeout: 8000,
+    }, [uuid, weekId]);
+    const used = Number(rows[0].used);
+    if (used >= allowed) throw new Error("Plus de lancer cette semaine.");
+    const prize = drawRoulettePrize(Math.floor(Math.random() * 1_000_000));
+    await connection.execute({
+      sql: "INSERT INTO shop_roulette_spins (player_uuid, week_id, prize_id, prize_label, created_at, delivered) VALUES (?, ?, ?, ?, ?, 0)",
+      timeout: 8000,
+    }, [uuid, weekId, prize.id, prize.label, now]);
+    return { prize, status: { weekId, used: used + 1, allowed, rank, lastPrize: prize.label } };
+  });
 }
